@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Żywioły i Magia — Match-3</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app-shell">
+        <!-- =========================================================
+             EKRAN LOBBY (SANKTUARIUM + SKLEP + WYDARZENIA)
+             ========================================================= -->
+        <div id="lobby-screen">
+            <canvas id="lobby-bg-canvas"></canvas>
+
+            <div class="lobby-content">
+                <!-- Górny pasek zasobów -->
+                <div class="top-resources-bar">
+                    <div class="resource-pills">
+                        <div class="res-pill" title="Życia"><span>❤️</span><span class="res-val" id="res-lives">100</span></div>
+                        <div class="res-pill" title="Złote Runy"><span>🪙</span><span class="res-val" id="res-coins">450</span></div>
+                        <div class="res-pill" title="Gwiazdki"><span>⭐</span><span class="res-val" id="res-stars">6</span></div>
+                    </div>
+                    <button class="btn-icon-round" id="btn-save-menu" title="Zapis i Wybór Poziomu">⚙️</button>
+                </div>
+
+                <!-- Główny widok Lobby -->
+                <div id="lobby-home-view" class="lobby-stage">
+                    <!-- Pływające skróty wydarzeń po lewej stronie -->
+                    <div class="lobby-side-dock">
+                        <button class="btn-event-fab" id="btn-open-event" title="Wydarzenie 1: Próba Żywiołów (5 etapów / 6 dni)">
+                            <span class="event-fab-badge hidden" id="event-fab-badge">1</span>
+                            <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
+                                <defs>
+                                    <linearGradient id="evChalGrad" x1="0" y1="0" x2="1" y2="1">
+                                        <stop offset="0%" stop-color="#fef9c3"></stop>
+                                        <stop offset="50%" stop-color="#f59e0b"></stop>
+                                        <stop offset="100%" stop-color="#b45309"></stop>
+                                    </linearGradient>
+                                </defs>
+                                <path d="M18 4L21.6 12.2L30.4 13.2L23.8 19.2L25.6 28L18 23.6L10.4 28L12.2 19.2L5.6 13.2L14.4 12.2L18 4Z" fill="url(#evChalGrad)" stroke="#fef08a" stroke-width="1.6" stroke-linejoin="round"></path>
+                                <circle cx="18" cy="17" r="4.2" fill="#c084fc" stroke="#ffffff" stroke-width="1.4"></circle>
+                            </svg>
+                            <span class="event-fab-label">Próba</span>
+                        </button>
+
+                        <button class="btn-event-fab daily-fab" id="btn-open-event-daily" title="Wydarzenie 2: Kronika 7 Dni (6 etapów co dzień)">
+                            <span class="event-fab-badge hidden" id="event-daily-fab-badge">1</span>
+                            <svg width="30" height="30" viewBox="0 0 36 36" fill="none">
+                                <rect x="6" y="8" width="24" height="22" rx="5" fill="#0f172a" stroke="#7dd3fc" stroke-width="2"></rect>
+                                <path d="M6 15H30" stroke="#38bdf8" stroke-width="2"></path>
+                                <path d="M12 5V10M24 5V10" stroke="#e0f2fe" stroke-width="2.4" stroke-linecap="round"></path>
+                                <polygon points="18,17.5 19.8,21.5 24,22 20.8,24.8 21.6,29 18,26.8 14.4,29 15.2,24.8 12,22 16.2,21.5" fill="#fde047"></polygon>
+                            </svg>
+                            <span class="event-fab-label">7 Dni</span>
+                        </button>
+                    </div>
+
+                    <!-- Dolny pasek akcji w Lobby: Poziom po lewej + Rozdział / Budowa po prawej -->
+                    <div class="lobby-bottom-actions">
+                        <div class="level-preview-pill" id="lobby-level-subtitle">Słoneczna Polana</div>
+
+                        <div class="lobby-dual-row">
+                            <button class="btn-play-hero" id="btn-play-level">
+                                <span class="play-btn-title" id="play-btn-title">Poziom 1</span>
+                                <span class="play-btn-sub" id="play-btn-sub">GRAJ</span>
+                            </button>
+
+                            <button class="btn-chapter-card" id="btn-open-chapter" title="Odbuduj krainę za gwiazdki">
+                                <div class="chapter-btn-top">
+                                    <span class="chapter-btn-name" id="chapter-tag">Rozdział 1</span>
+                                    <span class="chapter-btn-ico">🔨</span>
+                                </div>
+                                <div class="chapter-btn-progress">
+                                    <div class="chapter-btn-track">
+                                        <div class="chapter-btn-fill" id="chapter-progress-fill" style="width: 0%;"></div>
+                                    </div>
+                                    <span class="chapter-btn-count" id="chapter-step-count">0/6</span>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Widok Sklepu -->
+                <div id="shop-view" class="hidden no-scrollbar">
+                    <div class="shop-section-title">✦ Skrzynie Magiczne</div>
+                    <div class="shop-grid" id="shop-chests-grid"></div>
+                    <div class="shop-section-title">✦ Pojedyncze Boostery</div>
+                    <div class="shop-grid" id="shop-boosters-grid"></div>
+                </div>
+            </div>
+
+            <!-- Dolna nawigacja -->
+            <nav class="bottom-nav">
+                <button class="nav-item active" data-tab="lobby">
+                    <span class="nav-ico">🏛️</span>
+                    <span>Lobby</span>
+                </button>
+                <button class="nav-item" data-tab="shop">
+                    <span class="nav-ico">🛒</span>
+                    <span>Sklep</span>
+                </button>
+                <button class="nav-item locked" data-tab="book">
+                    <span class="nav-ico">📖</span>
+                    <span>Księga</span>
+                </button>
+                <button class="nav-item locked" data-tab="league">
+                    <span class="nav-ico">🏆</span>
+                    <span>Liga</span>
+                </button>
+                <button class="nav-item locked" data-tab="guild">
+                    <span class="nav-ico">🛡️</span>
+                    <span>Gildia</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- =========================================================
+             EKRAN GRY (PLANSZA MATCH-3)
+             ========================================================= -->
+        <div id="game-screen" class="hidden">
+            <canvas id="game-bg-canvas"></canvas>
+
+            <div class="game-ui-layer">
+                <!-- Górny HUD -->
+                <div class="game-hud-top">
+                    <div class="moves-medallion">
+                        <span class="moves-label">Ruchy</span>
+                        <span class="moves-value" id="hud-moves">25</span>
+                    </div>
+
+                    <div class="goals-frame" id="hud-goals"></div>
+
+                    <button class="btn-pause-gold" id="btn-pause-game" title="Pauza">⏸</button>
+                </div>
+
+                <!-- Pasek punktów i gwiazdek -->
+                <div class="score-stars-bar">
+                    <span class="score-level-tag" id="hud-level-tag">Poz. 1</span>
+                    <div class="score-track-wrap">
+                        <div class="score-track-fill" id="hud-score-fill"></div>
+                        <span class="score-star-marker" id="hud-star-1" style="left: 33%;">⭐</span>
+                        <span class="score-star-marker" id="hud-star-2" style="left: 66%;">⭐</span>
+                        <span class="score-star-marker" id="hud-star-3" style="left: 97%;">⭐</span>
+                    </div>
+                    <span class="score-num-tag" id="hud-score">0</span>
+                </div>
+
+                <!-- Plansza -->
+                <div class="board-wrap">
+                    <canvas id="game-canvas"></canvas>
+                </div>
+
+                <!-- Boostery -->
+                <div class="boosters-bar">
+                    <button class="btn-booster" id="btn-booster-hammer" title="Uderz dowolne pole (2 obrażenia dla Bossa)">
+                        <span class="booster-ico-wrap">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                                <path d="M13 2L4 14H11L10 22L20 10H13L13 2Z" fill="#fde047" stroke="#78350f" stroke-width="1.8" stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                        <span class="booster-name">Piorun</span>
+                        <span class="booster-badge" id="cnt-hammer">3</span>
+                    </button>
+                    <button class="btn-booster" id="btn-booster-swap" title="Zamień 2 sąsiednie pola bez utraty ruchu">
+                        <span class="booster-ico-wrap">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                                <path d="M7 7H19M19 7L15 3M19 7L15 11M17 17H5M5 17L9 13M5 17L9 21" stroke="#e0f2fe" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                        <span class="booster-name">Zamiana</span>
+                        <span class="booster-badge" id="cnt-swap">3</span>
+                    </button>
+                    <button class="btn-booster" id="btn-booster-shuffle" title="Przetasuj żywioły na planszy">
+                        <span class="booster-ico-wrap">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                                <path d="M4 12C4 7.58 7.58 4 12 4C15.1 4 17.78 5.76 19.1 8.34M20 4V9H15M20 12C20 16.42 16.42 20 12 20C8.9 20 6.22 18.24 4.9 15.66M4 20V15H9" stroke="#dcfce7" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                        <span class="booster-name">Tasuj</span>
+                        <span class="booster-badge" id="cnt-shuffle">3</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- =========================================================
+             OKNO WYDARZENIA (PRÓBA ŻYWIOŁÓW / KRONIKA 7 DNI)
+             ========================================================= -->
+        <div id="event-overlay" class="event-overlay hidden">
+            <div class="event-header">
+                <div class="event-title-wrap">
+                    <div class="event-title" id="event-title">✦ PRÓBA ŻYWIOŁÓW ✦</div>
+                    <div class="event-subtitle" id="event-subtitle">Postęp liczy się stale dla wszystkich etapów!</div>
+                    <div class="event-timer-pill" id="event-timer-pill">⏳ Czas wydarzenia: 6 dni</div>
+                </div>
+                <button class="btn-event-close" id="btn-close-event" title="Zamknij">✕</button>
+            </div>
+
+            <div class="event-track-card">
+                <div class="event-track-top">
+                    <span>Linia Nagród Wydarzenia</span>
+                    <span class="event-pts-pill" id="event-pts-total">0 / 600 pkt</span>
+                </div>
+                <div class="event-track-bar">
+                    <div class="event-track-bar-fill" id="event-track-bar-fill"></div>
+                </div>
+                <div class="event-milestones-grid" id="event-milestones-grid"></div>
+            </div>
+
+            <div class="event-stages-bar" id="event-stages-bar"></div>
+            <div class="event-stage-banner hidden" id="event-stage-banner"></div>
+            <div class="event-tasks-list no-scrollbar" id="event-tasks-list"></div>
+        </div>
+
+        <!-- =========================================================
+             MODAL OGÓLNY & TOAST
+             ========================================================= -->
+        <div id="modal-backdrop" class="modal-backdrop hidden">
+            <div class="modal-box no-scrollbar">
+                <div class="modal-title" id="modal-title">Tytuł</div>
+                <div class="modal-body" id="modal-body"></div>
+                <div class="modal-actions" id="modal-actions"></div>
+            </div>
+        </div>
+
+        <div id="toast-box"></div>
+    </div>
+
+    <script src="levels.js"></script>
+    <script src="events.js"></script>
+    <script src="sprites.js"></script>
+    <script src="app.js"></script>
+    <script src="engine.js"></script>
+</body>
+</html>
