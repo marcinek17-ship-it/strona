@@ -2,7 +2,8 @@
 // 1. KONFIGURACJA, ŻYWIOŁY, SKLEP I SYSTEM ROZDZIAŁÓW (2x 6 ETAPÓW)
 // =====================================================================
 const CONFIG = {
-    START_LEVEL: 7,
+    START_LEVEL: 1,
+    MAX_LEVEL: 40,
     MAX_LIVES: 100
 };
 
@@ -24,8 +25,7 @@ const POWER_TYPES = {
     ORB: 'orb'
 };
 
-// Łączny koszt Rozdziału 1: 2 + 3 + 4 + 5 + 6 + 8 = 28 ⭐ (Etap 6 wymaga pokonania Bossa na Poz. 20)
-// Łączny koszt Rozdziału 2: 4 + 5 + 6 + 7 + 8 + 10 = 40 ⭐ (Etap 6 wymaga pokonania Bossa na Poz. 40)
+// Każdy rozdział: 20 poziomów = 20 gwiazdek, ostatni etap wymaga pokonania bossa.
 const CHAPTERS = {
     1: {
         id: 1,
@@ -34,12 +34,12 @@ const CHAPTERS = {
         bossLevel: 20,
         completionReward: { coins: 400, hammer: 1, swap: 1, shuffle: 1 },
         steps: [
-            { title: 'Oczyść Fontannę i Ścieżkę',       cost: 2, rewardCoins: 80  },
-            { title: 'Zasadź Kwitnące Drzewa',           cost: 3, rewardCoins: 110 },
-            { title: 'Wznieś Kamienny Łuk',              cost: 4, rewardCoins: 140 },
-            { title: 'Zapal Złote Latarnie',             cost: 5, rewardCoins: 180 },
-            { title: 'Odbuduj Ołtarz i Kryształ',        cost: 6, rewardCoins: 230 },
-            { title: 'Otwórz Portal Kryształowej Zatoki', cost: 8, rewardCoins: 300, requiresBossLevel: 20 }
+            { title: 'Oczyść Fontannę i Ścieżkę',       cost: 1, rewardCoins: 80  },
+            { title: 'Zasadź Kwitnące Drzewa',           cost: 2, rewardCoins: 110 },
+            { title: 'Wznieś Kamienny Łuk',              cost: 3, rewardCoins: 140 },
+            { title: 'Zapal Złote Latarnie',             cost: 4, rewardCoins: 180 },
+            { title: 'Odbuduj Ołtarz i Kryształ',        cost: 4, rewardCoins: 230 },
+            { title: 'Otwórz Portal Kryształowej Zatoki', cost: 6, rewardCoins: 300, requiresBossLevel: 20 }
         ]
     },
     2: {
@@ -49,12 +49,12 @@ const CHAPTERS = {
         bossLevel: 40,
         completionReward: { coins: 650, hammer: 2, swap: 2, shuffle: 2 },
         steps: [
-            { title: 'Wznieś Marmurowy Taras i Schody',   cost: 4,  rewardCoins: 150 },
-            { title: 'Zbuduj Kamienno-Złote Łuki',        cost: 5,  rewardCoins: 190 },
-            { title: 'Zapal Latarnie Ścieżek Zatoki',     cost: 6,  rewardCoins: 240 },
-            { title: 'Osadź Wielki Kryształ Zatoki',      cost: 7,  rewardCoins: 290 },
-            { title: 'Przebudź Runiczny Krąg Ognia',      cost: 8,  rewardCoins: 350 },
-            { title: 'Otwórz Szlak Dalszych Krain',       cost: 10, rewardCoins: 450, requiresBossLevel: 40 }
+            { title: 'Wznieś Marmurowy Taras i Schody',   cost: 1,  rewardCoins: 150 },
+            { title: 'Zbuduj Kamienno-Złote Łuki',        cost: 2,  rewardCoins: 190 },
+            { title: 'Zapal Latarnie Ścieżek Zatoki',     cost: 3,  rewardCoins: 240 },
+            { title: 'Osadź Wielki Kryształ Zatoki',      cost: 4,  rewardCoins: 290 },
+            { title: 'Przebudź Runiczny Krąg Ognia',      cost: 4,  rewardCoins: 350 },
+            { title: 'Otwórz Szlak Dalszych Krain',       cost: 6, rewardCoins: 450, requiresBossLevel: 40 }
         ]
     }
 };
@@ -75,15 +75,59 @@ const SHOP_BOOSTERS = [
 // 3. STAN GRACZA I AUTOZAPIS (LOCALSTORAGE)
 // =====================================================================
 const STORAGE_KEY = 'zywioly_magia_save_v2';
+const SAVE_VERSION = 3;
+
+function getBuiltStarCost(state) {
+    const current = CHAPTERS[state.chapterId] || CHAPTERS[1];
+    return Object.values(CHAPTERS).filter(ch => ch.id < current.id)
+        .reduce((sum,ch) => sum + ch.steps.reduce((n,st) => n + st.cost, 0), 0)
+        + current.steps.slice(0, state.chapterStep).reduce((sum,st) => sum + st.cost, 0);
+}
+
+function syncCampaignStars(state) {
+    state.altarStars = state.completedLevels.length;
+    state.stars = Math.max(0, state.altarStars - getBuiltStarCost(state));
+}
+
+function normalizeCampaignSave(state, parsed) {
+    // Stars from old score thresholds are replaced by the one-star campaign budget.
+    // Legacy saves did not distinguish developer jumps from actual wins.
+    const clampLevel = n => Math.max(1, Math.min(CONFIG.MAX_LEVEL + 1, Math.trunc(Number(n) || 1)));
+    const legacy = parsed.saveVersion !== SAVE_VERSION || !Array.isArray(parsed.completedLevels);
+    const oldLevel = clampLevel(parsed.level);
+    const inferred = legacy ? Math.max(oldLevel - 1, state.chapterId === 2 ? 20 : 0,
+        state.chapterStep === 6 ? CHAPTERS[state.chapterId].bossLevel : 0) : 0;
+    const ids = legacy ? Array.from({length: inferred}, (_,i) => i+1) : parsed.completedLevels;
+    const unique = new Set(ids.filter(n => Number.isInteger(n) && n >= 1 && n <= CONFIG.MAX_LEVEL));
+    // Campaign progression is contiguous; malformed non-contiguous entries cannot unlock content.
+    let next = 1;
+    while (unique.has(next) && next <= CONFIG.MAX_LEVEL) next++;
+    state.completedLevels = Array.from({length: next-1}, (_,i) => i+1);
+    state.level = next;
+    if (state.chapterId === 2 && next < 21) {
+        state.chapterId = 1;
+        state.chapterStep = 0;
+    }
+    if (state.chapterId === 1 && state.chapterStep === 6 && next >= 21) {
+        state.chapterId = 2;
+        state.chapterStep = 0;
+    }
+    state.saveVersion = SAVE_VERSION;
+    syncCampaignStars(state);
+    return state;
+}
+
 
 function loadPlayerState() {
     const defaultState = {
         level: CONFIG.START_LEVEL,
         coins: 450,
-        stars: 6,
+        stars: 0,
+        saveVersion: SAVE_VERSION,
+        completedLevels: [],
         chapterId: 1,
         chapterStep: 0,
-        altarStars: 6,
+        altarStars: 0,
         lives: CONFIG.MAX_LIVES,
         boosters: { hammer: 3, swap: 3, shuffle: 3 },
         eventData: createDefaultEventData(EVENT_CONFIG),
@@ -127,25 +171,37 @@ function loadPlayerState() {
             dailyEventData: dev
         };
 
-        // Gwarancja braku blokady przy migracji ze starszego zapisu
-        if (state.chapterId === 1 && state.level >= 21 && state.chapterStep < 6) {
-            const ch1Steps = CHAPTERS[1].steps;
-            let needed = 0;
-            for (let i = state.chapterStep; i < ch1Steps.length; i++) needed += ch1Steps[i].cost;
-            if (state.stars < needed) {
-                state.stars = needed;
-            }
-        }
-
-        return state;
+        return normalizeCampaignSave(state, parsed);
     } catch (err) {
         return defaultState;
     }
 }
 
 let player = loadPlayerState();
+let normalPlayer = null;
+
+function isDeveloperMode() { return normalPlayer !== null; }
+function enterDeveloperMode() {
+    if (!isDeveloperMode()) {
+        normalPlayer = player;
+        player = JSON.parse(JSON.stringify(player));
+    }
+}
+function exitDeveloperMode() {
+    if (isDeveloperMode()) {
+        player = normalPlayer;
+        normalPlayer = null;
+        renderLobby();
+    }
+}
+function isCampaignComplete() {
+    return player.level > CONFIG.MAX_LEVEL && player.chapterId === 2 &&
+        player.chapterStep >= CHAPTERS[2].steps.length;
+}
+
 
 function savePlayerState() {
+    if (isDeveloperMode()) return;
     try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(player));
     } catch (err) {}
@@ -168,7 +224,7 @@ function isChapter2GateActive() {
 // Sprawdza, czy dany etap rozdziału jest zablokowany przez niepokonanego Bossa
 function isStepBossLocked(stepDef) {
     if (!stepDef || !stepDef.requiresBossLevel) return false;
-    return (player.level || 1) <= stepDef.requiresBossLevel;
+    return isDeveloperMode() ? player.level <= stepDef.requiresBossLevel : !player.completedLevels.includes(stepDef.requiresBossLevel);
 }
 
 // =====================================================================
@@ -203,6 +259,8 @@ function closeModal() {
 }
 
 function renderLobby() {
+    document.getElementById('btn-save-menu').title = isDeveloperMode() ? 'Tryb testowy — bez zapisu' : 'Ustawienia i tryb testowy';
+    document.getElementById('btn-save-menu').classList.toggle('dev-active', isDeveloperMode());
     document.getElementById('res-lives').textContent = player.lives;
     document.getElementById('res-coins').textContent = player.coins;
     document.getElementById('res-stars').textContent = player.stars;
@@ -237,19 +295,24 @@ function renderLobby() {
     }
 
     // Lewy przycisk dolny: Poziom X
-    const lvlDef = getLevelDefinition(player.level);
+    const lvlDef = player.level <= CONFIG.MAX_LEVEL ? getLevelDefinition(player.level) : null;
     const playBtn = document.getElementById('btn-play-level');
     const playTitle = document.getElementById('play-btn-title');
     const playSub = document.getElementById('play-btn-sub');
     const subPill = document.getElementById('lobby-level-subtitle');
 
-    if (anyGateActive) {
+    if (isCampaignComplete()) {
+        playBtn.classList.remove('boss-btn', 'locked-btn');
+        if (playTitle) playTitle.textContent = 'Kampania ukończona';
+        if (playSub) playSub.textContent = 'WIĘCEJ WKRÓTCE';
+        if (subPill) subPill.textContent = 'Kryształowa Zatoka • 40/40';
+    } else if (anyGateActive) {
         playBtn.classList.remove('boss-btn');
         playBtn.classList.add('locked-btn');
-        if (playTitle) playTitle.textContent = `🔒 Poziom ${player.level}`;
+        if (playTitle) playTitle.textContent = player.level > CONFIG.MAX_LEVEL ? '🔒 Finał rozdziału' : `🔒 Poziom ${player.level}`;
         if (playSub) playSub.textContent = `DOKOŃCZ ROZDZIAŁ ${ch.id}`;
         if (subPill) subPill.textContent = `${ch.shortName} • Zbuduj ${totalSteps - step} etapy`;
-    } else {
+    } else if (lvlDef) {
         playBtn.classList.remove('locked-btn');
         playBtn.classList.toggle('boss-btn', !!lvlDef.isBossLevel);
         if (playTitle) {
@@ -279,6 +342,11 @@ function renderLobby() {
 }
 
 function handlePlayButtonClick() {
+    if (isCampaignComplete()) {
+        openModal('Kampania ukończona!', '<div>Ukończono 40 poziomów i oba rozdziały. Nowa zawartość pojawi się w przyszłości.</div>', [{ text: 'Wróć do lobby', className: 'btn-primary', onClick: closeModal }]);
+        return;
+    }
+    if (isDeveloperMode() && player.level <= CONFIG.MAX_LEVEL) { startLevel(player.level); return; }
     if (isChapter1GateActive()) {
         showToast('Otwórz portal w Rozdziale 1, aby odblokować Poziom 21!');
         openChapterModal(true);
@@ -391,6 +459,7 @@ function openChapterModal(fromLevelGate = false) {
         btn.addEventListener('click', () => {
             const idx = Number(btn.dataset.buildStep);
             const stepDef = ch.steps[idx];
+            if (player.chapterId !== ch.id || idx !== player.chapterStep || !stepDef) return;
 
             if (isStepBossLocked(stepDef)) {
                 showToast(`Najpierw pokonaj Bossa na Poziomie ${stepDef.requiresBossLevel}!`);
@@ -406,6 +475,7 @@ function openChapterModal(fromLevelGate = false) {
             player.chapterStep = idx + 1;
             player.coins += stepDef.rewardCoins;
             addEventStat('stars_spent', stepDef.cost);
+            addEventStat('build_steps', 1);
             addEventStat('coins_earned', stepDef.rewardCoins);
 
             const builtChapterId = ch.id;
@@ -420,13 +490,13 @@ function openChapterModal(fromLevelGate = false) {
             if (isChapterFinished) {
                 const reward = ch.completionReward;
                 grantRewardBundle(reward);
-                addEventStat('coins_earned', reward.coins || 0);
                 if (builtChapterId === 1) {
                     player.chapterId = 2;
                     player.chapterStep = 0;
                 }
             }
 
+            if (!isDeveloperMode()) syncCampaignStars(player);
             savePlayerState();
             closeModal();
             renderLobby();
@@ -501,9 +571,9 @@ function openSaveAndTestModal() {
     const dailyUnlocked = getEffectiveUnlockedStage(EVENT_DAILY_CONFIG, player.dailyEventData);
 
     openModal(
-        'Ustawienia i Wybór Poziomu',
+        isDeveloperMode() ? 'Tryb testowy (bez zapisu)' : 'Ustawienia i Wybór Poziomu',
         `<div style="font-size:0.78rem;color:#44403c;text-align:left">
-            Przeskocz na dowolny poziom do testów (postęp zapisuje się automatycznie w przeglądarce):
+            Przeskocz na dowolny poziom w trybie testowym. Zmiany testowe nie są zapisywane w kampanii.
          </div>
          <div class="level-jump-grid">${levelButtons}</div>
          <div style="font-size:0.74rem;color:#0e7490;font-weight:800;text-align:left;margin-top:4px">
@@ -514,6 +584,7 @@ function openSaveAndTestModal() {
                 text: '+10 ⭐ do testów budowy',
                 className: 'btn-primary gold',
                 onClick: () => {
+                    enterDeveloperMode();
                     player.stars += 10;
                     savePlayerState();
                     renderLobby();
@@ -525,6 +596,7 @@ function openSaveAndTestModal() {
                 text: '+1 Dzień w Kronice 7 Dni (Test)',
                 className: 'btn-primary',
                 onClick: () => {
+                    enterDeveloperMode();
                     player.dailyEventData.devDayOffset = Math.min(5, (player.dailyEventData.devDayOffset || 0) + 1);
                     savePlayerState();
                     renderLobby();
@@ -533,6 +605,7 @@ function openSaveAndTestModal() {
                     showToast(`Kronika 7 Dni: odblokowano Dzień ${curD}!`);
                 }
             },
+            ...(isDeveloperMode() ? [{ text: 'Wyjdź z trybu testowego', className: 'btn-primary', onClick: () => { closeModal(); exitDeveloperMode(); } }] : []),
             { text: 'Zamknij', className: 'btn-secondary', onClick: closeModal }
         ]
     );
@@ -540,7 +613,10 @@ function openSaveAndTestModal() {
     document.querySelectorAll('[data-jump-lvl]').forEach(btn => {
         btn.addEventListener('click', () => {
             const targetLvl = Number(btn.dataset.jumpLvl);
+            enterDeveloperMode();
             player.level = targetLvl;
+            player.chapterId = targetLvl > 20 ? 2 : 1;
+            player.chapterStep = 0;
             savePlayerState();
             renderLobby();
             closeModal();

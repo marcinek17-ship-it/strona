@@ -1256,27 +1256,34 @@ function checkWinOrLose() {
     if (won) {
         gameState.active = false;
         const th = gameState.levelDef.starThresholds;
-        const starsEarned = gameState.score >= th[2] ? 3 : (gameState.score >= th[1] ? 2 : 1);
+        // Score tier remains a monetary multiplier, not a star reward.
+        const scoreTier = gameState.score >= th[2] ? 3 : (gameState.score >= th[1] ? 2 : 1);
         const isBoss = !!gameState.levelDef.isBossLevel;
         const bossBonus = isBoss ? 200 : 0;
-        const bossBonusStars = isBoss ? 4 : 0;
-        const totalStarsEarned = starsEarned + bossBonusStars;
-        const coinsEarned = 75 + starsEarned * 30 + gameState.movesLeft * 5 + bossBonus;
-
+        const id = gameState.levelDef.id;
+        const firstWin = !player.completedLevels.includes(id);
+        const totalStarsEarned = firstWin ? 1 : 0;
+        const coinsEarned = firstWin || isDeveloperMode() ? 75 + scoreTier * 30 + gameState.movesLeft * 5 + bossBonus : 0;
         player.coins += coinsEarned;
-        player.stars += totalStarsEarned;
-        player.altarStars += totalStarsEarned;
-        addEventStat('levels_won', 1);
-        addEventStat('stars_earned', totalStarsEarned);
-        addEventStat('coins_earned', coinsEarned);
-        if (gameState.levelDef.id >= player.level) {
-            player.level = gameState.levelDef.id + 1;
+        if (firstWin) {
+            player.completedLevels.push(id);
+            if (isDeveloperMode()) {
+                player.stars += 1;
+                player.altarStars += 1;
+            } else syncCampaignStars(player);
+            addEventStat('levels_won', 1);
+            addEventStat('stars_earned', 1);
+            if (isBoss) addEventStat('bosses_won', 1);
+            if (gameState.movesLeft >= 5) addEventStat('wins_5_moves', 1);
         }
+        addEventStat('coins_earned', coinsEarned);
+        addEventStat('gameplay_coins_earned', coinsEarned);
+        if (id === player.level) player.level = id + 1;
         savePlayerState();
 
-        const starsHtml = [1, 2, 3].map(n => `<span style="opacity:${n <= starsEarned ? 1 : 0.22}">⭐</span>`).join('');
-        const bossNote = isBoss
-            ? `<div style="margin-top:6px;color:#fde047;font-weight:900">👑 Skarb Bossa wliczony: +200 🪙 i +${bossBonusStars} ⭐!</div>`
+        const starsHtml = totalStarsEarned ? '⭐' : '✓';
+        const bossNote = isBoss && coinsEarned
+            ? '<div style="margin-top:6px;color:#fde047;font-weight:900">👑 Skarb Bossa wliczony: +200 🪙!</div>'
             : '';
         openModal(
             isBoss ? `BOSS POKONANY! (Poziom ${gameState.levelDef.id})` : `Poziom ${gameState.levelDef.id} Ukończony!`,
@@ -1286,7 +1293,7 @@ function checkWinOrLose() {
              ${bossNote}`,
             [
                 { text: 'Powrót do Sanktuarium', className: 'btn-primary', onClick: () => { closeModal(); returnToLobby(); } },
-                { text: `Następny Poziom (${player.level})`, className: 'btn-secondary', onClick: () => { closeModal(); if (typeof handlePlayButtonClick === 'function') handlePlayButtonClick(); else startLevel(player.level); } }
+                { text: player.level > CONFIG.MAX_LEVEL ? 'Finał rozdziału' : `Następny Poziom (${player.level})`, className: 'btn-secondary', onClick: () => { closeModal(); if (typeof handlePlayButtonClick === 'function') handlePlayButtonClick(); else startLevel(player.level); } }
             ]
         );
         return;
@@ -1321,7 +1328,14 @@ function checkWinOrLose() {
 }
 
 function startLevel(levelNum) {
+    if (!Number.isInteger(levelNum) || levelNum < 1 || levelNum > CONFIG.MAX_LEVEL) {
+        showToast('Nie ma kolejnego dostępnego poziomu.'); return;
+    }
+    if (!isDeveloperMode() && (levelNum !== player.level || player.completedLevels.includes(levelNum) || isChapter1GateActive() || isChapter2GateActive())) {
+        showToast('Ten poziom nie jest dostępny w kampanii.'); return;
+    }
     const def = getLevelDefinition(levelNum);
+    if (!def) { showToast('Poziom jest niedostępny.'); return; }
     gameState.levelDef = def;
     gameState.rows = def.layout.length;
     gameState.cols = def.layout[0].length;
@@ -1456,7 +1470,7 @@ function resizeAllCanvases() {
     if (rect.width > 0 && rect.height > 0) {
         const pad = 12;
         const cs = Math.floor(Math.min((rect.width - pad * 2) / gameState.cols, (rect.height - pad * 2) / gameState.rows));
-        gameState.cellSize = Math.max(28, cs);
+        gameState.cellSize = Math.max(1, cs);
         gameState.offsetX = Math.floor((rect.width - gameState.cellSize * gameState.cols) / 2);
         gameState.offsetY = Math.floor((rect.height - gameState.cellSize * gameState.rows) / 2);
     }
@@ -2223,6 +2237,7 @@ gameCanvas.addEventListener('pointermove', e => {
     }
 });
 
+gameCanvas.addEventListener('pointercancel', () => { dragStart = null; });
 gameCanvas.addEventListener('pointerup', () => {
     if (dragStart && !dragStart.swiped) {
         handleCellTap(dragStart.r, dragStart.c);

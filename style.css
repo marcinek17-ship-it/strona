@@ -1394,3 +1394,20 @@
             opacity: 1;
             transform: translateX(-50%) translateY(0);
         }
+
+/* Larger lobby resources without widening the rest of the interface. */
+.top-resources-bar { gap: 5px; }
+.resource-pills { min-width: 0; gap: clamp(3px, 1.2vw, 7px); }
+.res-pill {
+    flex: 1 1 0; min-width: 0; justify-content: center;
+    padding: 8px clamp(4px, 1.6vw, 10px); gap: 4px;
+    font-size: clamp(.85rem, 3.5vw, 1.06rem); line-height: 1.15;
+}
+.res-pill > span:first-child { font-size: 1.22em; flex: 0 0 auto; }
+.res-pill .res-val { min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; text-align:center; }
+.top-resources-bar .btn-icon-round { width: 42px; height: 42px; flex: 0 0 42px; font-size: 1.2rem; }
+.top-resources-bar .dev-active { outline: 3px dashed #38bdf8; outline-offset: 2px; }
+@media (max-width: 340px) {
+    .top-resources-bar .btn-icon-round { width: 36px; height: 36px; flex-basis: 36px; }
+    .res-pill { padding-inline: 3px; gap: 2px; font-size: .82rem; }
+}
