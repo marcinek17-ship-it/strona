@@ -769,54 +769,46 @@ async function drainAsyncTasks(tasks) {
     if (tasks && tasks.length > 0) await Promise.all(tasks);
 }
 
-function hasPossibleMoves() {
-    for (let r = 0; r < gameState.rows; r++) {
-        for (let c = 0; c < gameState.cols; c++) {
-            const cell = gameState.grid[r][c];
-            if (!cell.active || !cell.tile || cell.ice > 0 || cell.stone > 0 || cell.resonator > 0 || cell.resonatorFiring || cell.boss) continue;
-            if (tileIsCollectible(cell.tile)) continue;
-            if (cell.tile.power !== POWER_TYPES.NONE) return true;
-
-            for (const [nr, nc] of [[r, c + 1], [r + 1, c]]) {
-                if (nr >= gameState.rows || nc >= gameState.cols) continue;
-                const nCell = gameState.grid[nr][nc];
-                if (!nCell.active || !nCell.tile || nCell.ice > 0 || nCell.stone > 0 || nCell.resonator > 0 || nCell.resonatorFiring || nCell.boss) continue;
-                const tmp = cell.tile;
-                cell.tile = nCell.tile;
-                nCell.tile = tmp;
-                const ok = findAllMatches().matchedSet.size > 0;
-                nCell.tile = cell.tile;
-                cell.tile = tmp;
-                if (ok) return true;
-            }
-        }
-    }
-    return false;
+function canSwapForMatch(r,c,nr,nc){
+    const a=gameState.grid[r]?.[c],b=gameState.grid[nr]?.[nc];
+    if(isCellBlockedForFall(a)||isCellBlockedForFall(b)||!a.tile||!b.tile)return false;
+    const ka=tileIsCollectible(a.tile),kb=tileIsCollectible(b.tile);
+    if(ka&&kb)return false;
+    if((ka&&!canReachExit(nr,nc))||(kb&&!canReachExit(r,c)))return false;
+    if((ka&&b.tile.power!==POWER_TYPES.NONE)||(kb&&a.tile.power!==POWER_TYPES.NONE))return false;
+    if(!ka&&!kb&&(a.tile.power!==POWER_TYPES.NONE||b.tile.power!==POWER_TYPES.NONE))return true;
+    const tmp=a.tile;a.tile=b.tile;b.tile=tmp;
+    const ok=findAllMatches().matchedSet.size>0;
+    b.tile=a.tile;a.tile=tmp;return ok;
 }
-
-async function reshuffleBoardForMoves(silent = false) {
-    const cells = [], tiles = [];
-    for (let r = 0; r < gameState.rows; r++) {
-        for (let c = 0; c < gameState.cols; c++) {
-            const cell = gameState.grid[r][c];
-            if (cell.active && cell.tile && cell.ice === 0 && cell.stone === 0 && cell.resonator === 0 && !cell.resonatorFiring && !cell.boss && cell.tile.power === POWER_TYPES.NONE) {
-                cells.push(cell);
-                tiles.push(cell.tile);
-            }
-        }
+function hasPossibleMoves(){
+    for(let r=0;r<gameState.rows;r++)for(let c=0;c<gameState.cols;c++){
+        const cell=gameState.grid[r][c];
+        if(isCellBlockedForFall(cell)||!cell.tile)continue;
+        if(!tileIsCollectible(cell.tile)&&cell.tile.power!==POWER_TYPES.NONE)return true;
+        if(canSwapForMatch(r,c,r,c+1)||canSwapForMatch(r,c,r+1,c))return true;
+    }return false;
+}
+async function reshuffleBoardForMoves(silent=false){
+    const cells=[],tiles=[];
+    for(const row of gameState.grid)for(const cell of row){
+        if(!isCellBlockedForFall(cell)&&cell.tile&&cell.tile.power===POWER_TYPES.NONE){cells.push(cell);tiles.push(cell.tile);}
     }
-    for (let attempt = 0; attempt < 25; attempt++) {
-        for (let i = tiles.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
-        }
-        cells.forEach((cell, idx) => { cell.tile = tiles[idx]; });
-        if (findAllMatches().matchedSet.size === 0 && hasPossibleMoves()) break;
+    const original=tiles.slice(),colors=original.map(t=>t.element);
+    let valid=false;
+    for(let attempt=0;attempt<120;attempt++){
+        for(let i=tiles.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[tiles[i],tiles[j]]=[tiles[j],tiles[i]];}
+        cells.forEach((cell,idx)=>{cell.tile=tiles[idx];});
+        if(findAllMatches().matchedSet.size===0&&hasPossibleMoves()){valid=true;break;}
     }
-    if (!silent) {
-        showToast('Przetasowano planszę!');
-        await waitMs(220);
+    // A very constrained board may have no valid permutation. Change only movable normal jewels,
+    // leaving collectibles, enemies, powers, obstacles and all level goals untouched.
+    if(!valid)for(let attempt=0;attempt<160;attempt++){
+        for(const cell of cells)cell.tile.element=randomElementId();
+        if(findAllMatches().matchedSet.size===0&&hasPossibleMoves()){valid=true;break;}
     }
+    if(!valid){cells.forEach((cell,i)=>{cell.tile=original[i];cell.tile.element=colors[i];});return false;}
+    if(!silent){showToast('Przetasowano planszę!');await waitMs(220);}return true;
 }
 
 function isCellBlockedForFall(cell) {
@@ -1198,9 +1190,18 @@ async function attemptSwap(r1, c1, r2, c2) {
 }
 
 async function finishTurnCheck(validTurn=false) {
+    // A free swap may deliver a key without producing a match or a cascade.
+    if(collectAtExits()){await applyGravityAndRefill();await processBoardCascade();}
     if(validTurn && !gameState.goals.every(g=>g.remaining<=0)){await advanceEnemies();spreadCurse();updateCurseGoal();}
+    if(!validTurn)for(const enemy of gameState.enemies)enemy.phaseChanged=false;
     if (!gameState.goals.every(g => g.remaining <= 0) && gameState.movesLeft > 0 && !hasPossibleMoves()) {
-        await reshuffleBoardForMoves(false);
+        if(!await reshuffleBoardForMoves(false)){
+            gameState.active=false;gameState.busy=false;savePlayerState();
+            openModal('Brak dostępnych ruchów','Nie znaleziono prawidłowego przetasowania. Możesz rozpocząć ponownie.',[
+                {text:'Spróbuj ponownie',className:'btn-primary',onClick:()=>{closeModal();startLevel(gameState.levelDef.id);}},
+                {text:'Wróć do lobby',className:'btn-secondary',onClick:()=>{closeModal();returnToLobby();}}
+            ]);return;
+        }
     }
     updateGameHUD();
     gameState.busy = false;
@@ -2307,7 +2308,7 @@ document.getElementById('btn-booster-shuffle').addEventListener('click', async (
     addEventStat('boosters_used', 1);
     savePlayerState();
     updateGameHUD();
-    await reshuffleBoardForMoves(false);
+    if(!await reshuffleBoardForMoves(false)){showToast('Nie udało się przetasować planszy — booster zwrócono.');player.boosters.shuffle+=1;savePlayerState();}
     await finishTurnCheck(false);
 });
 
