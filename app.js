@@ -568,7 +568,8 @@ function openSaveAndTestModal() {
         return `<button class="btn-level-jump ${isCur ? 'current' : ''}" data-jump-lvl="${num}">${label}</button>`;
     }).join('');
 
-    const dailyUnlocked = getEffectiveUnlockedStage(EVENT_DAILY_CONFIG, player.dailyEventData);
+    const dailyPair=getEventPair('daily');
+    const dailyUnlocked = getEffectiveUnlockedStage(dailyPair.cfg,dailyPair.ev);
 
     openModal(
         isDeveloperMode() ? 'Tryb testowy (bez zapisu)' : 'Ustawienia i Wybór Poziomu',
@@ -597,6 +598,7 @@ function openSaveAndTestModal() {
                 className: 'btn-primary',
                 onClick: () => {
                     enterDeveloperMode();
+                    getEventPair('daily');
                     player.dailyEventData.devDayOffset = Math.min(5, (player.dailyEventData.devDayOffset || 0) + 1);
                     savePlayerState();
                     renderLobby();

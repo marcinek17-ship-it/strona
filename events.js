@@ -161,62 +161,590 @@
             ]
         };
 
-        function createDefaultEventData(cfg = EVENT_CONFIG) {
-            return {
-                id: cfg.id,
-                points: 0,
-                unlockedStage: 1,
-                startedAt: Date.now(),
-                devDayOffset: 0,
-                stats: {},
-                claimedTasks: {},
-                claimedMilestones: {}
-            };
+
+// 27 task types, 106 variants. Legacy fixed stages above remain for migration only.
+const TASK_TYPE_DEFS = [
+  [
+    "elements",
+    "elem_fire",
+    "Zbierz klejnoty Ognia",
+    [
+      50
+    ],
+    [
+      100,
+      150
+    ],
+    [
+      250
+    ]
+  ],
+  [
+    "elements",
+    "elem_water",
+    "Zbierz klejnoty Wody",
+    [
+      50
+    ],
+    [
+      100,
+      150
+    ],
+    [
+      250
+    ]
+  ],
+  [
+    "elements",
+    "elem_nature",
+    "Zbierz klejnoty Natury",
+    [
+      50
+    ],
+    [
+      100,
+      150
+    ],
+    [
+      250
+    ]
+  ],
+  [
+    "elements",
+    "elem_lightning",
+    "Zbierz klejnoty Błyskawicy",
+    [
+      50
+    ],
+    [
+      100,
+      150
+    ],
+    [
+      250
+    ]
+  ],
+  [
+    "elements",
+    "elem_ether",
+    "Zbierz klejnoty Eteru",
+    [
+      50
+    ],
+    [
+      100,
+      150
+    ],
+    [
+      250
+    ]
+  ],
+  [
+    "elements",
+    "elem_nova",
+    "Zbierz klejnoty Nowej",
+    [
+      50
+    ],
+    [
+      100,
+      150
+    ],
+    [
+      250
+    ]
+  ],
+  [
+    "elements",
+    "elem_any",
+    "Zbierz dowolne żywioły",
+    [
+      100
+    ],
+    [
+      250,
+      500,
+      750
+    ],
+    [
+      1000
+    ]
+  ],
+  [
+    "powers",
+    "power_rocket",
+    "Aktywuj rakiety",
+    [
+      2
+    ],
+    [
+      4,
+      8
+    ],
+    [
+      12
+    ]
+  ],
+  [
+    "powers",
+    "power_bomb",
+    "Aktywuj bomby",
+    [
+      2
+    ],
+    [
+      4,
+      6
+    ],
+    [
+      10
+    ]
+  ],
+  [
+    "powers",
+    "power_wisp",
+    "Aktywuj śmigiełka",
+    [
+      2
+    ],
+    [
+      4,
+      6
+    ],
+    [
+      10
+    ]
+  ],
+  [
+    "powers",
+    "power_orb",
+    "Aktywuj sfery",
+    [
+      1
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      5
+    ]
+  ],
+  [
+    "powers",
+    "power_any",
+    "Aktywuj dowolne moce",
+    [
+      5
+    ],
+    [
+      10,
+      20
+    ],
+    [
+      30
+    ]
+  ],
+  [
+    "powers",
+    "power_combo",
+    "Połącz dwie moce",
+    [
+      1
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      5
+    ]
+  ],
+  [
+    "powers",
+    "power_created",
+    "Stwórz dowolne moce",
+    [
+      5
+    ],
+    [
+      10,
+      20
+    ],
+    [
+      30
+    ]
+  ],
+  [
+    "obstacles",
+    "obs_ice",
+    "Zniszcz lód",
+    [
+      5
+    ],
+    [
+      10,
+      20
+    ],
+    [
+      30
+    ]
+  ],
+  [
+    "obstacles",
+    "obs_moss",
+    "Usuń mech",
+    [
+      5
+    ],
+    [
+      10,
+      20
+    ],
+    [
+      30
+    ]
+  ],
+  [
+    "obstacles",
+    "obs_stone",
+    "Zniszcz głazy",
+    [
+      3
+    ],
+    [
+      6,
+      10
+    ],
+    [
+      15
+    ]
+  ],
+  [
+    "obstacles",
+    "obs_resonator",
+    "Zniszcz rezonatory",
+    [
+      2
+    ],
+    [
+      4,
+      6
+    ],
+    [
+      8
+    ]
+  ],
+  [
+    "obstacles",
+    "obs_curse",
+    "Zniszcz Klątwy Cienia",
+    [
+      3
+    ],
+    [
+      6,
+      10
+    ],
+    [
+      15
+    ]
+  ],
+  [
+    "obstacles",
+    "obs_any",
+    "Zniszcz dowolne przeszkody",
+    [
+      10
+    ],
+    [
+      25,
+      40
+    ],
+    [
+      60
+    ]
+  ],
+  [
+    "enemies",
+    "keys_collected",
+    "Zbierz klucze",
+    [
+      1
+    ],
+    [
+      3,
+      5
+    ],
+    [
+      8
+    ]
+  ],
+  [
+    "enemies",
+    "enemies_won",
+    "Pokonaj przeciwników",
+    [
+      1
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      5
+    ]
+  ],
+  [
+    "enemies",
+    "bosses_won",
+    "Pokonaj bossów",
+    [],
+    [
+      1
+    ],
+    [
+      2
+    ]
+  ],
+  [
+    "progress",
+    "levels_won",
+    "Ukończ poziomy",
+    [
+      1
+    ],
+    [
+      3,
+      5,
+      10
+    ],
+    [
+      15
+    ]
+  ],
+  [
+    "progress",
+    "gameplay_coins_earned",
+    "Zdobądź runy za rozgrywkę",
+    [
+      200
+    ],
+    [
+      500,
+      1000
+    ],
+    [
+      2000
+    ]
+  ],
+  [
+    "progress",
+    "build_steps",
+    "Wykonaj etapy budowy",
+    [
+      1
+    ],
+    [
+      2
+    ],
+    [
+      3
+    ]
+  ],
+  [
+    "progress",
+    "wins_5_moves",
+    "Wygraj z co najmniej 5 pozostałymi ruchami",
+    [
+      1
+    ],
+    [
+      2
+    ],
+    [
+      3
+    ]
+  ]
+];
+const EVENT_TASK_POOL = TASK_TYPE_DEFS.flatMap(([category,type,name,easy,medium,hard]) =>
+    [easy,medium,hard].flatMap((values,i) => values.map(target => ({
+        id: type+'_'+target, type, stat:type, name, title:name+' — '+target, description:name+' ('+target+')',
+        target, difficulty:['easy','medium','hard'][i], category,
+        reward:{coins:[50,100,170][i]}, availability:{source:'remaining_campaign',stat:type}
+    })))
+);
+const EVENT_DIFFICULTY_PLANS = {
+    sequential:[[2,4,0],[0,5,1],[0,4,2],[0,3,3],[0,2,4]],
+    daily:[[2,4,0],[0,5,1],[0,4,2],[0,3,3],[0,2,4],[0,1,5]]
+};
+const EVENT_STAGE_POINTS={sequential:[10,15,20,25,30],daily:[10,15,20,20,25,30]};
+const EVENT_DAY_MS=86400000;
+// A conservative finite-campaign estimate: at most six new levels/day, no repeat farming,
+// map object counts are hard bounds; normal gem/power/win estimates are heuristic.
+const EVENT_LEVELS_PER_DAY=6;
+function estimateEventCapacity(state, days){
+    const from=Math.max(1,state.level||1), max=from+Math.max(0,Math.floor(days*EVENT_LEVELS_PER_DAY))-1;
+    const finished=new Set(state.completedLevels||[]);
+    const levels=LEVELS_DATA.filter(l=>l.id>=from&&l.id<=max&&!finished.has(l.id));
+    const cap={};
+    const add=(k,n)=>{cap[k]=(cap[k]||0)+n;};
+    const obstacleStats={2:'obs_ice',3:'obs_ice',8:'obs_ice',4:'obs_moss',5:'obs_stone',6:'obs_stone',9:'obs_stone',10:'obs_resonator',11:'obs_resonator',14:'obs_curse'};
+    for(const l of levels){
+        const tiles=l.layout.flat();
+        // Initial objects only. Enemy-generated keys, ice and curses are not guaranteed.
+        for(const code of tiles){const k=obstacleStats[code];if(k){add(k,1);add('obs_any',1);}if(code===12)add('keys_collected',1);}
+        add('enemies_won',(l.enemies||[]).filter(e=>!e.type.startsWith('boss')).length);
+        if(l.isBossLevel)add('bosses_won',1);
+        add('levels_won',1);
+        add('gameplay_coins_earned',105+(l.isBossLevel?200:0));
+        const active=tiles.filter(x=>x!==0).length;
+        const total=Math.max(60,Math.floor(active*1.35));
+        add('elem_any',total);
+        for(const type of ['fire','water','nature','lightning','ether','nova'].slice(0,l.id>=21?6:5))add('elem_'+type,Math.floor(total/(l.id>=21?6:5)));
+        add('power_rocket',2);add('power_bomb',1.25);add('power_wisp',1.25);add('power_orb',.6);
+        add('power_any',4);add('power_created',4);add('power_combo',.65);
+        add('wins_5_moves',.45);
+    }
+    // Construction budgets depend on earned stars and boss gate, not just chapter count.
+    let stars=state.stars||0, last=levels.length?levels[levels.length-1].id:from-1;
+    stars+=levels.length;
+    for(const ch of Object.values(CHAPTERS).sort((a,b)=>a.id-b.id)){
+        if(ch.id<(state.chapterId||1))continue;
+        if(ch.id>(state.chapterId||1)&&last<ch.bossLevel-19)break;
+        const start=ch.id===(state.chapterId||1)?(state.chapterStep||0):0;
+        for(const step of ch.steps.slice(start)){
+            if(stars<step.cost||(step.requiresBossLevel&&last<step.requiresBossLevel&&!finished.has(step.requiresBossLevel)))break;
+            stars-=step.cost;add('build_steps',1);
         }
-
-// =====================================================================
-        // 4. SYSTEM WYDARZEŃ (PRÓBA ŻYWIOŁÓW + KRONIKA 7 DNI)
-        // =====================================================================
-        let activeEventKey = 'sequential';
-        let activeEventStageTab = 1;
-
-        function getEventPair(key = activeEventKey) {
-            if (key === 'daily') {
-                if (!player.dailyEventData) player.dailyEventData = createDefaultEventData(EVENT_DAILY_CONFIG);
-                return { cfg: EVENT_DAILY_CONFIG, ev: player.dailyEventData };
+        if(last<ch.bossLevel&&!finished.has(ch.bossLevel))break;
+    }
+    for(const k in cap)cap[k]=Math.floor(cap[k]+1e-8);
+    return cap;
+}
+function generateEventStages(cfg,state,random=Math.random){
+    if((state.level||1)>40)return null;
+    const plan=EVENT_DIFFICULTY_PLANS[cfg.unlockMode], stagePts=EVENT_STAGE_POINTS[cfg.unlockMode];
+    const whole=estimateEventCapacity(state,cfg.durationDays);
+    // Earlier stages must be attainable without reaching far-away campaign content.
+    const horizons=plan.map((_,i)=>estimateEventCapacity(state,Math.min(cfg.durationDays,i+1+(i>0?1:0))));
+    const allowed=horizons.map(cap=>EVENT_TASK_POOL.filter(t=>t.target<=(whole[t.stat]||0)&&t.target<=(cap[t.stat]||0)));
+    let best=null,bestScore=-Infinity;
+    for(let trial=0;trial<180;trial++){
+        const usedIds=new Set(),usedTypes=new Set(),lastTarget={},stages=[];
+        let fallback=0,diversity=0,failed=false;
+        for(let i=0;i<plan.length;i++){
+            const chosen=[],typeHere=new Set(),categories={};
+            const [easy,medium,hard]=plan[i];
+            const slots=[...Array(hard).fill('hard'),...Array(medium).fill('medium'),...Array(easy).fill('easy')];
+            for(const difficulty of slots){
+                let a=allowed[i].filter(t=>t.difficulty===difficulty&&!usedIds.has(t.id)&&!typeHere.has(t.type)&&t.target>(lastTarget[t.type]||0));
+                if(!a.length&&difficulty==='hard'){a=allowed[i].filter(t=>t.difficulty==='medium'&&!usedIds.has(t.id)&&!typeHere.has(t.type)&&t.target>(lastTarget[t.type]||0));if(a.length)fallback++;}
+                if(!a.length){failed=true;break;}
+                let winner=null,max=-Infinity;
+                for(const t of a){
+                    const unused=!usedTypes.has(t.type);
+                    // Unique types dominate. Favor categories absent from this stage, and low targets
+                    // when using a type for the first time, retaining harder variants for later stages.
+                    const future=allowed.slice(i+1).reduce((n,list)=>n+list.filter(v=>v.type===t.type&&v.target>t.target).length,0);
+                    const score=(unused?100:0)-(categories[t.category]||0)*13+(unused&&future===0?8:0)
+                        +(future>0?4:0)-t.target/Math.max(1,whole[t.stat]||1)*8+random()*34;
+                    if(score>max){winner=t;max=score;}
+                }
+                const t={...winner,pts:stagePts[i],reward:{coins:winner.reward.coins+5*i}};
+                chosen.push(t);usedIds.add(t.id);usedTypes.add(t.type);typeHere.add(t.type);lastTarget[t.type]=t.target;
+                categories[t.category]=(categories[t.category]||0)+1;
             }
-            if (!player.eventData) player.eventData = createDefaultEventData(EVENT_CONFIG);
-            return { cfg: EVENT_CONFIG, ev: player.eventData };
+            if(failed)break;
+            diversity+=Object.keys(categories).length;
+            chosen.sort((a,b)=>['easy','medium','hard'].indexOf(a.difficulty)-['easy','medium','hard'].indexOf(b.difficulty));
+            stages.push({stage:i+1,tasks:chosen});
         }
+        if(failed)continue;
+        const score=-fallback*10000+usedTypes.size*100+diversity;
+        if(score>bestScore){bestScore=score;best={stages,fallback,uniqueTypes:usedTypes.size};}
+        if(fallback===0&&usedTypes.size===27&&diversity>=plan.length*5)break;
+    }
+    return best;
+}
 
-        function getEffectiveUnlockedStage(cfg, ev) {
-            if (cfg.unlockMode === 'daily') {
-                const elapsedMs = Math.max(0, Date.now() - (ev.startedAt || Date.now()));
-                const realDays = Math.floor(elapsedMs / 86400000);
-                return Math.min(cfg.stages.length, 1 + realDays + (ev.devDayOffset || 0));
-            }
-            return Math.min(cfg.stages.length, ev.unlockedStage || 1);
-        }
-
-        function getEventRemainingText(cfg, ev) {
-            const totalMs = (cfg.durationDays || 6) * 86400000;
-            const elapsedMs = Math.max(0, Date.now() - (ev.startedAt || Date.now())) + (ev.devDayOffset || 0) * 86400000;
-            const leftMs = Math.max(0, totalMs - elapsedMs);
-            const days = Math.floor(leftMs / 86400000);
-            const hours = Math.floor((leftMs % 86400000) / 3600000);
-            if (leftMs <= 0) return '⏳ Ostatnie godziny wydarzenia';
-            return `⏳ Pozostało: ${days}d ${hours}h (trwa ${cfg.durationDays} dni)`;
-        }
-
-        function addEventStat(statKey, amount = 1) {
-            if (!amount || amount <= 0) return;
-            if (!player.eventData) player.eventData = createDefaultEventData(EVENT_CONFIG);
-            if (!player.dailyEventData) player.dailyEventData = createDefaultEventData(EVENT_DAILY_CONFIG);
-            player.eventData.stats[statKey] = (player.eventData.stats[statKey] || 0) + amount;
-            player.dailyEventData.stats[statKey] = (player.dailyEventData.stats[statKey] || 0) + amount;
-        }
-
-        function formatRewardShort(rewardObj) {
+function createDefaultEventData(cfg=EVENT_CONFIG){
+    return {id:cfg.id,editionId:null,status:'pending',points:0,unlockedStage:1,startedAt:null,endsAt:null,
+        startLevel:null,devDayOffset:0,stats:{},claimedTasks:{},claimedMilestones:{},stages:null,
+        archive:[],attemptKey:null};
+}
+let activeEventKey='sequential';
+let activeEventStageTab=1;
+function eventStateKey(cfg){return cfg.unlockMode==='daily'?'dailyEventData':'eventData';}
+function eventClock(ev,now=Date.now()){return now+(ev.devDayOffset||0)*EVENT_DAY_MS;}
+function getEffectiveUnlockedStage(cfg,ev){
+    if(!ev?.stages?.length&&['pending','unavailable'].includes(ev?.status))return 0;
+    if(ev?.status==='expired')return ev.finishedStage||1;
+    const count=(ev?.stages||cfg.stages).length;
+    if(cfg.unlockMode==='daily'){
+        return Math.min(count,1+Math.floor(Math.max(0,eventClock(ev)-(ev.startedAt||Date.now()))/EVENT_DAY_MS));
+    }return Math.min(count,ev.unlockedStage||1);
+}
+function getEventRemainingText(cfg,ev){
+    if(ev.status==='unavailable')return 'Wydarzenie obecnie niedostępne';
+    if(ev.status==='pending')return 'Oczekuje na rozpoczęcie';
+    if(ev.status==='expired')return 'Zakończono • podsumowanie';
+    const left=Math.max(0,ev.endsAt-eventClock(ev));
+    return '⏳ Pozostało: '+Math.floor(left/EVENT_DAY_MS)+'d '+Math.floor(left%EVENT_DAY_MS/3600000)+'h';
+}
+function hasLegacyProgress(ev){
+    return !!(ev.startedAt&&(ev.points||Object.keys(ev.stats||{}).length||Object.keys(ev.claimedTasks||{}).length||Object.keys(ev.claimedMilestones||{}).length));
+}
+function beginEdition(cfg,ev,force=false){
+    const key=[player.level,player.chapterId,player.chapterStep,player.stars].join(':');
+    if(!force&&ev.attemptKey===key)return false;
+    ev.attemptKey=key;
+    const result=generateEventStages(cfg,player);
+    if(!result){ev.status='unavailable';savePlayerState();return false;}
+    const now=Date.now();
+    const edition={...createDefaultEventData(cfg),archive:ev.archive||[],editionId:cfg.id+'_'+now+'_'+Math.random().toString(36).slice(2,9),
+        status:'active',startedAt:now,endsAt:now+cfg.durationDays*EVENT_DAY_MS,startLevel:player.level,
+        stages:result.stages,uniqueTypes:result.uniqueTypes,difficultyFallbacks:result.fallback,attemptKey:key};
+    player[eventStateKey(cfg)]=edition;savePlayerState();return true;
+}
+function getEventPair(key=activeEventKey,allowStart=true){
+    const base=key==='daily'?EVENT_DAILY_CONFIG:EVENT_CONFIG, prop=eventStateKey(base);
+    let ev=player[prop]||(player[prop]=createDefaultEventData(base));
+    if(!ev.editionId&&hasLegacyProgress(ev)){
+        // Preserve already earned rewards and exact existing task IDs for the old edition.
+        ev.editionId=base.id+'_legacy_'+ev.startedAt;
+        ev.stages=base.stages;ev.status='active';
+        ev.endsAt=ev.startedAt+base.durationDays*EVENT_DAY_MS;ev.startLevel=ev.startLevel||player.level;
+        savePlayerState();
+    }
+    if(allowStart&&(!ev.editionId)&&['pending','unavailable'].includes(ev.status||'pending')){
+        beginEdition(base,ev);ev=player[prop];
+    }
+    if(ev.status==='active'&&eventClock(ev)>=ev.endsAt){
+        ev.finishedStage=getEffectiveUnlockedStage({...base,stages:ev.stages},ev);
+        ev.status='expired';ev.expiredAt=ev.endsAt;savePlayerState();
+    }
+    return {cfg:{...base,stages:ev.stages||[]},ev};
+}
+function addEventStat(statKey,amount=1){
+    if(!Number.isFinite(amount)||amount<=0)return;
+    for(const key of ['sequential','daily']){
+        const {ev}=getEventPair(key,false);
+        if(ev.status==='active')ev.stats[statKey]=(ev.stats[statKey]||0)+amount;
+    }
+}
+function nextEventEdition(key){
+    const {cfg,ev}=getEventPair(key,false);
+    if(ev.status==='expired'&&getEventClaimableCount(key)>0){showToast('Najpierw odbierz zdobyte nagrody.');return;}
+    if(!['expired','unavailable','pending'].includes(ev.status))return;
+    if(ev.status==='expired'){
+        const {archive,...summary}=ev;
+        const fresh=createDefaultEventData(cfg);fresh.archive=[...(archive||[]),summary];
+        player[eventStateKey(cfg)]=fresh;beginEdition(cfg,fresh,true);
+    }else beginEdition(cfg,ev,true);
+    activeEventStageTab=1;savePlayerState();renderLobby();renderEventOverlay();
+}
+                function formatRewardShort(rewardObj) {
             const parts = [];
             if (rewardObj.coins) parts.push(`+${rewardObj.coins} 🪙`);
             if (rewardObj.hammer) parts.push(`+${rewardObj.hammer} ⚡`);
@@ -229,7 +757,6 @@
             if (!rewardObj) return;
             if (rewardObj.coins) {
                 player.coins += rewardObj.coins;
-                addEventStat('coins_earned', rewardObj.coins);
             }
             if (rewardObj.hammer) player.boosters.hammer = (player.boosters.hammer || 0) + rewardObj.hammer;
             if (rewardObj.swap) player.boosters.swap = (player.boosters.swap || 0) + rewardObj.swap;
@@ -259,7 +786,7 @@
         function openEventOverlay(key = 'sequential') {
             activeEventKey = key;
             const { cfg, ev } = getEventPair(key);
-            activeEventStageTab = getEffectiveUnlockedStage(cfg, ev);
+            activeEventStageTab = Math.max(1,getEffectiveUnlockedStage(cfg, ev));
             renderEventOverlay();
             document.getElementById('event-overlay').classList.remove('hidden');
         }
@@ -285,7 +812,7 @@
             grantRewardBundle(foundTask.reward);
 
             let unlockedNext = false;
-            if (cfg.unlockMode === 'sequential') {
+            if (cfg.unlockMode === 'sequential' && ev.status==='active') {
                 const allClaimedInStage = foundStage.tasks.every(t => !!ev.claimedTasks[t.id]);
                 if (allClaimedInStage && foundStage.stage === ev.unlockedStage && ev.unlockedStage < cfg.stages.length) {
                     ev.unlockedStage += 1;
@@ -370,9 +897,23 @@
             });
 
             const curStageDef = cfg.stages.find(s => s.stage === activeEventStageTab) || cfg.stages[0];
-            const isStageUnlocked = curStageDef.stage <= unlockedStage;
             const banner = document.getElementById('event-stage-banner');
-            if (!isStageUnlocked) {
+            const tasksList = document.getElementById('event-tasks-list');
+            const appendEditionButton=(label)=>{
+                const btn=document.createElement('button');btn.className='btn-primary gold';btn.textContent=label;
+                btn.addEventListener('click',()=>nextEventEdition(activeEventKey));banner.appendChild(btn);
+            };
+            if(!curStageDef){
+                tasksList.innerHTML='';banner.textContent='Za mało dostępnej zawartości do wylosowania pełnej wykonalnej listy. Spróbuj przy kolejnych poziomach.';
+                banner.classList.remove('hidden');
+                if(player.level<=40)appendEditionButton('Sprawdź dostępność');return;
+            }
+            const isStageUnlocked = curStageDef.stage <= unlockedStage;
+            if(ev.status==='expired'){
+                banner.textContent='Edycja zakończona. Odbierz nagrody zdobyte przed upływem czasu.';
+                banner.classList.remove('hidden');
+                if(getEventClaimableCount(activeEventKey)===0&&player.level<=40)appendEditionButton('Rozpocznij kolejną edycję');
+            }else if (!isStageUnlocked) {
                 if (cfg.unlockMode === 'daily') {
                     const daysLeft = curStageDef.stage - unlockedStage;
                     banner.textContent = `🔒 Dzień ${curStageDef.stage} odblokuje się za ${daysLeft} ${daysLeft === 1 ? 'dzień' : 'dni'} (postęp już się nalicza! Do testów użyj ⚙️ w Lobby).`;
@@ -384,7 +925,6 @@
                 banner.classList.add('hidden');
             }
 
-            const tasksList = document.getElementById('event-tasks-list');
             tasksList.innerHTML = '';
             curStageDef.tasks.forEach(t => {
                 const rawVal = ev.stats[t.stat] || 0;
@@ -417,7 +957,7 @@
                     <div class="event-task-info">
                         <div class="event-task-title">${t.title}</div>
                         <div class="event-task-meta">
-                            <span>+${t.pts} pkt</span>
+                            <span>${t.difficulty?({easy:'Łatwe',medium:'Średnie',hard:'Trudne'}[t.difficulty]+' • '):''}+${t.pts} pkt</span>
                             <span class="event-task-reward-pill">${formatRewardShort(t.reward)}</span>
                         </div>
                         <div class="task-progress-wrap">
@@ -433,3 +973,6 @@
                 tasksList.appendChild(card);
             });
         }
+
+// Refresh the visible timer and freeze the edition even if the overlay remains open.
+if(typeof window!=='undefined'&&typeof window.setInterval==='function')window.setInterval(()=>{const el=document.getElementById('event-overlay');if(el&&!el.classList.contains('hidden'))renderEventOverlay();},30000);

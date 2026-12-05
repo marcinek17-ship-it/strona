@@ -686,6 +686,7 @@ function activatePowerAt(r, c, powerType, triggeredPowers = new Set(), damagedSe
     const key = `${r},${c}`;
     if (triggeredPowers.has(key)) return;
     triggeredPowers.add(key);
+    if(!damagedSet)damagedSet=new Set();
     trackPowerUsageStat(powerType);
 
     if (powerType === POWER_TYPES.ROCKET_H) {
@@ -849,6 +850,7 @@ async function applyGravityAndRefill() {
                     if (!src.active) continue;
                     if (isCellBlockedForFall(src)) break;
                     if (src.tile) {
+                        if(tileIsCollectible(src.tile)&&!canReachExit(r,c))break;
                         dest.tile = src.tile;
                         src.tile = null;
                         moved = true;
@@ -882,7 +884,7 @@ async function applyGravityAndRefill() {
                         const sc = c + dc;
                         if (sc < 0 || sc >= gameState.cols) continue;
                         const src = gameState.grid[r - 1][sc];
-                        if (src && src.tile && !isCellBlockedForFall(src)) {
+                        if (src && src.tile && !isCellBlockedForFall(src) && (!tileIsCollectible(src.tile)||canReachExit(r,c))) {
                             dest.tile = src.tile;
                             src.tile = null;
                             moved = true;
@@ -1036,12 +1038,13 @@ async function executePowerFusion(r1, c1, r2, c2) {
 
     const asyncTasks = [];
     const triggered = new Set();
+    const damaged = new Set();
 
     if (pA === POWER_TYPES.ORB && pB === POWER_TYPES.ORB) {
         spawnShockwave(r2, c2, '#fde047', 6, 600, 10);
         for (let r = 0; r < gameState.rows; r++) {
             for (let c = 0; c < gameState.cols; c++) {
-                destroyCell(r, c, triggered, null, asyncTasks);
+                destroyCell(r, c, triggered, damaged, asyncTasks);
             }
         }
     } else if (pA === POWER_TYPES.ORB || pB === POWER_TYPES.ORB) {
@@ -1053,7 +1056,7 @@ async function executePowerFusion(r1, c1, r2, c2) {
         spawnShockwave(r2, c2, '#fb923c', 3.4, 480, 9);
         for (let dr = -2; dr <= 2; dr++) {
             for (let dc = -2; dc <= 2; dc++) {
-                destroyCell(r2 + dr, c2 + dc, triggered, null, asyncTasks);
+                destroyCell(r2 + dr, c2 + dc, triggered, damaged, asyncTasks);
             }
         }
     } else if ((pA === POWER_TYPES.BOMB && (pB === POWER_TYPES.ROCKET_H || pB === POWER_TYPES.ROCKET_V)) ||
@@ -1061,11 +1064,11 @@ async function executePowerFusion(r1, c1, r2, c2) {
         for (let d = -1; d <= 1; d++) {
             if (r2 + d >= 0 && r2 + d < gameState.rows) {
                 spawnBeam(r2 + d, 0, r2 + d, gameState.cols - 1, '#fb923c');
-                for (let cc = 0; cc < gameState.cols; cc++) destroyCell(r2 + d, cc, triggered, null, asyncTasks);
+                for (let cc = 0; cc < gameState.cols; cc++) destroyCell(r2 + d, cc, triggered, damaged, asyncTasks);
             }
             if (c2 + d >= 0 && c2 + d < gameState.cols) {
                 spawnBeam(0, c2 + d, gameState.rows - 1, c2 + d, '#fb923c');
-                for (let rr = 0; rr < gameState.rows; rr++) destroyCell(rr, c2 + d, triggered, null, asyncTasks);
+                for (let rr = 0; rr < gameState.rows; rr++) destroyCell(rr, c2 + d, triggered, damaged, asyncTasks);
             }
         }
     } else if (pA === POWER_TYPES.WISP || pB === POWER_TYPES.WISP) {
@@ -1083,8 +1086,8 @@ async function executePowerFusion(r1, c1, r2, c2) {
     } else {
         spawnBeam(r2, 0, r2, gameState.cols - 1, '#38bdf8');
         spawnBeam(0, c2, gameState.rows - 1, c2, '#38bdf8');
-        for (let cc = 0; cc < gameState.cols; cc++) destroyCell(r2, cc, triggered, null, asyncTasks);
-        for (let rr = 0; rr < gameState.rows; rr++) destroyCell(rr, c2, triggered, null, asyncTasks);
+        for (let cc = 0; cc < gameState.cols; cc++) destroyCell(r2, cc, triggered, damaged, asyncTasks);
+        for (let rr = 0; rr < gameState.rows; rr++) destroyCell(rr, c2, triggered, damaged, asyncTasks);
     }
 
     await drainAsyncTasks(asyncTasks);
@@ -1110,6 +1113,7 @@ async function attemptSwap(r1, c1, r2, c2) {
     const pA = tileIsCollectible(cellA.tile)?POWER_TYPES.NONE:cellA.tile.power;
     const pB = tileIsCollectible(cellB.tile)?POWER_TYPES.NONE:cellB.tile.power;
     if((tileIsCollectible(cellA.tile)||tileIsCollectible(cellB.tile))&&(pA!==POWER_TYPES.NONE||pB!==POWER_TYPES.NONE)){gameState.busy=false;return;}
+    if((tileIsCollectible(cellA.tile)&&!canReachExit(r2,c2))||(tileIsCollectible(cellB.tile)&&!canReachExit(r1,c1))){gameState.busy=false;return;}
     gameState.curseDestroyed=false;
 
     if (pA !== POWER_TYPES.NONE && pB !== POWER_TYPES.NONE) {
