@@ -1,12 +1,13 @@
-// =====================================================================
-// 2. BAZA POZIOMÓW (1–24 RĘCZNIE ZAPROJEKTOWANE + GENERATOR 25+)
-// 0=puste, 1=zwykłe, 2=Lód 1, 3=Lód 2, 4=Mech, 5=Głaz 1, 6=Głaz 2, 7=Boss 2x2, 8=Lód 3, 9=Głaz 3, 10=Rezonator 2, 11=Rezonator 1
-// =====================================================================
+// Fixed campaign definitions. No runtime initial jewel generation.
+// 0 void, 1 jewel, 2/3/8 ice, 4 moss, 5/6/9 stone, 7 boss, 10/11 resonator, 12 key, 13 exit, 14 curse, 15 key guard, 16 shadow mage.
 const LEVELS_DATA = [
   {
-    id: 1, seed: 10111, shapeName: 'Brama Sanktuarium', difficulty: 'Łatwy', moves: 22,
-    starThresholds: [1800, 3600, 5400],
-    goals: [{ type: 'element', element: 'fire', count: 16 }, { type: 'element', element: 'water', count: 16 }],
+    id: 1,
+    shapeName: "Brama Sanktuarium",
+    difficulty: "Łatwy",
+    moves: 22,
+    starThresholds: [1800,3600,5400],
+    goals: [{"type":"element","element":"fire","count":16},{"type":"element","element":"water","count":16}],
     layout: [
       [1,1,1,1,1,1,1],
       [1,1,1,1,1,1,1],
@@ -15,12 +16,28 @@ const LEVELS_DATA = [
       [1,1,1,1,1,1,1],
       [1,1,1,1,1,1,1],
       [1,1,1,1,1,1,1]
+    ],
+    rows: 7,
+    cols: 7,
+    enemies: [],
+    exits: [],
+    initial: [
+      ["fire","ether","ether","water","ether","ether","nature"],
+      ["fire","water","lightning","nature","ether","lightning","nature"],
+      ["lightning","lightning","ether","ether","nature","ether","fire"],
+      ["ether","fire","lightning","nature","lightning","ether","lightning"],
+      ["fire","lightning","water","nature","lightning","lightning","nature"],
+      ["lightning","lightning","fire","water","ether","ether","nature"],
+      ["ether","fire","nature","ether","nature","water","water"]
     ]
   },
   {
-    id: 2, seed: 20227, shapeName: 'Kryształowy Krzyż', difficulty: 'Łatwy', moves: 24,
-    starThresholds: [2000, 4000, 6000],
-    goals: [{ type: 'ice', count: 9 }, { type: 'element', element: 'nature', count: 18 }],
+    id: 2,
+    shapeName: "Kryształowy Krzyż",
+    difficulty: "Łatwy",
+    moves: 24,
+    starThresholds: [2000,4000,6000],
+    goals: [{"type":"ice","count":9},{"type":"element","element":"nature","count":18}],
     layout: [
       [0,1,1,1,1,1,0],
       [1,1,1,2,1,1,1],
@@ -29,12 +46,28 @@ const LEVELS_DATA = [
       [1,1,1,2,1,1,1],
       [1,1,1,1,1,1,1],
       [0,1,1,1,1,1,0]
+    ],
+    rows: 7,
+    cols: 7,
+    enemies: [],
+    exits: [],
+    initial: [
+      [null,"fire","lightning","lightning","fire","water",null],
+      ["ether","nature","water","fire","fire","water","water"],
+      ["ether","water","water","fire","nature","lightning","water"],
+      ["fire","nature","nature","water","ether","nature","fire"],
+      ["fire","ether","nature","ether","fire","ether","lightning"],
+      ["water","lightning","fire","water","ether","lightning","lightning"],
+      [null,"ether","fire","water","fire","water",null]
     ]
   },
   {
-    id: 3, seed: 30341, shapeName: 'Ogród Mchu', difficulty: 'Łatwy', moves: 24,
-    starThresholds: [2200, 4400, 6600],
-    goals: [{ type: 'moss', count: 12 }, { type: 'element', element: 'lightning', count: 20 }],
+    id: 3,
+    shapeName: "Ogród Mchu",
+    difficulty: "Łatwy",
+    moves: 24,
+    starThresholds: [2200,4400,6600],
+    goals: [{"type":"moss","count":12},{"type":"element","element":"lightning","count":20}],
     layout: [
       [1,1,1,1,1,1,1],
       [1,4,4,1,4,4,1],
@@ -43,12 +76,28 @@ const LEVELS_DATA = [
       [1,4,1,1,1,4,1],
       [1,4,4,1,4,4,1],
       [1,1,1,1,1,1,1]
+    ],
+    rows: 7,
+    cols: 7,
+    enemies: [],
+    exits: [],
+    initial: [
+      ["water","ether","ether","lightning","lightning","water","water"],
+      ["nature","nature","lightning","ether","lightning","water","ether"],
+      ["fire","lightning","water","nature","fire","fire","ether"],
+      ["water","fire","water","nature","nature","water","nature"],
+      ["ether","ether","fire","ether","fire","fire","nature"],
+      ["ether","lightning","water","fire","lightning","nature","lightning"],
+      ["fire","nature","lightning","water","nature","ether","water"]
     ]
   },
   {
-    id: 4, seed: 40459, shapeName: 'Lodowy Pierścień', difficulty: 'Średni', moves: 25,
-    starThresholds: [2500, 5000, 7500],
-    goals: [{ type: 'ice', count: 12 }, { type: 'element', element: 'ether', count: 22 }],
+    id: 4,
+    shapeName: "Lodowy Pierścień",
+    difficulty: "Średni",
+    moves: 25,
+    starThresholds: [2500,5000,7500],
+    goals: [{"type":"ice","count":12},{"type":"element","element":"ether","count":22}],
     layout: [
       [0,1,1,1,1,1,0],
       [1,2,2,1,2,2,1],
@@ -57,12 +106,28 @@ const LEVELS_DATA = [
       [1,2,1,1,1,2,1],
       [1,2,2,1,2,2,1],
       [0,1,1,1,1,1,0]
+    ],
+    rows: 7,
+    cols: 7,
+    enemies: [],
+    exits: [],
+    initial: [
+      [null,"water","ether","fire","nature","water",null],
+      ["ether","water","fire","lightning","lightning","fire","fire"],
+      ["fire","ether","fire","fire","water","nature","lightning"],
+      ["water","fire","water","nature","nature","fire","fire"],
+      ["ether","ether","lightning","nature","lightning","lightning","nature"],
+      ["water","fire","fire","ether","lightning","water","water"],
+      [null,"ether","fire","fire","water","lightning",null]
     ]
   },
   {
-    id: 5, seed: 50581, shapeName: 'Podwójny Ołtarz', difficulty: 'Średni', moves: 25,
-    starThresholds: [2600, 5200, 7800],
-    goals: [{ type: 'moss', count: 14 }, { type: 'ice', count: 8 }],
+    id: 5,
+    shapeName: "Podwójny Ołtarz",
+    difficulty: "Średni",
+    moves: 25,
+    starThresholds: [2600,5200,7800],
+    goals: [{"type":"moss","count":12},{"type":"ice","count":7}],
     layout: [
       [1,1,1,0,1,1,1],
       [1,4,4,1,4,4,1],
@@ -71,12 +136,28 @@ const LEVELS_DATA = [
       [1,4,2,1,2,4,1],
       [1,4,4,1,4,4,1],
       [1,1,1,0,1,1,1]
+    ],
+    rows: 7,
+    cols: 7,
+    enemies: [],
+    exits: [],
+    initial: [
+      ["water","water","nature",null,"ether","ether","fire"],
+      ["nature","lightning","nature","lightning","ether","nature","fire"],
+      ["lightning","fire","ether","nature","water","nature","ether"],
+      ["ether","lightning","fire","nature","ether","lightning","lightning"],
+      ["ether","lightning","ether","ether","nature","fire","ether"],
+      ["lightning","water","nature","ether","lightning","fire","nature"],
+      ["water","ether","nature",null,"nature","lightning","lightning"]
     ]
   },
   {
-    id: 6, seed: 60693, shapeName: 'Komnata Iskier', difficulty: 'Średni', moves: 26,
-    starThresholds: [2800, 5600, 8400],
-    goals: [{ type: 'ice', count: 12 }, { type: 'element', element: 'fire', count: 24 }],
+    id: 6,
+    shapeName: "Komnata Iskier",
+    difficulty: "Średni",
+    moves: 26,
+    starThresholds: [2800,5600,8400],
+    goals: [{"type":"ice","count":12},{"type":"element","element":"fire","count":24}],
     layout: [
       [1,1,1,1,1,1,1],
       [1,2,1,2,1,2,1],
@@ -85,12 +166,28 @@ const LEVELS_DATA = [
       [1,1,3,1,3,1,1],
       [1,2,1,2,1,2,1],
       [1,1,1,1,1,1,1]
+    ],
+    rows: 7,
+    cols: 7,
+    enemies: [],
+    exits: [],
+    initial: [
+      ["nature","nature","ether","ether","fire","water","water"],
+      ["water","nature","water","ether","ether","lightning","water"],
+      ["lightning","fire","fire","water","lightning","ether","nature"],
+      ["water","lightning","ether","nature","ether","lightning","water"],
+      ["water","water","fire","fire","water","lightning","fire"],
+      ["lightning","lightning","ether","fire","nature","nature","ether"],
+      ["nature","nature","lightning","lightning","ether","nature","nature"]
     ]
   },
   {
-    id: 7, seed: 70717, shapeName: 'Astralna Komnata', difficulty: 'Średni', moves: 26,
-    starThresholds: [3000, 6000, 9000],
-    goals: [{ type: 'ice', count: 12 }, { type: 'moss', count: 10 }],
+    id: 7,
+    shapeName: "Astralna Komnata",
+    difficulty: "Średni",
+    moves: 26,
+    starThresholds: [3000,6000,9000],
+    goals: [{"type":"ice","count":12},{"type":"moss","count":9}],
     layout: [
       [0,1,1,1,1,1,0],
       [1,2,4,1,4,2,1],
@@ -99,12 +196,28 @@ const LEVELS_DATA = [
       [1,4,3,2,3,4,1],
       [1,2,4,1,4,2,1],
       [0,1,1,1,1,1,0]
+    ],
+    rows: 7,
+    cols: 7,
+    enemies: [],
+    exits: [],
+    initial: [
+      [null,"nature","ether","fire","water","lightning",null],
+      ["fire","ether","water","ether","lightning","fire","nature"],
+      ["water","ether","lightning","ether","lightning","water","fire"],
+      ["ether","water","nature","nature","ether","water","ether"],
+      ["nature","fire","water","fire","fire","lightning","ether"],
+      ["nature","nature","lightning","water","fire","fire","nature"],
+      [null,"ether","fire","water","water","nature",null]
     ]
   },
   {
-    id: 8, seed: 80833, shapeName: 'Zwierciadło Żywiołów', difficulty: 'Średni', moves: 26,
-    starThresholds: [3200, 6400, 9600],
-    goals: [{ type: 'ice', count: 10 }, { type: 'moss', count: 12 }, { type: 'element', element: 'water', count: 24 }],
+    id: 8,
+    shapeName: "Zwierciadło Żywiołów",
+    difficulty: "Średni",
+    moves: 26,
+    starThresholds: [3200,6400,9600],
+    goals: [{"type":"ice","count":8},{"type":"moss","count":9},{"type":"element","element":"water","count":24}],
     layout: [
       [1,1,1,0,1,1,1],
       [1,4,2,1,2,4,1],
@@ -113,12 +226,28 @@ const LEVELS_DATA = [
       [1,4,3,1,3,4,1],
       [1,4,2,1,2,4,1],
       [1,1,1,0,1,1,1]
+    ],
+    rows: 7,
+    cols: 7,
+    enemies: [],
+    exits: [],
+    initial: [
+      ["lightning","nature","ether",null,"fire","fire","water"],
+      ["lightning","lightning","nature","fire","lightning","ether","nature"],
+      ["nature","nature","water","fire","water","lightning","fire"],
+      [null,"lightning","ether","lightning","ether","water",null],
+      ["water","lightning","water","nature","water","ether","lightning"],
+      ["ether","nature","lightning","fire","fire","ether","nature"],
+      ["nature","ether","nature",null,"ether","fire","water"]
     ]
   },
   {
-    id: 9, seed: 90947, shapeName: 'Kamienna Strażnica', difficulty: 'Wyzwanie', moves: 27,
-    starThresholds: [3300, 6600, 9900],
-    goals: [{ type: 'stone', count: 6 }, { type: 'ice', count: 8 }],
+    id: 9,
+    shapeName: "Kamienna Strażnica",
+    difficulty: "Wyzwanie",
+    moves: 27,
+    starThresholds: [3300,6600,9900],
+    goals: [{"type":"stone","count":6},{"type":"ice","count":8}],
     layout: [
       [1,1,1,1,1,1,1],
       [1,2,1,5,1,2,1],
@@ -127,12 +256,28 @@ const LEVELS_DATA = [
       [1,1,5,2,5,1,1],
       [1,2,1,1,1,2,1],
       [1,1,1,1,1,1,1]
+    ],
+    rows: 7,
+    cols: 7,
+    enemies: [],
+    exits: [],
+    initial: [
+      ["lightning","ether","fire","ether","nature","lightning","nature"],
+      ["lightning","ether","nature",null,"water","water","ether"],
+      ["fire","fire",null,"lightning",null,"fire","fire"],
+      ["nature","fire","fire",null,"ether","lightning","nature"],
+      ["water","lightning",null,"ether",null,"ether","ether"],
+      ["fire","ether","lightning","water","lightning","nature","ether"],
+      ["nature","water","ether","nature","nature","fire","lightning"]
     ]
   },
   {
-    id: 10, seed: 101051, shapeName: 'Bastion Run', difficulty: 'Wyzwanie', moves: 28,
-    starThresholds: [3500, 7000, 10500],
-    goals: [{ type: 'stone', count: 6 }, { type: 'moss', count: 12 }, { type: 'element', element: 'ether', count: 24 }],
+    id: 10,
+    shapeName: "Bastion Run",
+    difficulty: "Wyzwanie",
+    moves: 28,
+    starThresholds: [3500,7000,10500],
+    goals: [{"type":"stone","count":6},{"type":"moss","count":12},{"type":"element","element":"ether","count":24}],
     layout: [
       [0,1,1,1,1,1,0],
       [1,4,4,5,4,4,1],
@@ -141,12 +286,28 @@ const LEVELS_DATA = [
       [1,4,6,1,6,4,1],
       [1,4,4,1,4,4,1],
       [0,1,1,1,1,1,0]
+    ],
+    rows: 7,
+    cols: 7,
+    enemies: [],
+    exits: [],
+    initial: [
+      [null,"lightning","fire","lightning","fire","lightning",null],
+      ["fire","ether","ether",null,"nature","lightning","water"],
+      ["nature","ether",null,"nature",null,"water","lightning"],
+      ["water","lightning","nature",null,"nature","water","fire"],
+      ["lightning","nature",null,"fire",null,"lightning","fire"],
+      ["fire","fire","water","ether","ether","fire","nature"],
+      [null,"ether","water","lightning","fire","water",null]
     ]
   },
   {
-    id: 11, seed: 114291, shapeName: 'Labirynt Mchu', difficulty: 'Wyzwanie', moves: 28,
-    starThresholds: [3600, 7200, 10800],
-    goals: [{ type: 'stone', count: 7 }, { type: 'moss', count: 8 }],
+    id: 11,
+    shapeName: "Labirynt Mchu",
+    difficulty: "Wyzwanie",
+    moves: 28,
+    starThresholds: [3600,7200,10800],
+    goals: [{"type":"stone","count":7},{"type":"moss","count":8}],
     layout: [
       [1,1,1,1,1,1,1],
       [1,5,4,1,4,5,1],
@@ -155,12 +316,28 @@ const LEVELS_DATA = [
       [1,4,2,5,2,4,1],
       [1,5,4,1,4,5,1],
       [1,1,1,1,1,1,1]
+    ],
+    rows: 7,
+    cols: 7,
+    enemies: [],
+    exits: [],
+    initial: [
+      ["ether","nature","ether","nature","nature","fire","lightning"],
+      ["fire",null,"nature","ether","ether",null,"lightning"],
+      ["ether","water","fire",null,"ether","water","ether"],
+      ["ether","nature",null,null,null,"ether","ether"],
+      ["nature","nature","water",null,"water","lightning","fire"],
+      ["ether",null,"lightning","nature","water",null,"fire"],
+      ["lightning","nature","water","ether","ether","nature","ether"]
     ]
   },
   {
-    id: 12, seed: 125813, shapeName: 'Lodowy Bastion', difficulty: 'Wyzwanie', moves: 28,
-    starThresholds: [3700, 7400, 11100],
-    goals: [{ type: 'ice', count: 12 }, { type: 'stone', count: 6 }],
+    id: 12,
+    shapeName: "Lodowy Bastion",
+    difficulty: "Wyzwanie",
+    moves: 28,
+    starThresholds: [3700,7400,11100],
+    goals: [{"type":"ice","count":12},{"type":"stone","count":6}],
     layout: [
       [0,1,1,1,1,1,0],
       [1,3,2,5,2,3,1],
@@ -169,12 +346,28 @@ const LEVELS_DATA = [
       [1,2,1,6,1,2,1],
       [1,3,2,5,2,3,1],
       [0,1,1,1,1,1,0]
+    ],
+    rows: 7,
+    cols: 7,
+    enemies: [],
+    exits: [],
+    initial: [
+      [null,"ether","fire","ether","fire","fire",null],
+      ["ether","ether","fire",null,"water","nature","nature"],
+      ["water","fire","lightning",null,"fire","fire","nature"],
+      ["nature",null,"lightning","lightning","fire",null,"ether"],
+      ["ether","fire","ether",null,"nature","water","nature"],
+      ["fire","ether","fire",null,"nature","ether","lightning"],
+      [null,"lightning","fire","fire","water","water",null]
     ]
   },
   {
-    id: 13, seed: 137119, shapeName: 'Serce Świątyni', difficulty: 'Trudny', moves: 29,
-    starThresholds: [3800, 7600, 11400],
-    goals: [{ type: 'moss', count: 16 }, { type: 'stone', count: 5 }, { type: 'ice', count: 8 }],
+    id: 13,
+    shapeName: "Serce Świątyni",
+    difficulty: "Trudny",
+    moves: 29,
+    starThresholds: [3800,7600,11400],
+    goals: [{"type":"moss","count":16},{"type":"stone","count":5},{"type":"ice","count":8}],
     layout: [
       [1,1,4,0,4,1,1],
       [1,4,2,5,2,4,1],
@@ -183,12 +376,28 @@ const LEVELS_DATA = [
       [4,2,4,6,4,2,4],
       [1,4,2,5,2,4,1],
       [1,1,4,0,4,1,1]
+    ],
+    rows: 7,
+    cols: 7,
+    enemies: [],
+    exits: [],
+    initial: [
+      ["fire","water","ether",null,"lightning","nature","nature"],
+      ["lightning","water","nature",null,"fire","nature","ether"],
+      ["fire","nature","lightning",null,"ether","water","nature"],
+      ["nature",null,null,"water",null,null,"water"],
+      ["nature","ether","nature",null,"nature","ether","fire"],
+      ["lightning","nature","nature",null,"water","ether","water"],
+      ["water","ether","fire",null,"lightning","fire","fire"]
     ]
   },
   {
-    id: 14, seed: 149027, shapeName: 'Korona Eteru', difficulty: 'Trudny', moves: 29,
-    starThresholds: [3800, 7600, 11400],
-    goals: [{ type: 'stone', count: 8 }, { type: 'ice', count: 12 }, { type: 'element', element: 'nature', count: 28 }],
+    id: 14,
+    shapeName: "Korona Eteru",
+    difficulty: "Trudny",
+    moves: 29,
+    starThresholds: [3800,7600,11400],
+    goals: [{"type":"stone","count":8},{"type":"ice","count":12},{"type":"element","element":"nature","count":28}],
     layout: [
       [0,1,1,1,1,1,0],
       [1,2,5,1,5,2,1],
@@ -197,12 +406,28 @@ const LEVELS_DATA = [
       [1,5,3,2,3,5,1],
       [1,2,5,1,5,2,1],
       [0,1,1,1,1,1,0]
+    ],
+    rows: 7,
+    cols: 7,
+    enemies: [],
+    exits: [],
+    initial: [
+      [null,"lightning","ether","nature","ether","fire",null],
+      ["water","fire",null,"ether",null,"lightning","nature"],
+      ["water",null,"ether","water","ether",null,"water"],
+      ["nature","water","water","lightning","lightning","ether","fire"],
+      ["fire",null,"ether","nature","fire",null,"lightning"],
+      ["water","water",null,"lightning",null,"nature","fire"],
+      [null,"fire","ether","nature","ether","nature",null]
     ]
   },
   {
-    id: 15, seed: 158317, shapeName: 'Lodowa Klepsydra', difficulty: 'Wyzwanie', moves: 28,
-    starThresholds: [3800, 7600, 11400],
-    goals: [{ type: 'ice', count: 8 }, { type: 'moss', count: 10 }, { type: 'element', element: 'water', count: 26 }],
+    id: 15,
+    shapeName: "Lodowa Klepsydra",
+    difficulty: "Wyzwanie",
+    moves: 28,
+    starThresholds: [3800,7600,11400],
+    goals: [{"type":"ice","count":8},{"type":"moss","count":10},{"type":"element","element":"water","count":26}],
     layout: [
       [1,1,1,1,1,1,1],
       [1,8,1,2,1,8,1],
@@ -212,12 +437,29 @@ const LEVELS_DATA = [
       [0,1,4,4,4,1,0],
       [1,8,1,2,1,8,1],
       [1,1,1,1,1,1,1]
+    ],
+    rows: 8,
+    cols: 7,
+    enemies: [],
+    exits: [],
+    initial: [
+      ["water","lightning","fire","fire","water","ether","ether"],
+      ["ether","fire","lightning","ether","nature","ether","water"],
+      [null,"ether","nature","water","lightning","fire",null],
+      [null,"water","fire","lightning","fire","ether",null],
+      [null,"lightning","lightning","nature","nature","ether",null],
+      [null,"water","water","ether","lightning","water",null],
+      ["water","fire","nature","lightning","fire","water","nature"],
+      ["nature","nature","fire","nature","nature","lightning","fire"]
     ]
   },
   {
-    id: 16, seed: 169423, shapeName: 'Runiczny Monolit', difficulty: 'Wyzwanie', moves: 28,
-    starThresholds: [3900, 7800, 11700],
-    goals: [{ type: 'stone', count: 8 }, { type: 'ice', count: 4 }, { type: 'element', element: 'fire', count: 28 }],
+    id: 16,
+    shapeName: "Runiczny Monolit",
+    difficulty: "Wyzwanie",
+    moves: 28,
+    starThresholds: [3900,7800,11700],
+    goals: [{"type":"stone","count":8},{"type":"ice","count":4},{"type":"element","element":"fire","count":28}],
     layout: [
       [1,1,0,1,0,1,1],
       [1,1,1,2,1,1,1],
@@ -226,13 +468,28 @@ const LEVELS_DATA = [
       [1,9,1,3,1,9,1],
       [1,1,1,2,1,1,1],
       [1,1,0,1,0,1,1]
+    ],
+    rows: 7,
+    cols: 7,
+    enemies: [],
+    exits: [],
+    initial: [
+      ["water","nature",null,"ether",null,"ether","fire"],
+      ["lightning","nature","water","nature","nature","fire","fire"],
+      ["lightning",null,"water","lightning","water",null,"water"],
+      ["fire",null,null,"nature",null,null,"lightning"],
+      ["lightning",null,"fire","fire","nature",null,"fire"],
+      ["ether","ether","lightning","ether","ether","water","ether"],
+      ["nature","nature",null,"water",null,"nature","nature"]
     ]
   },
   {
-    // Poziom 17: Ukośny Liść — otwarta grawitacja, maks. 1 przeszkoda na kolumnę
-    id: 17, seed: 174509, shapeName: 'Ogród Przodków', difficulty: 'Wyzwanie', moves: 28,
-    starThresholds: [4100, 8200, 12300],
-    goals: [{ type: 'moss', count: 16 }, { type: 'ice', count: 4 }, { type: 'stone', count: 2 }],
+    id: 17,
+    shapeName: "Ogród Przodków",
+    difficulty: "Wyzwanie",
+    moves: 28,
+    starThresholds: [4100,8200,12300],
+    goals: [{"type":"moss","count":16},{"type":"ice","count":4},{"type":"stone","count":2}],
     layout: [
       [0,0,1,1,1,1,1,1],
       [0,1,3,4,4,1,8,1],
@@ -241,13 +498,28 @@ const LEVELS_DATA = [
       [1,1,4,4,9,4,1,1],
       [1,8,1,4,4,3,1,0],
       [1,1,1,1,1,1,0,0]
+    ],
+    rows: 7,
+    cols: 8,
+    enemies: [],
+    exits: [],
+    initial: [
+      [null,null,"water","nature","ether","nature","lightning","water"],
+      [null,"lightning","fire","water","water","lightning","ether","ether"],
+      ["fire","nature","nature",null,"lightning","nature","nature","lightning"],
+      ["fire","fire","lightning","nature","lightning","ether","lightning","lightning"],
+      ["lightning","fire","fire","nature",null,"nature","ether","ether"],
+      ["ether","water","nature","ether","ether","nature","ether",null],
+      ["lightning","water","ether","water","ether","water",null,null]
     ]
   },
   {
-    // Poziom 18: Brama z dwoma filarami — 3 szerokie korytarze i pełny pas na Rakiety w rzędzie 4
-    id: 18, seed: 189353, shapeName: 'Podwójna Brama', difficulty: 'Trudny', moves: 29,
-    starThresholds: [4400, 8800, 13200],
-    goals: [{ type: 'ice', count: 12 }, { type: 'stone', count: 2 }, { type: 'element', element: 'lightning', count: 30 }],
+    id: 18,
+    shapeName: "Podwójna Brama",
+    difficulty: "Trudny",
+    moves: 29,
+    starThresholds: [4400,8800,13200],
+    goals: [{"type":"ice","count":12},{"type":"stone","count":2},{"type":"element","element":"lightning","count":30}],
     layout: [
       [0,1,1,1,1,1,1,0],
       [1,1,2,1,1,2,1,1],
@@ -257,13 +529,29 @@ const LEVELS_DATA = [
       [1,2,9,1,1,9,2,1],
       [1,1,2,0,0,2,1,1],
       [1,1,1,0,0,1,1,1]
+    ],
+    rows: 8,
+    cols: 8,
+    enemies: [],
+    exits: [],
+    initial: [
+      [null,"nature","fire","fire","ether","fire","nature",null],
+      ["fire","fire","ether","ether","water","fire","lightning","water"],
+      ["fire","nature",null,"fire","lightning",null,"ether","lightning"],
+      ["water","nature",null,"nature","ether",null,"water","nature"],
+      ["ether","lightning","lightning","nature","ether","nature","water","nature"],
+      ["water","fire",null,"fire","nature",null,"ether","ether"],
+      ["nature","ether","ether",null,null,"fire","ether","water"],
+      ["ether","ether","water",null,null,"ether","fire","ether"]
     ]
   },
   {
-    // Poziom 19: Świątynny Krzyż 8x8 — wycięte rogi 2x2 i otwarty środek pod fuzje przed Bossem
-    id: 19, seed: 198413, shapeName: 'Przedsionek Strażnika', difficulty: 'Trudny', moves: 29,
-    starThresholds: [4600, 9200, 13800],
-    goals: [{ type: 'ice', count: 6 }, { type: 'stone', count: 4 }, { type: 'moss', count: 10 }],
+    id: 19,
+    shapeName: "Przedsionek Strażnika",
+    difficulty: "Trudny",
+    moves: 29,
+    starThresholds: [4600,9200,13800],
+    goals: [{"type":"ice","count":6},{"type":"stone","count":4},{"type":"moss","count":10}],
     layout: [
       [0,0,1,1,1,1,0,0],
       [0,0,1,2,2,1,0,0],
@@ -273,15 +561,32 @@ const LEVELS_DATA = [
       [1,1,9,4,4,9,1,1],
       [0,0,1,2,2,1,0,0],
       [0,0,1,1,1,1,0,0]
+    ],
+    rows: 8,
+    cols: 8,
+    enemies: [],
+    exits: [],
+    initial: [
+      [null,null,"nature","ether","ether","fire",null,null],
+      [null,null,"ether","water","water","lightning",null,null],
+      ["water","water","ether","ether","water","nature","nature","water"],
+      ["lightning",null,"water","lightning","nature","lightning",null,"lightning"],
+      ["lightning","lightning","nature","nature","fire","fire","lightning","water"],
+      ["water","ether",null,"fire","nature",null,"water","ether"],
+      [null,null,"lightning","lightning","nature","ether",null,null],
+      [null,null,"lightning","nature","fire","nature",null,null]
     ]
   },
   {
-    id: 20, seed: 209999, shapeName: 'BOSS: Kryształowy Strażnik', difficulty: 'BOSS', moves: 31,
+    id: 20,
+    shapeName: "BOSS: Kryształowy Strażnik",
+    difficulty: "BOSS",
+    moves: 31,
     isBossLevel: true,
-    bossName: 'Kryształowy Strażnik',
+    bossName: "Kryształowy Strażnik",
     bossMaxHp: 24,
-    starThresholds: [5000, 9500, 14500],
-    goals: [{ type: 'boss', count: 24 }, { type: 'ice', count: 4 }],
+    starThresholds: [5000,9500,14500],
+    goals: [{"type":"boss","count":24},{"type":"ice","count":4}],
     layout: [
       [0,1,1,1,1,1,1,0],
       [1,1,1,1,1,1,1,1],
@@ -291,17 +596,29 @@ const LEVELS_DATA = [
       [1,1,8,1,1,8,1,1],
       [1,1,1,1,1,1,1,1],
       [0,1,1,1,1,1,1,0]
+    ],
+    rows: 8,
+    cols: 8,
+    enemies: [{"type":"boss20","r":3,"c":3}],
+    exits: [],
+    initial: [
+      [null,"lightning","ether","water","fire","nature","water",null],
+      ["water","ether","nature","nature","fire","ether","ether","fire"],
+      ["ether","nature","lightning","lightning","ether","ether","nature","nature"],
+      ["nature","lightning","water",null,null,"nature","nature","water"],
+      ["nature","water","nature",null,null,"ether","ether","nature"],
+      ["water","ether","nature","nature","ether","lightning","ether","nature"],
+      ["ether","ether","fire","ether","lightning","lightning","nature","ether"],
+      [null,"fire","fire","nature","fire","water","water",null]
     ]
   },
   {
-    // Poziom 21: Wprowadzenie 6. żywiołu (Nowa) i Kryształowych Rezonatorów (10=2 HP, 11=1 HP)
-    id: 21, seed: 214951, shapeName: 'Komnata Rezonansu', difficulty: 'Wyzwanie', moves: 29,
-    starThresholds: [4500, 9000, 13500],
-    goals: [
-      { type: 'resonator', count: 6 },
-      { type: 'element', element: 'nova', count: 24 },
-      { type: 'ice', count: 8 }
-    ],
+    id: 21,
+    shapeName: "Komnata Rezonansu",
+    difficulty: "Wyzwanie",
+    moves: 29,
+    starThresholds: [4500,9000,13500],
+    goals: [{"type":"resonator","count":6},{"type":"element","element":"nova","count":24},{"type":"ice","count":8}],
     layout: [
       [0,1,1,1,1,1,1,0],
       [1,1,2,1,1,2,1,1],
@@ -311,17 +628,29 @@ const LEVELS_DATA = [
       [1,1,10,1,1,10,1,1],
       [1,1,2,1,1,2,1,1],
       [0,1,1,1,1,1,1,0]
+    ],
+    rows: 8,
+    cols: 8,
+    enemies: [],
+    exits: [],
+    initial: [
+      [null,"ether","water","fire","water","nova","nature",null],
+      ["water","lightning","nature","water","fire","fire","nova","water"],
+      ["lightning","lightning",null,"water","ether",null,"lightning","ether"],
+      ["fire","nature","fire",null,null,"water","nature","nova"],
+      ["nova","lightning","nature","lightning","nature","water","lightning","lightning"],
+      ["lightning","water",null,"water","water",null,"nature","nova"],
+      ["water","fire","lightning","lightning","nature","nova","lightning","ether"],
+      [null,"water","fire","ether","nova","nova","nature",null]
     ]
   },
   {
-    // Poziom 22: Diamentowa dolina — gęsty Mech, Głazy w osi i 2 taktyczne Rezonatory po bokach
-    id: 22, seed: 226133, shapeName: 'Dolina Zarośli', difficulty: 'Wyzwanie', moves: 28,
-    starThresholds: [4600, 9200, 13800],
-    goals: [
-      { type: 'moss', count: 20 },
-      { type: 'stone', count: 6 },
-      { type: 'element', element: 'nature', count: 26 }
-    ],
+    id: 22,
+    shapeName: "Dolina Zarośli",
+    difficulty: "Wyzwanie",
+    moves: 28,
+    starThresholds: [4600,9200,13800],
+    goals: [{"type":"moss","count":20},{"type":"stone","count":6},{"type":"element","element":"nature","count":26}],
     layout: [
       [0,0,1,1,1,1,0,0],
       [0,1,4,4,4,4,1,0],
@@ -331,17 +660,29 @@ const LEVELS_DATA = [
       [1,4,4,6,6,4,4,1],
       [0,1,4,4,4,4,1,0],
       [0,0,1,1,1,1,0,0]
+    ],
+    rows: 8,
+    cols: 8,
+    enemies: [],
+    exits: [],
+    initial: [
+      [null,null,"ether","fire","water","nova",null,null],
+      [null,"water","nova","nature","ether","nature","nova",null],
+      ["nature","water","ether",null,null,"nova","nature","ether"],
+      ["fire","nova",null,"nova","water",null,"nature","nova"],
+      ["fire","nature","water",null,null,"nova","water","lightning"],
+      ["water","water","lightning",null,null,"fire","water","water"],
+      [null,"nature","lightning","nature","nature","water","fire",null],
+      [null,null,"ether","fire","nature","lightning",null,null]
     ]
   },
   {
-    // Poziom 23: Arena z dziurą 2x2 w środku — Rezonatory między Wiecznym Mrozem a Monolitami
-    id: 23, seed: 237409, shapeName: 'Lodowe Katakumby', difficulty: 'Wyzwanie', moves: 29,
-    starThresholds: [4900, 9800, 14700],
-    goals: [
-      { type: 'ice', count: 14 },
-      { type: 'stone', count: 2 },
-      { type: 'resonator', count: 2 }
-    ],
+    id: 23,
+    shapeName: "Lodowe Katakumby",
+    difficulty: "Wyzwanie",
+    moves: 29,
+    starThresholds: [4900,9800,14700],
+    goals: [{"type":"ice","count":14},{"type":"stone","count":2},{"type":"resonator","count":2}],
     layout: [
       [1,1,1,1,1,1,1,1],
       [1,2,3,1,1,3,2,1],
@@ -351,17 +692,29 @@ const LEVELS_DATA = [
       [1,3,9,1,1,9,3,1],
       [1,2,3,1,1,3,2,1],
       [1,1,1,1,1,1,1,1]
+    ],
+    rows: 8,
+    cols: 8,
+    enemies: [],
+    exits: [],
+    initial: [
+      ["nova","water","lightning","ether","ether","nova","ether","lightning"],
+      ["fire","lightning","nova","fire","lightning","ether","water","lightning"],
+      ["nova","lightning","water","nova","nova","fire","nature","nova"],
+      ["lightning","ether",null,null,null,null,"water","water"],
+      ["nova","nova","water",null,null,"ether","ether","nature"],
+      ["nature","ether",null,"fire","lightning",null,"water","ether"],
+      ["water","water","fire","nature","nature","water","ether","nature"],
+      ["ether","nova","ether","ether","lightning","nature","ether","water"]
     ]
   },
   {
-    // Poziom 24: Forteca 8x8 — 4 ciężkie bastiony (Lód 3 HP + Monolit 3 HP) i 2 Rezonatory w centrum
-    id: 24, seed: 248821, shapeName: 'Cytadela Nowej', difficulty: 'Trudny', moves: 30,
-    starThresholds: [5200, 10400, 15600],
-    goals: [
-      { type: 'stone', count: 4 },
-      { type: 'ice', count: 4 },
-      { type: 'element', element: 'nova', count: 30 }
-    ],
+    id: 24,
+    shapeName: "Cytadela Nowej",
+    difficulty: "Trudny",
+    moves: 30,
+    starThresholds: [5200,10400,15600],
+    goals: [{"type":"stone","count":4},{"type":"ice","count":4},{"type":"element","element":"nova","count":30}],
     layout: [
       [1,1,1,0,0,1,1,1],
       [1,8,4,1,1,4,8,1],
@@ -371,32 +724,604 @@ const LEVELS_DATA = [
       [1,4,9,1,1,9,4,1],
       [1,8,4,1,1,4,8,1],
       [1,1,1,0,0,1,1,1]
+    ],
+    rows: 8,
+    cols: 8,
+    enemies: [],
+    exits: [],
+    initial: [
+      ["nova","nature","nature",null,null,"ether","ether","lightning"],
+      ["ether","ether","water","water","nature","ether","lightning","water"],
+      ["nature","lightning",null,"fire","nature",null,"nova","ether"],
+      [null,"water","nature",null,null,"ether","fire",null],
+      [null,"fire","nova","ether","ether","water","nova",null],
+      ["nova","nova",null,"ether","fire",null,"lightning","lightning"],
+      ["ether","ether","nova","nova","nature","fire","fire","ether"],
+      ["lightning","ether","nova",null,null,"ether","nova","water"]
+    ]
+  },
+  {
+    id: 25,
+    shapeName: "Brama Klucza",
+    difficulty: "Łatwy",
+    moves: 22,
+    curseLimit: 0,
+    starThresholds: [5500,11000,16500],
+    goals: [{"type":"key","count":1}],
+    layout: [
+      [0,0,1,1,12,1,1,0,0],
+      [0,1,1,1,1,1,1,1,0],
+      [1,1,1,1,1,1,1,1,1],
+      [1,1,2,1,1,1,2,1,1],
+      [1,1,2,1,1,1,2,1,1],
+      [1,1,1,1,1,1,1,1,1],
+      [0,1,1,1,1,1,1,1,0],
+      [0,0,1,1,13,1,1,0,0]
+    ],
+    rows: 8,
+    cols: 9,
+    enemies: [],
+    exits: [{"r":7,"c":4}],
+    initial: [
+      [null,null,"fire","water",null,"fire","nature",null,null],
+      [null,"water","nova","fire","lightning","fire","water","nova",null],
+      ["nova","water","lightning","lightning","nature","ether","fire","nature","ether"],
+      ["lightning","lightning","fire","lightning","lightning","nova","nova","fire","nova"],
+      ["nova","nova","lightning","fire","ether","nova","fire","nature","lightning"],
+      ["fire","nova","ether","nova","nature","ether","lightning","water","lightning"],
+      [null,"lightning","nova","nova","nature","water","water","fire",null],
+      [null,null,"nature","nature","lightning","lightning","nature",null,null]
+    ]
+  },
+  {
+    id: 26,
+    shapeName: "Rozwidlenie Zatoki",
+    difficulty: "Średni",
+    moves: 27,
+    curseLimit: 0,
+    starThresholds: [5700,11400,17100],
+    goals: [{"type":"key","count":2},{"type":"moss","count":10}],
+    layout: [
+      [1,1,12,1,0,1,12,1,1],
+      [1,1,1,1,0,1,1,1,1],
+      [1,4,1,4,1,4,1,4,1],
+      [0,1,3,1,1,1,3,1,0],
+      [0,1,4,4,1,4,4,1,0],
+      [1,1,2,1,1,1,2,1,1],
+      [1,4,1,1,1,1,1,4,1],
+      [1,1,1,1,0,1,1,1,1],
+      [1,1,13,1,0,1,13,1,1]
+    ],
+    rows: 9,
+    cols: 9,
+    enemies: [],
+    exits: [{"r":8,"c":2},{"r":8,"c":6}],
+    initial: [
+      ["water","nature",null,"nature",null,"nature",null,"water","water"],
+      ["lightning","fire","nature","fire",null,"lightning","lightning","water","ether"],
+      ["lightning","nature","nova","fire","ether","nature","fire","nature","ether"],
+      [null,"nature","nature","lightning","nova","water","ether","fire",null],
+      [null,"lightning","water","water","nova","nature","fire","lightning",null],
+      ["ether","nova","nature","ether","fire","nature","water","nature","water"],
+      ["lightning","fire","nova","ether","ether","fire","water","water","fire"],
+      ["fire","ether","nova","water",null,"water","ether","nature","fire"],
+      ["ether","nature","nature","water",null,"water","lightning","nova","ether"]
+    ]
+  },
+  {
+    id: 27,
+    shapeName: "Kamienne Wrota",
+    difficulty: "Średni",
+    moves: 30,
+    curseLimit: 0,
+    starThresholds: [5900,11800,17700],
+    goals: [{"type":"key","count":2},{"type":"stone","count":6}],
+    layout: [
+      [0,1,12,1,1,12,1,0],
+      [1,1,1,1,1,1,1,1],
+      [1,1,5,1,1,5,1,1],
+      [1,1,1,1,1,1,1,1],
+      [1,11,6,1,1,6,11,1],
+      [1,1,1,1,1,1,1,1],
+      [1,1,5,1,1,5,1,1],
+      [1,1,1,3,3,1,1,1],
+      [1,1,1,1,1,1,1,1],
+      [0,1,13,1,1,13,1,0]
+    ],
+    rows: 10,
+    cols: 8,
+    enemies: [],
+    exits: [{"r":9,"c":2},{"r":9,"c":5}],
+    initial: [
+      [null,"nature",null,"nature","lightning",null,"lightning",null],
+      ["fire","ether","nova","lightning","nova","nova","water","water"],
+      ["water","nova",null,"nature","water",null,"water","fire"],
+      ["fire","fire","lightning","fire","lightning","water","nature","fire"],
+      ["ether",null,null,"water","nature",null,null,"water"],
+      ["nova","nova","water","fire","ether","nova","ether","nova"],
+      ["ether","nova",null,"ether","nature",null,"nature","lightning"],
+      ["fire","water","ether","lightning","nova","lightning","nova","nova"],
+      ["water","nature","lightning","ether","nova","fire","fire","ether"],
+      [null,"lightning","fire","ether","lightning","fire","nova",null]
+    ]
+  },
+  {
+    id: 28,
+    shapeName: "Narodziny Cienia",
+    difficulty: "Łatwy",
+    moves: 25,
+    curseLimit: 8,
+    starThresholds: [6100,12200,18300],
+    goals: [{"type":"curse","count":2,"all":true},{"type":"ice","count":4}],
+    layout: [
+      [1,1,1,1,1,1,1,1,1,1],
+      [1,4,1,2,1,1,2,1,4,1],
+      [1,1,14,1,1,1,1,1,1,1],
+      [1,1,1,1,0,0,1,1,1,1],
+      [1,1,1,1,0,0,1,1,1,1],
+      [1,1,1,1,1,1,1,14,1,1],
+      [1,4,1,2,1,1,2,1,4,1],
+      [1,1,1,1,1,1,1,1,1,1]
+    ],
+    rows: 8,
+    cols: 10,
+    enemies: [],
+    exits: [],
+    initial: [
+      ["lightning","nature","nova","lightning","nova","water","nature","water","water","ether"],
+      ["fire","nova","water","water","nature","water","lightning","nova","nature","ether"],
+      ["fire","nova","water","fire","fire","ether","ether","water","water","nature"],
+      ["lightning","nature","lightning","water",null,null,"water","ether","ether","fire"],
+      ["lightning","lightning","ether","ether",null,null,"lightning","nova","ether","water"],
+      ["nova","nova","ether","water","water","ether","water","nature","fire","nature"],
+      ["nova","water","nova","fire","ether","nova","nature","lightning","ether","fire"],
+      ["nature","ether","nova","ether","water","water","fire","nature","nature","ether"]
+    ]
+  },
+  {
+    id: 29,
+    shapeName: "Przeklęty Diament",
+    difficulty: "Wyzwanie",
+    moves: 31,
+    curseLimit: 10,
+    starThresholds: [6300,12600,18900],
+    goals: [{"type":"key","count":2},{"type":"ice","count":4}],
+    layout: [
+      [0,0,0,1,12,1,12,1,0,0,0],
+      [0,0,1,1,1,1,1,1,1,0,0],
+      [0,1,1,1,3,1,3,1,1,1,0],
+      [1,1,14,1,1,1,1,1,1,1,1],
+      [1,1,1,5,1,14,1,5,1,1,1],
+      [1,1,1,11,1,1,1,11,14,1,1],
+      [0,1,1,1,3,1,3,1,1,1,0],
+      [0,0,1,1,1,1,1,1,1,0,0],
+      [0,0,0,1,13,1,13,1,0,0,0]
+    ],
+    rows: 9,
+    cols: 11,
+    enemies: [],
+    exits: [{"r":8,"c":4},{"r":8,"c":6}],
+    initial: [
+      [null,null,null,"lightning",null,"lightning",null,"water",null,null,null],
+      [null,null,"lightning","nova","lightning","nova","ether","lightning","lightning",null,null],
+      [null,"ether","nature","water","nature","nature","fire","ether","nova","lightning",null],
+      ["nature","lightning","ether","nova","fire","nova","nature","ether","nature","nova","nature"],
+      ["fire","fire","ether",null,"nature","lightning","ether",null,"nova","water","nature"],
+      ["fire","ether","nova",null,"lightning","water","nature",null,"nature","nova","water"],
+      [null,"nova","water","nature","nature","fire","lightning","lightning","nova","fire",null],
+      [null,null,"lightning","lightning","nature","ether","lightning","water","nature",null,null],
+      [null,null,null,"nature","water","lightning","fire","lightning",null,null,null]
+    ]
+  },
+  {
+    id: 30,
+    shapeName: "Zasadzka Strażników",
+    difficulty: "Przeciwnicy",
+    moves: 32,
+    curseLimit: 10,
+    starThresholds: [6500,13000,19500],
+    goals: [{"type":"enemy","count":2},{"type":"key","count":2}],
+    layout: [
+      [0,1,1,12,1,1,12,1,1,0],
+      [1,1,1,1,1,1,1,1,1,1],
+      [1,2,1,1,1,1,1,1,2,1],
+      [1,1,15,1,1,1,1,16,1,1],
+      [1,1,1,1,14,1,1,1,1,1],
+      [1,2,1,1,1,1,1,1,2,1],
+      [1,1,1,1,5,5,1,1,1,1],
+      [1,1,1,1,1,1,1,1,1,1],
+      [1,1,1,1,1,1,1,1,1,1],
+      [0,13,13,13,13,13,13,13,13,0]
+    ],
+    rows: 10,
+    cols: 10,
+    enemies: [{"type":"key_guard","r":3,"c":2},{"type":"shadow_mage","r":3,"c":7}],
+    exits: [{"r":9,"c":1},{"r":9,"c":2},{"r":9,"c":3},{"r":9,"c":4},{"r":9,"c":5},{"r":9,"c":6},{"r":9,"c":7},{"r":9,"c":8}],
+    initial: [
+      [null,"ether","lightning",null,"lightning","lightning",null,"ether","fire",null],
+      ["water","water","fire","nature","nature","fire","water","lightning","water","fire"],
+      ["fire","nova","nova","fire","fire","ether","ether","nova","ether","fire"],
+      ["lightning","nature",null,"ether","lightning","lightning","ether",null,"nova","lightning"],
+      ["fire","lightning","fire","nature","water","lightning","nature","water","lightning","lightning"],
+      ["water","nature","fire","ether","nova","nova","lightning","water","fire","ether"],
+      ["water","lightning","nature","nova",null,null,"nature","nova","ether","water"],
+      ["nova","nature","fire","ether","ether","water","fire","ether","ether","fire"],
+      ["ether","water","lightning","ether","fire","ether","fire","water","lightning","nova"],
+      [null,"lightning","nova","water","nova","nature","water","water","nova",null]
+    ]
+  },
+  {
+    id: 31,
+    shapeName: "Ogrody Rezonansu",
+    difficulty: "Średni",
+    moves: 30,
+    curseLimit: 0,
+    starThresholds: [6700,13400,20100],
+    goals: [{"type":"moss","count":16},{"type":"resonator","count":4}],
+    layout: [
+      [0,0,1,1,1,1,1,1,1,1,0,0],
+      [0,1,4,4,1,1,1,1,4,4,1,0],
+      [1,1,4,1,10,1,1,10,1,4,1,1],
+      [1,1,4,1,3,0,0,3,1,4,1,1],
+      [1,1,4,1,3,0,0,3,1,4,1,1],
+      [1,1,4,1,10,1,1,10,1,4,1,1],
+      [0,1,4,4,1,1,1,1,4,4,1,0],
+      [0,0,1,1,1,1,1,1,1,1,0,0]
+    ],
+    rows: 8,
+    cols: 12,
+    enemies: [],
+    exits: [],
+    initial: [
+      [null,null,"nova","lightning","ether","lightning","lightning","nature","ether","ether",null,null],
+      [null,"nature","nature","fire","ether","water","ether","water","nova","nature","nova",null],
+      ["water","ether","lightning","nature",null,"nature","ether",null,"lightning","lightning","ether","nature"],
+      ["nature","lightning","water","water","fire",null,null,"ether","lightning","nature","water","nature"],
+      ["fire","water","lightning","lightning","ether",null,null,"nova","nova","water","fire","water"],
+      ["nova","ether","nova","fire",null,"fire","ether",null,"ether","water","nature","water"],
+      [null,"water","water","ether","fire","ether","water","ether","nova","nova","nature",null],
+      [null,null,"ether","ether","lightning","nova","lightning","lightning","water","nature",null,null]
+    ]
+  },
+  {
+    id: 32,
+    shapeName: "Lodowe Korytarze",
+    difficulty: "Wyzwanie",
+    moves: 31,
+    curseLimit: 0,
+    starThresholds: [6900,13800,20700],
+    goals: [{"type":"key","count":3},{"type":"ice","count":5}],
+    layout: [
+      [0,0,12,1,12,1,12,0,0],
+      [0,1,1,1,1,1,1,1,0],
+      [1,1,1,1,1,1,1,1,1],
+      [1,1,8,1,1,1,8,1,1],
+      [1,1,1,11,1,11,1,1,1],
+      [0,1,3,1,1,1,3,1,0],
+      [1,1,5,1,1,1,5,1,1],
+      [1,1,1,1,8,1,1,1,1],
+      [1,1,1,1,1,1,1,1,1],
+      [0,1,1,1,1,1,1,1,0],
+      [0,0,13,1,13,1,13,0,0]
+    ],
+    rows: 11,
+    cols: 9,
+    enemies: [],
+    exits: [{"r":10,"c":2},{"r":10,"c":4},{"r":10,"c":6}],
+    initial: [
+      [null,null,null,"fire",null,"ether",null,null,null],
+      [null,"fire","lightning","lightning","nova","water","water","nova",null],
+      ["water","ether","nature","water","fire","fire","nova","lightning","ether"],
+      ["lightning","nature","fire","water","fire","lightning","nature","water","lightning"],
+      ["lightning","water","ether",null,"ether",null,"nova","water","ether"],
+      [null,"nova","water","nature","lightning","nova","ether","lightning",null],
+      ["ether","ether",null,"water","lightning","nature",null,"water","lightning"],
+      ["nova","lightning","fire","nova","fire","ether","water","ether","lightning"],
+      ["nature","nova","lightning","ether","ether","nature","water","water","nature"],
+      [null,"fire","nova","nature","ether","nature","nova","nature",null],
+      [null,null,"nova","nova","lightning","ether","ether",null,null]
+    ]
+  },
+  {
+    id: 33,
+    shapeName: "Skażony Labirynt",
+    difficulty: "Wyzwanie",
+    moves: 30,
+    curseLimit: 10,
+    starThresholds: [7100,14200,21300],
+    goals: [{"type":"curse","count":3,"all":true},{"type":"stone","count":4}],
+    layout: [
+      [1,1,1,1,1,1,0,0],
+      [1,1,14,1,1,1,1,0],
+      [1,11,1,6,1,1,1,1],
+      [0,1,2,1,1,6,1,1],
+      [0,1,1,1,1,14,1,1],
+      [1,1,1,1,2,1,1,0],
+      [1,1,1,6,1,1,11,1],
+      [0,1,1,14,1,6,1,1],
+      [0,0,1,1,1,1,1,1]
+    ],
+    rows: 9,
+    cols: 8,
+    enemies: [],
+    exits: [],
+    initial: [
+      ["fire","ether","nature","lightning","nature","nature",null,null],
+      ["lightning","ether","water","fire","nature","fire","water",null],
+      ["water",null,"fire",null,"ether","nova","ether","nova"],
+      [null,"fire","lightning","fire","nova",null,"nature","water"],
+      [null,"nova","lightning","lightning","fire","nova","water","nature"],
+      ["nature","nova","water","water","lightning","ether","ether",null],
+      ["water","nature","fire",null,"ether","lightning",null,"water"],
+      [null,"nature","nature","fire","nova",null,"nature","water"],
+      [null,null,"ether","fire","nova","ether","nature","ether"]
+    ]
+  },
+  {
+    id: 34,
+    shapeName: "Świątynia Czterech Run",
+    difficulty: "Trudny",
+    moves: 34,
+    curseLimit: 0,
+    starThresholds: [7300,14600,21900],
+    goals: [{"type":"resonator","count":4},{"type":"stone","count":4},{"type":"moss","count":12}],
+    layout: [
+      [0,0,0,1,1,1,1,1,1,0,0,0],
+      [0,1,1,1,1,10,10,1,1,1,1,0],
+      [1,1,4,4,1,1,1,1,4,4,1,1],
+      [1,1,4,1,1,6,6,1,1,4,1,1],
+      [1,1,8,1,0,1,1,0,1,8,1,1],
+      [1,1,8,1,0,1,1,0,1,8,1,1],
+      [1,1,4,1,1,6,6,1,1,4,1,1],
+      [1,1,4,4,1,1,1,1,4,4,1,1],
+      [0,1,1,1,1,10,10,1,1,1,1,0],
+      [0,0,0,1,1,1,1,1,1,0,0,0]
+    ],
+    rows: 10,
+    cols: 12,
+    enemies: [],
+    exits: [],
+    initial: [
+      [null,null,null,"water","ether","lightning","lightning","water","ether",null,null,null],
+      [null,"fire","water","lightning","nova",null,null,"fire","ether","water","nature",null],
+      ["fire","lightning","fire","ether","fire","ether","fire","nova","lightning","water","fire","lightning"],
+      ["nature","lightning","ether","nova","nova",null,null,"fire","nature","fire","ether","fire"],
+      ["lightning","nova","lightning","nova",null,"nature","nature",null,"nova","nova","fire","nature"],
+      ["nature","lightning","nova","fire",null,"lightning","lightning",null,"fire","nova","nature","fire"],
+      ["nova","nova","nature","nature","nova",null,null,"water","nova","fire","lightning","nova"],
+      ["water","nature","ether","ether","fire","ether","fire","ether","water","water","nature","ether"],
+      [null,"ether","water","ether","ether",null,null,"nature","ether","nature","ether",null],
+      [null,null,null,"water","water","lightning","lightning","nova","nova",null,null,null]
+    ]
+  },
+  {
+    id: 35,
+    shapeName: "Powrót Maga Cienia",
+    difficulty: "Wyzwanie",
+    moves: 31,
+    curseLimit: 10,
+    starThresholds: [7500,15000,22500],
+    goals: [{"type":"enemy","count":1},{"type":"resonator","count":2}],
+    layout: [
+      [0,1,1,1,1,1,1,1,1,0],
+      [1,1,4,1,1,1,1,4,1,1],
+      [1,1,14,1,1,1,10,1,1,1],
+      [1,4,1,1,16,1,1,1,4,1],
+      [1,1,1,1,0,0,1,1,1,1],
+      [1,4,1,1,1,1,1,14,4,1],
+      [1,1,1,10,1,1,1,1,1,1],
+      [1,1,4,1,1,1,1,4,1,1],
+      [0,1,1,1,1,1,1,1,1,0]
+    ],
+    rows: 9,
+    cols: 10,
+    enemies: [{"type":"shadow_mage","r":3,"c":4}],
+    exits: [],
+    initial: [
+      [null,"nature","nova","nova","lightning","water","water","lightning","ether",null],
+      ["fire","ether","ether","water","water","ether","nova","lightning","nature","ether"],
+      ["nature","nature","ether","ether","water","water",null,"nova","water","nature"],
+      ["lightning","lightning","fire","nature",null,"lightning","lightning","water","water","nova"],
+      ["ether","fire","nature","nature",null,null,"water","lightning","nova","nature"],
+      ["ether","nature","lightning","nova","nova","ether","ether","water","nova","fire"],
+      ["nova","ether","nova",null,"water","nature","ether","nova","fire","lightning"],
+      ["nova","water","fire","nature","ether","nature","lightning","ether","lightning","nova"],
+      [null,"water","nova","ether","lightning","ether","nature","ether","nature",null]
+    ]
+  },
+  {
+    id: 36,
+    shapeName: "Wieża Zatopionych Kluczy",
+    difficulty: "Trudny",
+    moves: 34,
+    curseLimit: 0,
+    starThresholds: [7700,15400,23100],
+    goals: [{"type":"key","count":3},{"type":"stone","count":5}],
+    layout: [
+      [0,0,12,1,1,12,0,0],
+      [0,1,1,12,1,1,1,0],
+      [1,1,1,1,1,1,1,1],
+      [1,1,1,3,1,1,1,1],
+      [1,1,9,1,1,9,1,1],
+      [1,1,1,10,1,1,1,1],
+      [1,1,6,1,1,6,1,1],
+      [1,1,3,1,1,3,1,1],
+      [1,1,1,9,1,1,1,1],
+      [1,1,1,3,10,1,1,1],
+      [0,1,1,1,1,1,1,0],
+      [0,0,13,13,1,13,0,0]
+    ],
+    rows: 12,
+    cols: 8,
+    enemies: [],
+    exits: [{"r":11,"c":2},{"r":11,"c":3},{"r":11,"c":5}],
+    initial: [
+      [null,null,null,"lightning","nova",null,null,null],
+      [null,"water","ether",null,"fire","lightning","nova",null],
+      ["water","nature","lightning","nature","nova","nature","nova","nova"],
+      ["nature","ether","ether","lightning","fire","fire","lightning","fire"],
+      ["fire","lightning",null,"ether","nature",null,"ether","water"],
+      ["water","nova","water",null,"ether","nature","ether","nova"],
+      ["nova","water",null,"water","nova",null,"water","nova"],
+      ["nova","ether","nature","nature","ether","nature","nova","lightning"],
+      ["ether","fire","nova",null,"fire","nature","water","fire"],
+      ["nature","fire","water","nova",null,"ether","nature","nova"],
+      [null,"nova","nature","lightning","nova","nova","lightning",null],
+      [null,null,"lightning","nature","ether","lightning",null,null]
+    ]
+  },
+  {
+    id: 37,
+    shapeName: "Skrzydła Ciemności",
+    difficulty: "Wyzwanie",
+    moves: 32,
+    curseLimit: 12,
+    starThresholds: [7900,15800,23700],
+    goals: [{"type":"curse","count":4,"all":true},{"type":"moss","count":8}],
+    layout: [
+      [1,1,1,1,0,0,0,1,1,1,1],
+      [1,1,1,8,1,0,1,8,1,1,1],
+      [1,1,14,1,1,1,1,1,14,1,1],
+      [1,1,4,4,1,11,1,4,4,1,1],
+      [1,1,4,4,1,11,1,4,4,1,1],
+      [1,1,14,1,1,1,1,1,14,1,1],
+      [1,1,1,8,1,0,1,8,1,1,1],
+      [1,1,1,1,0,0,0,1,1,1,1]
+    ],
+    rows: 8,
+    cols: 11,
+    enemies: [],
+    exits: [],
+    initial: [
+      ["lightning","nova","lightning","ether",null,null,null,"nova","fire","nature","ether"],
+      ["nova","nature","fire","lightning","nature",null,"fire","nova","nature","nova","lightning"],
+      ["fire","ether","lightning","nature","ether","nova","nature","nature","water","ether","fire"],
+      ["nature","lightning","ether","nova","lightning",null,"fire","ether","fire","nature","fire"],
+      ["lightning","water","water","fire","fire",null,"fire","nature","ether","ether","nova"],
+      ["lightning","water","nova","nova","water","nova","nova","water","ether","nova","lightning"],
+      ["nova","lightning","fire","ether","nature",null,"ether","ether","water","lightning","ether"],
+      ["nature","nature","ether","fire",null,null,null,"water","nova","fire","ether"]
+    ]
+  },
+  {
+    id: 38,
+    shapeName: "Armia Zatoki",
+    difficulty: "Przeciwnicy",
+    moves: 38,
+    curseLimit: 14,
+    starThresholds: [8100,16200,24300],
+    goals: [{"type":"enemy","count":3},{"type":"key","count":2}],
+    layout: [
+      [0,0,1,12,1,1,1,12,1,0,0],
+      [0,1,1,1,1,1,1,1,1,1,0],
+      [1,1,15,1,1,1,1,1,1,1,1],
+      [1,1,1,3,1,1,1,3,16,1,1],
+      [1,1,1,14,1,1,1,1,1,1,1],
+      [1,1,1,1,0,0,0,1,1,1,1],
+      [1,1,6,1,1,1,1,14,6,1,1],
+      [1,1,16,3,1,1,1,3,1,1,1],
+      [1,1,1,1,11,1,11,1,1,1,1],
+      [0,1,1,1,1,1,1,1,1,1,0],
+      [0,0,13,13,1,1,1,13,13,0,0]
+    ],
+    rows: 11,
+    cols: 11,
+    enemies: [{"type":"key_guard","r":2,"c":2},{"type":"shadow_mage","r":3,"c":8},{"type":"shadow_mage","r":7,"c":2}],
+    exits: [{"r":10,"c":2},{"r":10,"c":3},{"r":10,"c":7},{"r":10,"c":8}],
+    initial: [
+      [null,null,"ether",null,"fire","ether","ether",null,"nova",null,null],
+      [null,"lightning","nova","water","water","nature","ether","water","nature","nature",null],
+      ["ether","water",null,"water","lightning","water","nature","fire","water","lightning","ether"],
+      ["water","fire","water","nova","ether","nature","fire","nature",null,"fire","ether"],
+      ["lightning","lightning","fire","nature","nova","fire","water","nature","fire","nature","nova"],
+      ["nature","nova","water","nova",null,null,null,"water","nature","ether","nova"],
+      ["water","lightning",null,"lightning","nature","fire","ether","nova",null,"nova","water"],
+      ["ether","ether",null,"fire","fire","ether","lightning","water","ether","water","water"],
+      ["nature","nature","nova","lightning",null,"nature",null,"ether","nature","fire","lightning"],
+      [null,"lightning","water","nature","nature","lightning","fire","water","nova","water",null],
+      [null,null,"water","nature","fire","ether","lightning","ether","water",null,null]
+    ]
+  },
+  {
+    id: 39,
+    shapeName: "Ostatnia Pieczęć",
+    difficulty: "Trudny",
+    moves: 36,
+    curseLimit: 12,
+    starThresholds: [8300,16600,24900],
+    goals: [{"type":"key","count":2},{"type":"curse","count":4,"all":true},{"type":"resonator","count":3}],
+    layout: [
+      [0,0,1,12,1,12,1,0,0],
+      [0,1,1,1,1,1,1,1,0],
+      [1,1,14,1,1,1,14,1,1],
+      [1,1,1,8,1,8,1,1,1],
+      [1,1,1,9,1,9,1,1,1],
+      [1,1,10,1,1,1,10,1,1],
+      [1,1,14,1,1,1,14,1,1],
+      [1,1,1,8,1,8,1,1,1],
+      [0,1,1,1,10,1,1,1,0],
+      [0,0,1,13,1,13,1,0,0]
+    ],
+    rows: 10,
+    cols: 9,
+    enemies: [],
+    exits: [{"r":9,"c":3},{"r":9,"c":5}],
+    initial: [
+      [null,null,"nova",null,"fire",null,"fire",null,null],
+      [null,"ether","ether","nova","water","ether","lightning","fire",null],
+      ["nature","nova","nature","lightning","ether","fire","nature","lightning","lightning"],
+      ["water","lightning","fire","water","lightning","fire","ether","water","nova"],
+      ["lightning","lightning","ether",null,"nova",null,"water","nova","fire"],
+      ["lightning","water",null,"lightning","ether","lightning",null,"fire","ether"],
+      ["fire","ether","lightning","nature","nova","lightning","nova","water","lightning"],
+      ["lightning","nova","nature","fire","fire","ether","water","nature","nature"],
+      [null,"nova","fire","lightning",null,"lightning","ether","water",null],
+      [null,null,"nova","ether","nova","ether","nova",null,null]
+    ]
+  },
+  {
+    id: 40,
+    shapeName: "Strażnik Kryształowej Zatoki",
+    difficulty: "Boss",
+    moves: 35,
+    curseLimit: 12,
+    starThresholds: [8500,17000,25500],
+    goals: [{"type":"boss","count":36}],
+    layout: [
+      [0,0,0,1,1,1,1,1,1,0,0,0],
+      [0,0,1,1,1,1,1,1,1,1,0,0],
+      [0,1,1,1,1,10,10,1,1,1,1,0],
+      [1,1,1,6,1,2,2,1,6,1,1,1],
+      [1,1,14,1,3,1,1,3,1,1,1,1],
+      [1,1,1,1,1,7,7,1,1,1,1,1],
+      [1,1,1,1,1,7,7,1,1,1,1,1],
+      [1,1,1,1,3,1,1,3,1,14,1,1],
+      [1,1,1,6,1,2,2,1,6,1,1,1],
+      [0,1,1,1,1,10,10,1,1,1,1,0],
+      [0,0,1,1,1,1,1,1,1,1,0,0],
+      [0,0,0,1,1,1,1,1,1,0,0,0]
+    ],
+    isBossLevel: true,
+    bossName: "Strażnik Kryształowej Zatoki",
+    bossMaxHp: 36,
+    rows: 12,
+    cols: 12,
+    enemies: [{"type":"boss40","r":5,"c":5}],
+    exits: [],
+    initial: [
+      [null,null,null,"fire","fire","nature","ether","lightning","nature",null,null,null],
+      [null,null,"ether","water","fire","nova","fire","lightning","nature","ether",null,null],
+      [null,"ether","fire","ether","lightning",null,null,"nova","nova","fire","ether",null],
+      ["nova","nature","nova",null,"nature","water","nova","water",null,"ether","water","lightning"],
+      ["nature","fire","nature","nature","lightning","ether","lightning","water","fire","fire","water","fire"],
+      ["water","nature","fire","fire","nova",null,null,"nova","nova","water","nova","nature"],
+      ["lightning","ether","ether","nature","water",null,null,"ether","nova","ether","water","lightning"],
+      ["nature","lightning","fire","fire","lightning","ether","ether","fire","fire","nature","water","ether"],
+      ["nova","lightning","ether",null,"fire","fire","lightning","water",null,"nova","lightning","nova"],
+      [null,"nature","water","lightning","lightning",null,null,"nova","fire","lightning","nova",null],
+      [null,null,"water","lightning","ether","nova","water","nova","water","ether",null,null],
+      [null,null,null,"ether","fire","ether","ether","fire","ether",null,null,null]
     ]
   }
 ];
-
-function createSeededRNG(seed) {
-  let s = seed % 2147483647;
-  if (s <= 0) s += 2147483646;
-  return () => {
-    s = (s * 16807) % 2147483647;
-    return (s - 1) / 2147483646;
-  };
-}
-
-function getLevelDefinition(levelNum) {
-  const found = LEVELS_DATA.find(l => l.id === levelNum);
-  if (found) return found;
-  const normalLevels = LEVELS_DATA.filter(l => !l.isBossLevel);
-  const template = normalLevels[(levelNum - 1) % normalLevels.length];
-  const rng = createSeededRNG(levelNum * 13397);
-  const elem = ELEMENTS[Math.floor(rng() * ELEMENTS.length)].id;
-  return {
-    ...template,
-    id: levelNum,
-    seed: levelNum * 15973,
-    shapeName: `${template.shapeName} II`,
-    moves: Math.max(22, template.moves - 1),
-    goals: template.goals.map(g => g.type === 'element' ? { ...g, element: elem, count: g.count + 4 } : { ...g })
-  };
-}
+function getLevelDefinition(levelNum){return LEVELS_DATA.find(l=>l.id===levelNum)||null;}

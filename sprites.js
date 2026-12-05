@@ -1093,3 +1093,9 @@
                 ctx.restore();
             });
         }
+function buildCampaignSprites(){
+const paint=(name,fn)=>SPRITE_CACHE[name]=createOffscreenSprite(128,(ctx,cx,cy)=>{ctx.translate(cx,cy);fn(ctx);});
+paint('item_key',ctx=>{ctx.strokeStyle='#78350f';ctx.lineWidth=15;ctx.lineCap='round';ctx.beginPath();ctx.arc(-17,-18,20,0,Math.PI*2);ctx.moveTo(-2,-3);ctx.lineTo(39,38);ctx.lineTo(47,30);ctx.moveTo(27,26);ctx.lineTo(36,17);ctx.stroke();ctx.strokeStyle='#fde047';ctx.lineWidth=9;ctx.stroke();});
+paint('item_exit',ctx=>{ctx.fillStyle='#713f12';ctx.beginPath();ctx.roundRect(-42,-42,84,84,18);ctx.fill();ctx.strokeStyle='#fde047';ctx.lineWidth=7;ctx.stroke();ctx.fillStyle='#fef3c7';ctx.beginPath();ctx.moveTo(-24,-5);ctx.lineTo(24,-5);ctx.lineTo(0,29);ctx.closePath();ctx.fill();});
+paint('obstacle_curse',ctx=>{ctx.strokeStyle='#d8b4fe';ctx.lineWidth=5;ctx.fillStyle='rgba(76,29,149,.38)';ctx.beginPath();ctx.roundRect(-49,-49,98,98,19);ctx.fill();ctx.stroke();for(let i=0;i<4;i++){ctx.rotate(Math.PI/2);ctx.beginPath();ctx.moveTo(-40,-39);ctx.quadraticCurveTo(-3,-8,24,-43);ctx.stroke();}});
+for(const [name,color,mark] of [['enemy_guard','#b45309','K'],['enemy_mage','#581c87','C']])paint(name,ctx=>{const g=ctx.createRadialGradient(-10,-20,4,0,0,55);g.addColorStop(0,'#fef3c7');g.addColorStop(.4,color);g.addColorStop(1,'#111827');ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(-48,-50,96,100,24);ctx.fill();ctx.strokeStyle='#fde047';ctx.lineWidth=5;ctx.stroke();ctx.font='900 48px Inter,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff7ed';ctx.fillText(mark,0,0);});}

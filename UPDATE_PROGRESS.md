@@ -20,3 +20,9 @@ Bazowy commit: a3efa2aa47c669e53df7804d2ef6d410a2c935fd. Gałąź robocza, nie s
 - Parser JavaScript (new Function) dla zmienionych skryptów.
 - Testy jednostkowe logiki zapisu i zwycięstwa w środowisku JS z atrapą localStorage/UI: 8 progression/economy assertions passed.
 - Nie uruchomiono gry w przeglądarce; testy wizualne, interakcje i pełna kampania pozostają do weryfikacji.
+
+## Etapy 4–7 — kod roboczy
+- 40 stałych układów klejnotów (wygenerowanych na etapie przygotowania danych, sprawdzonych pod kątem ruchów; nie ręcznie dobranych kafelek po kafelku), mapy 25–40 według specyfikacji, usunięto generator 25+.
+- Zawyżone cele starych map: 5/moss/14/12, 5/ice/8/7, 7/moss/10/9, 8/ice/10/8, 8/moss/12/9 (dostosowano do faktycznej liczby pól, zgodnie z poprzednim zachowaniem silnika).
+- Klucze, klątwy, przeciwnicy, fazy, ataki, bariery i grafiki Canvas. Wspólny model przeciwników i cele dynamiczne. Piorun nie przyspiesza liczników.
+- Testy JS z atrapą DOM: start wszystkich 40 plansz, brak początkowych dopasowań, dostępny ruch, potencjalne drogi kluczy; klątwa, faza bossa, bariera, klucz strażnika, pokonanie przeciwnika, odbiór klucza. Brak potwierdzenia wygrywalności i testów wizualnych.

@@ -28,6 +28,8 @@ const gameState = {
     wisps: [],
     floatingTexts: [],
     boss: null,
+    enemies: [],
+    curseDestroyed: false,
     cellSize: 48,
     offsetX: 0,
     offsetY: 0
@@ -234,6 +236,9 @@ function getGoalIconHTML(goal) {
     else if (goal.type === 'stone') spriteKey = 'obstacle_stone_2';
     else if (goal.type === 'resonator') spriteKey = 'obstacle_resonator_2';
     else if (goal.type === 'boss') spriteKey = 'obstacle_boss';
+    else if (goal.type === 'enemy') spriteKey = 'enemy_guard';
+    else if (goal.type === 'key') spriteKey = 'item_key';
+    else if (goal.type === 'curse') spriteKey = 'obstacle_curse';
     else if (goal.type === 'element') spriteKey = `elem_${goal.element}`;
     return `<canvas class="goal-sprite-canvas" width="52" height="52" data-sprite="${spriteKey}"></canvas>`;
 }
@@ -258,7 +263,7 @@ function updateGameHUD() {
     goalsWrap.innerHTML = gameState.goals.map(g => `
         <div class="goal-chip">
             ${getGoalIconHTML(g)}
-            <span class="goal-count ${g.remaining <= 0 ? 'done' : ''}">${g.remaining <= 0 ? '✓' : g.remaining}</span>
+            <span class="goal-count ${g.remaining <= 0 ? 'done' : ''}">${g.remaining <= 0 ? '✓' : g.type === 'key' ? (g.count-g.remaining)+'/'+g.count : g.remaining}</span>
         </div>
     `).join('');
 
@@ -396,34 +401,43 @@ function findAllMatches() {
     return { matchedSet, groups, squares };
 }
 
-function damageBoss(amount, hitR, hitC) {
-    const boss = gameState.boss;
-    if (!boss || boss.hp <= 0) return;
-    const dmg = Math.min(boss.hp, Math.max(1, amount));
-    boss.hp -= dmg;
-    boss.hitFlash = 1;
-    gameState.score += dmg * 130;
-    for (let i = 0; i < dmg; i++) registerGoalProgress('boss');
-    spawnParticles(hitR, hitC, '#f43f5e', 14);
-    spawnParticles(hitR, hitC, '#fde047', 8);
-    spawnFloatingText(hitR, hitC, `-${dmg} HP`, '#fda4af');
-
-    if (boss.hp <= 0) {
-        spawnShockwave(boss.r + 0.5, boss.c + 0.5, '#fde047', 4.5, 650, 10);
-        spawnShockwave(boss.r + 0.5, boss.c + 0.5, '#f43f5e', 3.4, 520, 8);
-        spawnFloatingText(boss.r, boss.c + 0.5, 'BOSS POKONANY!', '#fde047');
-        addEventStat('obs_any', 5);
-        for (let rr = boss.r; rr < boss.r + boss.size; rr++) {
-            for (let cc2 = boss.c; cc2 < boss.c + boss.size; cc2++) {
-                if (gameState.grid[rr]?.[cc2]) {
-                    gameState.grid[rr][cc2].boss = false;
-                    spawnParticles(rr, cc2, '#e879f9', 16);
-                }
-            }
-        }
-    }
+const ENEMY_TYPES={
+ key_guard:{name:'Strażnik Kluczy',size:1,hp:8,phases:[{every:3,abilities:['key']}],keyLimit:3},
+ shadow_mage:{name:'Mag Cienia',size:1,hp:8,phases:[{every:4,abilities:['curse']}]},
+ boss20:{name:'Kryształowy Strażnik',size:2,hp:24,boss:true,phases:[{every:5,abilities:['ice']}]},
+ boss40:{name:'Strażnik Kryształowej Zatoki',size:2,hp:36,boss:true,phases:[{every:4,abilities:['ice','barrier']},{at:18,every:3,abilities:['ice','barrier','curse']}]}
+};
+const COLLECTIBLE_TYPES={key:{goal:'key',stat:'keys_collected',sprite:'item_key'}};
+const CARDINALS=[[-1,0],[1,0],[0,-1],[0,1]];
+function tileIsCollectible(t){return !!t&&!!COLLECTIBLE_TYPES[t.item];}
+function createCollectible(item,r,c){const t=createTile(item,'collectible',r,c,0);t.item=item;return t;}
+function makeEnemy(def,idx){const cfg=ENEMY_TYPES[def.type];return {...def,...cfg,id:'enemy_'+idx,maxHp:cfg.hp,hp:cfg.hp,phase:0,turns:cfg.phases[0].every,abilityIndex:0,barrier:0,keysCreated:0,hitFlash:0};}
+function damageBoss(amount,r,c,special=false){
+ const enemy=gameState.grid[r]?.[c]?.enemy;if(!enemy||enemy.hp<=0)return;
+ if(enemy.barrier){if(!special){spawnFloatingText(r,c,'BARIERA','#7dd3fc');return;}enemy.barrier=0;spawnShockwave(r,c,'#7dd3fc',2,300,4);}
+ const dmg=Math.min(enemy.hp,Math.max(1,amount));enemy.hp-=dmg;enemy.hitFlash=1;gameState.score+=dmg*130;
+ if(enemy.boss)for(let i=0;i<dmg;i++)registerGoalProgress('boss');
+ spawnParticles(r,c,'#f43f5e',14);spawnFloatingText(r,c,'-'+dmg+' HP','#fda4af');
+ if(enemy.hp<=0){if(!enemy.boss)registerGoalProgress('enemy');spawnShockwave(r,c,'#fde047',3,500,6);
+ for(let rr=enemy.r;rr<enemy.r+enemy.size;rr++)for(let cc=enemy.c;cc<enemy.c+enemy.size;cc++){const cell=gameState.grid[rr][cc];cell.boss=false;cell.enemy=null;spawnParticles(rr,cc,'#e879f9',16);}return;}
+ const next=enemy.phases[enemy.phase+1];if(next&&enemy.hp<=next.at){enemy.phase++;enemy.turns=next.every;enemy.abilityIndex=0;enemy.phaseChanged=true;spawnShockwave(r,c,'#e879f9',4,600,7);spawnFloatingText(r,c,'FAZA '+(enemy.phase+1),'#fde047');}
 }
-
+function updateCurseGoal(){const n=gameState.grid.flat().filter(c=>c.curse).length;for(const g of gameState.goals)if(g.type==='curse'&&g.all){g.remaining=n;g.count=Math.max(g.count,n);}}
+function destroyCurse(r,c){const cell=gameState.grid[r]?.[c];if(!cell?.curse)return;cell.curse=false;gameState.curseDestroyed=true;gameState.score+=90;addEventStat('obs_curse',1);addEventStat('obs_any',1);updateCurseGoal();spawnParticles(r,c,'#c084fc',12);spawnShockwave(r,c,'#c084fc',1.2,260,3);}
+function eligible(cell){return cell?.active&&cell.tile&&!tileIsCollectible(cell.tile)&&!cell.exit&&!cell.ice&&!cell.stone&&!cell.moss&&!cell.resonator&&!cell.resonatorFiring&&!cell.boss&&!cell.curse;}
+function putCurse(r,c){const cell=gameState.grid[r]?.[c];if(!eligible(cell)||gameState.grid.flat().filter(t=>t.curse).length>=(gameState.levelDef.curseLimit||0))return false;cell.curse=true;updateCurseGoal();spawnShockwave(r,c,'#a855f7',1.5,300,4);return true;}
+function spreadCurse(){if(gameState.curseDestroyed)return;const candidates=[];gameState.grid.forEach((row,r)=>row.forEach((cell,c)=>{if(cell.curse)for(const [dr,dc] of CARDINALS)if(eligible(gameState.grid[r+dr]?.[c+dc]))candidates.push([r+dr,c+dc]);}));if(candidates.length)putCurse(...candidates[Math.floor(Math.random()*candidates.length)]);}
+function canReachExit(r,c){const seen=new Set(),queue=[[r,c]];while(queue.length){const [rr,cc]=queue.shift(),k=rr+','+cc;if(seen.has(k))continue;seen.add(k);const cell=gameState.grid[rr]?.[cc];if(!cell?.active||cell.boss)continue;if(cell.exit)return true;for(const dc of [-1,0,1]){let nr=rr+1;if(!dc)while(nr<gameState.rows&&!gameState.grid[nr][cc].active)nr++;if(gameState.grid[nr]?.[cc+dc]?.active)queue.push([nr,cc+dc]);}}return false;}
+function collectAtExits(){let found=false;gameState.grid.forEach((row,r)=>row.forEach((cell,c)=>{if(!cell.exit||!tileIsCollectible(cell.tile))return;const item=COLLECTIBLE_TYPES[cell.tile.item];cell.tile=null;found=true;registerGoalProgress(item.goal);addEventStat(item.stat,1);gameState.score+=150;spawnShockwave(r,c,'#fde047',2,350,4);spawnFloatingText(r,c,'KLUCZ!','#fde047');}));return found;}
+function runEnemyAbility(enemy,ability){
+ const cells=[];gameState.grid.forEach((row,r)=>row.forEach((cell,c)=>cells.push({cell,r,c})));
+ const adj=({r,c})=>((r===enemy.r-1||r===enemy.r+enemy.size)&&c>=enemy.c&&c<enemy.c+enemy.size)||((c===enemy.c-1||c===enemy.c+enemy.size)&&r>=enemy.r&&r<enemy.r+enemy.size);
+ if(ability==='barrier'){enemy.barrier=2;spawnShockwave(enemy.r,enemy.c,'#38bdf8',2.4,400,5);return true;}
+ if(ability==='ice'){const targets=cells.filter(p=>adj(p)&&eligible(p.cell)).sort(()=>Math.random()-.5).slice(0,2);for(const {cell,r,c} of targets){cell.ice=1;cell.generatedIce=true;spawnParticles(r,c,'#bae6fd',14);}return !!targets.length;}
+ if(ability==='curse'){const a=cells.filter(p=>eligible(p.cell));if(!a.length)return false;const p=a[Math.floor(Math.random()*a.length)];return putCurse(p.r,p.c);}
+ if(ability==='key'&&enemy.keysCreated<enemy.keyLimit){const a=cells.filter(p=>p.r<Math.ceil(gameState.rows/3)&&eligible(p.cell)&&p.cell.tile.power===POWER_TYPES.NONE&&canReachExit(p.r,p.c));if(!a.length)return false;const p=a[Math.floor(Math.random()*a.length)];p.cell.tile=createCollectible('key',p.r,p.c);enemy.keysCreated++;let g=gameState.goals.find(g=>g.type==='key');if(!g){g={type:'key',count:0,remaining:0};gameState.goals.push(g);}g.count++;g.remaining++;spawnShockwave(p.r,p.c,'#fde047',1.5,300,4);return true;}return false;
+}
+async function advanceEnemies(){for(const enemy of gameState.enemies){if(enemy.hp<=0)continue;if(enemy.barrier)enemy.barrier--;if(enemy.phaseChanged){enemy.phaseChanged=false;continue;}if(--enemy.turns>0)continue;const phase=enemy.phases[enemy.phase];enemy.turns=phase.every;const ability=phase.abilities[enemy.abilityIndex++%phase.abilities.length];if(runEnemyAbility(enemy,ability)){spawnFloatingText(enemy.r,enemy.c,{ice:'LÓD',barrier:'BARIERA',curse:'KLĄTWA',key:'KLUCZ'}[ability],'#f0abfc');await waitMs(180);}}}
 // Zsynchronizowany wystrzał Rezonatora:
 // Rezonator pozostaje na polu w rozbłysku przez 160 ms, wystrzeliwuje 4 ostre kolce w sąsiednie pola,
 // a w momencie uderzenia (160 ms) niszczy sąsiadów i rozpada się razem z nimi!
@@ -506,7 +520,7 @@ function triggerResonatorBlast(r, c, triggeredPowers = new Set(), asyncTasks = n
     }
 }
 
-function damageObstacleAt(r, c, damagedSet = null, triggeredPowers = null, asyncTasks = null) {
+function damageObstacleAt(r, c, damagedSet = null, triggeredPowers = null, asyncTasks = null, special = false) {
     if (r < 0 || r >= gameState.rows || c < 0 || c >= gameState.cols) return;
     const key = `${r},${c}`;
     if (damagedSet && damagedSet.has(key)) return;
@@ -514,10 +528,9 @@ function damageObstacleAt(r, c, damagedSet = null, triggeredPowers = null, async
     if (!cell.active) return;
 
     if (cell.boss) {
-        if (damagedSet) damagedSet.add(key);
-        damageBoss(1, r, c);
-        return;
+        const k=cell.enemy?.id||key;if(damagedSet?.has(k))return;if(damagedSet)damagedSet.add(k);damageBoss(1,r,c,special);return;
     }
+    if(cell.curse){if(damagedSet)damagedSet.add(key);destroyCurse(r,c);return;}
     if (cell.resonator > 0) {
         if (damagedSet) damagedSet.add(key);
         cell.resonator -= 1;
@@ -552,7 +565,7 @@ function damageObstacleAt(r, c, damagedSet = null, triggeredPowers = null, async
         gameState.score += 75;
         spawnParticles(r, c, '#bae6fd', 10);
         if (cell.ice === 0) {
-            registerGoalProgress('ice');
+            if(!cell.generatedIce)registerGoalProgress('ice');cell.generatedIce=false;
             addEventStat('obs_ice', 1);
             addEventStat('obs_any', 1);
         }
@@ -565,7 +578,7 @@ function pickWispTarget(excludeSet = new Set()) {
     const needMoss = gameState.goals.some(g => g.type === 'moss' && g.remaining > 0);
     const needStone = gameState.goals.some(g => g.type === 'stone' && g.remaining > 0);
     const needResonator = gameState.goals.some(g => g.type === 'resonator' && g.remaining > 0);
-    const needBoss = gameState.goals.some(g => g.type === 'boss' && g.remaining > 0);
+    const needBoss = gameState.goals.some(g => ['boss','enemy'].includes(g.type) && g.remaining > 0);
     const neededElems = new Set(gameState.goals.filter(g => g.type === 'element' && g.remaining > 0).map(g => g.element));
 
     for (let rr = 0; rr < gameState.rows; rr++) {
@@ -575,12 +588,13 @@ function pickWispTarget(excludeSet = new Set()) {
             const t = gameState.grid[rr][cc];
             if (!t.active) continue;
             if (t.boss && needBoss) candidates.push({ r: rr, c: cc, prio: 6 + Math.random() * 0.5 });
+            else if(t.curse)candidates.push({r:rr,c:cc,prio:5.8});
             else if (t.resonator > 0 && needResonator) candidates.push({ r: rr, c: cc, prio: 5.5 + Math.random() * 0.5 });
             else if (t.stone > 0 && needStone) candidates.push({ r: rr, c: cc, prio: 5 + Math.random() * 0.5 });
             else if (t.ice > 0 && needIce) candidates.push({ r: rr, c: cc, prio: 4.5 + Math.random() * 0.5 });
             else if (t.moss > 0 && needMoss) candidates.push({ r: rr, c: cc, prio: 4 + Math.random() * 0.5 });
             else if (t.tile && neededElems.has(t.tile.element)) candidates.push({ r: rr, c: cc, prio: 3 + Math.random() * 0.5 });
-            else if (t.tile) candidates.push({ r: rr, c: cc, prio: 1 + Math.random() });
+            else if (t.tile && !tileIsCollectible(t.tile)) candidates.push({ r: rr, c: cc, prio: 1 + Math.random() });
         }
     }
     candidates.sort((a, b) => b.prio - a.prio);
@@ -654,6 +668,7 @@ async function runOrbDischargeSequence(originR, originC, targetElement, transfor
                 ? (Math.random() < 0.5 ? POWER_TYPES.ROCKET_H : POWER_TYPES.ROCKET_V)
                 : transformPower;
             gameState.grid[t.r][t.c].tile.power = pw;
+            addEventStat('power_created',1);
         }
         await waitMs(28);
     }
@@ -704,10 +719,11 @@ function activatePowerAt(r, c, powerType, triggeredPowers = new Set(), damagedSe
 function destroyCell(r, c, triggeredPowers = new Set(), damagedSet = null, asyncTasks = null) {
     if (r < 0 || r >= gameState.rows || c < 0 || c >= gameState.cols) return;
     const cell = gameState.grid[r][c];
-    if (!cell.active) return;
+    if (!cell.active || tileIsCollectible(cell.tile)) return;
+    if(cell.curse)destroyCurse(r,c);
 
     if (cell.boss) {
-        damageObstacleAt(r, c, damagedSet, triggeredPowers, asyncTasks);
+        damageObstacleAt(r, c, damagedSet, triggeredPowers, asyncTasks,true);
         return;
     }
     if (cell.resonator > 0 || cell.resonatorFiring) {
@@ -757,6 +773,7 @@ function hasPossibleMoves() {
         for (let c = 0; c < gameState.cols; c++) {
             const cell = gameState.grid[r][c];
             if (!cell.active || !cell.tile || cell.ice > 0 || cell.stone > 0 || cell.resonator > 0 || cell.resonatorFiring || cell.boss) continue;
+            if (tileIsCollectible(cell.tile)) continue;
             if (cell.tile.power !== POWER_TYPES.NONE) return true;
 
             for (const [nr, nc] of [[r, c + 1], [r + 1, c]]) {
@@ -818,7 +835,7 @@ async function applyGravityAndRefill() {
     let moved = true;
     let guard = 0;
 
-    while (moved && guard < 60) {
+    while (moved && guard < 300) {
         moved = false;
         guard++;
 
@@ -841,6 +858,7 @@ async function applyGravityAndRefill() {
             }
         }
 
+        if(collectAtExits())moved=true;
         // 2. Dopełnianie od góry każdej kolumny
         for (let c = 0; c < gameState.cols; c++) {
             const tr = topActiveRow[c];
@@ -876,6 +894,7 @@ async function applyGravityAndRefill() {
         }
     }
 
+    collectAtExits();
     // Czekamy, aż wszystkie klocki faktycznie dolecą na swoje docelowe pola (maks. 650 ms)
     const maxWaitStart = performance.now();
     while (performance.now() - maxWaitStart < 650) {
@@ -958,7 +977,7 @@ async function processBoardCascade(preferredPivot = null) {
             [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dr, dc]) => {
                 const nr = r + dr, nc = c + dc;
                 const adj = gameState.grid[nr]?.[nc];
-                if (adj && adj.active && (adj.ice > 0 || adj.stone > 0 || adj.resonator > 0 || adj.boss)) {
+                if (adj && adj.active && (adj.ice > 0 || adj.stone > 0 || adj.resonator > 0 || adj.boss || adj.curse)) {
                     obstacleNeighbors.add(`${nr},${nc}`);
                 }
             });
@@ -984,6 +1003,7 @@ async function processBoardCascade(preferredPivot = null) {
             if (!usedSpawnKeys.has(k) && cell.active && !cell.tile && cell.ice === 0 && cell.stone === 0 && cell.resonator === 0 && !cell.resonatorFiring && !cell.boss) {
                 usedSpawnKeys.add(k);
                 cell.tile = createTile(sp.element, sp.power, sp.r, sp.c, 0);
+                addEventStat('power_created',1);
             }
         });
 
@@ -1074,7 +1094,7 @@ async function attemptSwap(r1, c1, r2, c2) {
     if (gameState.busy || !gameState.active) return;
     const cellA = gameState.grid[r1]?.[c1];
     const cellB = gameState.grid[r2]?.[c2];
-    if (!cellA?.active || !cellB?.active) return;
+    if (!cellA?.active || !cellB?.active || Math.abs(r1-r2)+Math.abs(c1-c2)!==1) return;
 
     if (cellA.boss || cellB.boss) {
         spawnFloatingText(cellA.boss ? r1 : r2, cellA.boss ? c1 : c2, 'BOSS!', '#fda4af');
@@ -1087,8 +1107,10 @@ async function attemptSwap(r1, c1, r2, c2) {
     gameState.busy = true;
     gameState.selected = null;
 
-    const pA = cellA.tile.power;
-    const pB = cellB.tile.power;
+    const pA = tileIsCollectible(cellA.tile)?POWER_TYPES.NONE:cellA.tile.power;
+    const pB = tileIsCollectible(cellB.tile)?POWER_TYPES.NONE:cellB.tile.power;
+    if((tileIsCollectible(cellA.tile)||tileIsCollectible(cellB.tile))&&(pA!==POWER_TYPES.NONE||pB!==POWER_TYPES.NONE)){gameState.busy=false;return;}
+    gameState.curseDestroyed=false;
 
     if (pA !== POWER_TYPES.NONE && pB !== POWER_TYPES.NONE) {
         if (isFreeSwap) {
@@ -1104,7 +1126,7 @@ async function attemptSwap(r1, c1, r2, c2) {
         await waitMs(150);
         await applyGravityAndRefill();
         await processBoardCascade();
-        finishTurnCheck();
+        await finishTurnCheck(true);
         return;
     }
 
@@ -1127,7 +1149,7 @@ async function attemptSwap(r1, c1, r2, c2) {
         await waitMs(140);
         await applyGravityAndRefill();
         await processBoardCascade();
-        finishTurnCheck();
+        await finishTurnCheck(true);
         return;
     }
 
@@ -1168,16 +1190,18 @@ async function attemptSwap(r1, c1, r2, c2) {
     }
 
     await processBoardCascade({ r: r2, c: c2 });
-    finishTurnCheck();
+    await finishTurnCheck(true);
 }
 
-async function finishTurnCheck() {
+async function finishTurnCheck(validTurn=false) {
+    if(validTurn && !gameState.goals.every(g=>g.remaining<=0)){await advanceEnemies();spreadCurse();updateCurseGoal();}
     if (!gameState.goals.every(g => g.remaining <= 0) && gameState.movesLeft > 0 && !hasPossibleMoves()) {
         await reshuffleBoardForMoves(false);
     }
     updateGameHUD();
     gameState.busy = false;
     checkWinOrLose();
+    savePlayerState();
 }
 
 async function handleCellTap(r, c) {
@@ -1186,6 +1210,7 @@ async function handleCellTap(r, c) {
     if (!cell || !cell.active) return;
 
     if (gameState.activeBooster === 'hammer') {
+        if(tileIsCollectible(cell.tile))return;gameState.curseDestroyed=false;
         gameState.busy = true;
         setActiveBooster(null);
         player.boosters.hammer = Math.max(0, player.boosters.hammer - 1);
@@ -1194,7 +1219,7 @@ async function handleCellTap(r, c) {
         spawnBeam(0, c, r, c, '#fde047');
         const asyncTasks = [];
         if (cell.boss) {
-            damageBoss(2, r, c);
+            damageBoss(2, r, c,true);
         } else {
             destroyCell(r, c, new Set(), null, asyncTasks);
         }
@@ -1203,7 +1228,7 @@ async function handleCellTap(r, c) {
         await waitMs(220);
         await applyGravityAndRefill();
         await processBoardCascade();
-        finishTurnCheck();
+        await finishTurnCheck(false);
         return;
     }
 
@@ -1213,8 +1238,8 @@ async function handleCellTap(r, c) {
     }
     if (cell.stone > 0 || cell.resonator > 0 || cell.resonatorFiring || cell.ice > 0 || !cell.tile) return;
 
-    if (!gameState.selected && cell.tile.power !== POWER_TYPES.NONE && gameState.activeBooster !== 'swap') {
-        gameState.busy = true;
+    if (!gameState.selected && !tileIsCollectible(cell.tile) && cell.tile.power !== POWER_TYPES.NONE && gameState.activeBooster !== 'swap') {
+        gameState.busy = true;gameState.curseDestroyed=false;
         gameState.movesLeft = Math.max(0, gameState.movesLeft - 1);
         const asyncTasks = [];
         destroyCell(r, c, new Set(), null, asyncTasks);
@@ -1223,7 +1248,7 @@ async function handleCellTap(r, c) {
         await waitMs(150);
         await applyGravityAndRefill();
         await processBoardCascade();
-        finishTurnCheck();
+        await finishTurnCheck(true);
         return;
     }
 
@@ -1274,6 +1299,7 @@ function checkWinOrLose() {
             addEventStat('levels_won', 1);
             addEventStat('stars_earned', 1);
             if (isBoss) addEventStat('bosses_won', 1);
+            addEventStat('enemies_won',gameState.enemies.filter(e=>!e.boss&&e.hp<=0).length);
             if (gameState.movesLeft >= 5) addEventStat('wins_5_moves', 1);
         }
         addEventStat('coins_earned', coinsEarned);
@@ -1351,7 +1377,7 @@ function startLevel(levelNum) {
     gameState.spikes = [];
     gameState.wisps = [];
     gameState.floatingTexts = [];
-    gameState.boss = null;
+    gameState.boss = null;gameState.enemies=[];gameState.curseDestroyed=false;
 
     let bossOrigin = null;
     gameState.grid = Array.from({ length: gameState.rows }, (_, r) =>
@@ -1365,23 +1391,15 @@ function startLevel(levelNum) {
                 stone: code === 5 ? 1 : (code === 6 ? 2 : (code === 9 ? 3 : 0)),
                 resonator: code === 10 ? 2 : (code === 11 ? 1 : 0),
                 resonatorFiring: false,
-                boss: code === 7,
+                boss: [7,15,16].includes(code),enemy:null,curse:code===14,exit:code===13,generatedIce:false,
                 tile: null
             };
         })
     );
 
-    if (bossOrigin && def.isBossLevel) {
-        gameState.boss = {
-            r: bossOrigin.r,
-            c: bossOrigin.c,
-            size: 2,
-            hp: def.bossMaxHp || 24,
-            maxHp: def.bossMaxHp || 24,
-            name: def.bossName || 'Kryształowy Strażnik',
-            hitFlash: 0
-        };
-    }
+    gameState.enemies=(def.enemies||[]).map(makeEnemy);
+    for(const enemy of gameState.enemies)for(let r=enemy.r;r<enemy.r+enemy.size;r++)for(let c=enemy.c;c<enemy.c+enemy.size;c++){const cell=gameState.grid[r][c];cell.boss=true;cell.enemy=enemy;}
+    gameState.boss=gameState.enemies.find(enemy=>enemy.boss)||null;
 
     const obstacleCounts = { ice: 0, moss: 0, stone: 0, resonator: 0 };
     for (let r = 0; r < gameState.rows; r++) {
@@ -1402,36 +1420,9 @@ function startLevel(levelNum) {
         return { ...g, count: safeC, remaining: safeC };
     });
 
-    const activeElems = getActiveElements();
-    const rng = createSeededRNG(def.seed || levelNum * 7919);
-    for (let r = 0; r < gameState.rows; r++) {
-        for (let c = 0; c < gameState.cols; c++) {
-            const cell = gameState.grid[r][c];
-            if (!cell.active || cell.stone > 0 || cell.resonator > 0 || cell.boss) continue;
-            const forbidden = new Set();
-            if (c >= 2 && gameState.grid[r][c - 1].tile && gameState.grid[r][c - 2].tile &&
-                gameState.grid[r][c - 1].tile.element === gameState.grid[r][c - 2].tile.element) {
-                forbidden.add(gameState.grid[r][c - 1].tile.element);
-            }
-            if (r >= 2 && gameState.grid[r - 1][c].tile && gameState.grid[r - 2][c].tile &&
-                gameState.grid[r - 1][c].tile.element === gameState.grid[r - 2][c].tile.element) {
-                forbidden.add(gameState.grid[r - 1][c].tile.element);
-            }
-            if (r >= 1 && c >= 1 &&
-                gameState.grid[r - 1][c].tile &&
-                gameState.grid[r][c - 1].tile &&
-                gameState.grid[r - 1][c - 1].tile &&
-                gameState.grid[r - 1][c].tile.element === gameState.grid[r][c - 1].tile.element &&
-                gameState.grid[r - 1][c].tile.element === gameState.grid[r - 1][c - 1].tile.element) {
-                forbidden.add(gameState.grid[r - 1][c].tile.element);
-            }
-            const avail = activeElems.map(e => e.id).filter(id => !forbidden.has(id));
-            const picked = avail[Math.floor(rng() * avail.length)] || activeElems[0].id;
-            cell.tile = createTile(picked, POWER_TYPES.NONE, r, c, 0);
-        }
-    }
-
-    if (!hasPossibleMoves()) reshuffleBoardForMoves(true);
+    for(let r=0;r<gameState.rows;r++)for(let c=0;c<gameState.cols;c++){const cell=gameState.grid[r][c];if(def.layout[r][c]===12)cell.tile=createCollectible('key',r,c);else if(def.initial[r][c])cell.tile=createTile(def.initial[r][c],POWER_TYPES.NONE,r,c,0);}
+    if(findAllMatches().matchedSet.size||!hasPossibleMoves())throw Error('Nieprawidłowa plansza '+levelNum);
+    updateCurseGoal();
 
     const gameScreen = document.getElementById('game-screen');
     gameScreen.classList.toggle('theme-bay', def.id >= 21);
@@ -1440,6 +1431,7 @@ function startLevel(levelNum) {
     setActiveBooster(null);
     resizeAllCanvases();
     updateGameHUD();
+    if((levelNum===25||levelNum===28)&&!player['tutorial_'+levelNum]){player['tutorial_'+levelNum]=true;savePlayerState();openModal(levelNum===25?'Magiczne Klucze':'Klątwa Cienia',levelNum===25?'Sprowadź klucze do złotych wyjść. Nie można ich zniszczyć mocami.':'Niszcz klątwy dopasowaniami obok lub mocami. Cień rozprzestrzenia się po ruchu bez zniszczenia klątwy.',[{text:'Rozumiem',className:'btn-primary',onClick:closeModal}]);}
 }
 
 function returnToLobby() {
@@ -1872,6 +1864,7 @@ function drawGameBoard(timeSec) {
             gCtx.roundRect(x + 1.5, y + 1.5, cs - 3, cs - 3, 9);
             gCtx.fill();
 
+            if(cell.exit)gCtx.drawImage(SPRITE_CACHE.item_exit,x+1,y+1,cs-2,cs-2);
             if (cell.moss > 0 && SPRITE_CACHE['obstacle_moss']) {
                 gCtx.drawImage(SPRITE_CACHE['obstacle_moss'], x + 1, y + 1, cs - 2, cs - 2);
             }
@@ -1953,9 +1946,10 @@ function drawGameBoard(timeSec) {
 
                 let key = `elem_${t.element}`;
                 if (t.power !== POWER_TYPES.NONE) key = `power_${t.power}`;
+                if(tileIsCollectible(t))key=COLLECTIBLE_TYPES[t.item].sprite;
                 const sp = SPRITE_CACHE[key];
                 const isSel = gameState.selected && gameState.selected.r === r && gameState.selected.c === c;
-                const pad = isSel ? 1 : 4;
+                const pad = isSel ? 1 : Math.max(1,Math.min(4,cs*.1));
                 if (sp) gCtx.drawImage(sp, tx + pad, ty + pad, cs - pad * 2, cs - pad * 2);
 
                 if (isSel) {
@@ -1967,6 +1961,7 @@ function drawGameBoard(timeSec) {
                 }
             }
 
+            if(cell.curse)gCtx.drawImage(SPRITE_CACHE.obstacle_curse,ox+c*cs+1,oy+r*cs+1,cs-2,cs-2);
             if (cell.ice > 0) {
                 const iceSp = cell.ice >= 3 ? SPRITE_CACHE['obstacle_ice_3'] : (cell.ice === 2 ? SPRITE_CACHE['obstacle_ice_2'] : SPRITE_CACHE['obstacle_ice_1']);
                 if (iceSp) gCtx.drawImage(iceSp, ox + c * cs + 1, oy + r * cs + 1, cs - 2, cs - 2);
@@ -1974,6 +1969,7 @@ function drawGameBoard(timeSec) {
         }
     }
 
+    for(const enemy of gameState.enemies.filter(e=>!e.boss&&e.hp>0)){const x=ox+enemy.c*cs,y=oy+enemy.r*cs;gCtx.drawImage(SPRITE_CACHE[enemy.type==='key_guard'?'enemy_guard':'enemy_mage'],x+1,y+1,cs-2,cs-2);drawEnemyStatus(enemy,x,y,cs,cs);}
     // 2b. BOSS 2x2
     if (gameState.boss && gameState.boss.hp > 0) {
         const b = gameState.boss;
@@ -2002,7 +1998,7 @@ function drawGameBoard(timeSec) {
         gCtx.fill();
 
         const bodyGrad = gCtx.createLinearGradient(bx, by, bx + bw, by + bh);
-        bodyGrad.addColorStop(0, b.hitFlash > 0.2 ? '#fda4af' : '#4c1d95');
+        bodyGrad.addColorStop(0, b.hitFlash > 0.2 ? '#fda4af' : b.type==='boss40'?'#0e7490':'#4c1d95');
         bodyGrad.addColorStop(0.5, '#1e1b4b');
         bodyGrad.addColorStop(1, '#09061a');
         gCtx.fillStyle = bodyGrad;
@@ -2192,6 +2188,7 @@ function drawGameBoard(timeSec) {
     });
 }
 
+function drawEnemyStatus(enemy,x,y,w,h){const ctx=gCtx;ctx.save();if(enemy.barrier){ctx.strokeStyle='#7dd3fc';ctx.lineWidth=3;ctx.strokeRect(x+2,y+2,w-4,h-4);}ctx.fillStyle='#111827';ctx.fillRect(x+2,y+h-6,w-4,5);ctx.fillStyle='#4ade80';ctx.fillRect(x+2,y+h-6,(w-4)*enemy.hp/enemy.maxHp,5);ctx.font='900 '+Math.max(9,Math.min(13,w*.27))+'px Inter,sans-serif';ctx.textAlign='center';ctx.strokeStyle='#111827';ctx.lineWidth=3;ctx.strokeText(enemy.hp+'♥ · '+enemy.turns+'↻',x+w/2,y+10);ctx.fillStyle='#fef3c7';ctx.fillText(enemy.hp+'♥ · '+enemy.turns+'↻',x+w/2,y+10);ctx.restore();}
 function animateLoop(ts) {
     const timeSec = ts / 1000;
     if (!document.getElementById('lobby-screen').classList.contains('hidden')) {
@@ -2200,6 +2197,7 @@ function animateLoop(ts) {
     if (!document.getElementById('game-screen').classList.contains('hidden')) {
         drawGameBackground(timeSec);
         drawGameBoard(timeSec);
+        const b=gameState.boss;if(b?.hp>0)drawEnemyStatus(b,gameState.offsetX+b.c*gameState.cellSize,gameState.offsetY+b.r*gameState.cellSize,b.size*gameState.cellSize,b.size*gameState.cellSize);
     }
     requestAnimationFrame(animateLoop);
 }
@@ -2273,6 +2271,7 @@ document.querySelectorAll('.nav-item').forEach(btn => {
 });
 
 document.getElementById('btn-pause-game').addEventListener('click', () => {
+    if(gameState.busy||!gameState.active)return;
     openModal(
         `Poziom ${gameState.levelDef.id} — Pauza`,
         `<div>${gameState.levelDef.shapeName}</div>`,
@@ -2305,7 +2304,7 @@ document.getElementById('btn-booster-shuffle').addEventListener('click', async (
     savePlayerState();
     updateGameHUD();
     await reshuffleBoardForMoves(false);
-    gameState.busy = false;
+    await finishTurnCheck(false);
 });
 
 window.addEventListener('resize', resizeAllCanvases);
@@ -2313,6 +2312,7 @@ window.addEventListener('resize', resizeAllCanvases);
 window.onload = function () {
     preloadLobbyBackgrounds();
     buildSpriteCache();
+    buildCampaignSprites();
     renderLobby();
     resizeAllCanvases();
     requestAnimationFrame(animateLoop);
