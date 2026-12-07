@@ -3,6 +3,93 @@
         // =====================================================================
         const SPRITE_CACHE = {};
 
+        // Optional PNG power assets. Add a new source and its cache keys here;
+        // the procedural sprites below remain the immediate fallback.
+        const PNG_POWER_SPRITES = [
+            {
+                src: 'assets/powers/rocket_h.png',
+                variants: [
+                    { key: 'power_rocket_h', rotation: 0 },
+                    { key: 'power_rocket_v', rotation: Math.PI / 2 }
+                ]
+            }
+        ];
+        const PNG_POWER_SPRITE_LOADS = new Map();
+
+        function getPngContentBounds(image) {
+            const width = image.naturalWidth;
+            const height = image.naturalHeight;
+            if (!width || !height) throw new Error('Empty PNG sprite');
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(image, 0, 0);
+            const { data } = ctx.getImageData(0, 0, width, height);
+            let minX = width, minY = height, maxX = -1, maxY = -1;
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    if (data[(y * width + x) * 4 + 3] === 0) continue;
+                    minX = Math.min(minX, x);
+                    minY = Math.min(minY, y);
+                    maxX = Math.max(maxX, x);
+                    maxY = Math.max(maxY, y);
+                }
+            }
+            if (maxX < minX || maxY < minY) throw new Error('Fully transparent PNG sprite');
+            return { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 };
+        }
+
+        function createPngPowerSprite(image, bounds, size, rotation) {
+            // Fit the visible artwork inside the existing 128x128 sprite frame,
+            // keeping a small transparent margin and a uniform aspect ratio.
+            const cos = Math.abs(Math.cos(rotation));
+            const sin = Math.abs(Math.sin(rotation));
+            const rotatedWidth = bounds.width * cos + bounds.height * sin;
+            const rotatedHeight = bounds.width * sin + bounds.height * cos;
+            const scale = size * 0.90 / Math.max(rotatedWidth, rotatedHeight);
+            const width = bounds.width * scale;
+            const height = bounds.height * scale;
+            return createOffscreenSprite(size, (ctx, cx, cy) => {
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(rotation);
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+                ctx.drawImage(image, bounds.x, bounds.y, bounds.width, bounds.height,
+                    -width / 2, -height / 2, width, height);
+                ctx.restore();
+            });
+        }
+
+        function loadPngPowerSprites(size) {
+            return Promise.all(PNG_POWER_SPRITES.map(asset => {
+                // Both rocket variants share one Image request and one set of
+                // pre-rendered canvases, even if the sprite cache is rebuilt.
+                if (!PNG_POWER_SPRITE_LOADS.has(asset.src)) {
+                    const load = new Promise((resolve, reject) => {
+                        const image = new Image();
+                        image.onload = () => resolve(image);
+                        image.onerror = () => reject(new Error('Cannot load ' + asset.src));
+                        image.src = asset.src;
+                    }).then(image => {
+                        const bounds = getPngContentBounds(image);
+                        return asset.variants.map(({ key, rotation = 0 }) => [
+                            key, createPngPowerSprite(image, bounds, size, rotation)
+                        ]);
+                    }).catch(() => {
+                        // Never overwrite the procedural fallback on failure.
+                        return [];
+                    });
+                    PNG_POWER_SPRITE_LOADS.set(asset.src, load);
+                }
+                return PNG_POWER_SPRITE_LOADS.get(asset.src).then(entries => {
+                    // Replace both variants only after successful preparation.
+                    for (const [key, sprite] of entries) SPRITE_CACHE[key] = sprite;
+                });
+            }));
+        }
+
         function createOffscreenSprite(size, drawFn) {
             const c = document.createElement('canvas');
             c.width = size;
@@ -1092,6 +1179,9 @@
 
                 ctx.restore();
             });
+
+            // Install PNG overrides asynchronously; Canvas fallbacks are ready now.
+            return loadPngPowerSprites(S);
         }
 function buildCampaignSprites(){
 const paint=(name,fn)=>SPRITE_CACHE[name]=createOffscreenSprite(128,(ctx,cx,cy)=>{ctx.translate(cx,cy);fn(ctx);});
