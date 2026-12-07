@@ -25,7 +25,15 @@
             canvas.height = height;
             const ctx = canvas.getContext('2d', { willReadFrequently: true });
             ctx.drawImage(image, 0, 0);
-            const { data } = ctx.getImageData(0, 0, width, height);
+            let data;
+            try {
+                data = ctx.getImageData(0, 0, width, height).data;
+            } catch (error) {
+                // Some browsers restrict reading pixels from local file:// images.
+                // Drawing the image still works; retain the full transparent frame.
+                if (error.name === 'SecurityError') return { x: 0, y: 0, width, height };
+                throw error;
+            }
             let minX = width, minY = height, maxX = -1, maxY = -1;
             for (let y = 0; y < height; y++) {
                 for (let x = 0; x < width; x++) {
@@ -77,8 +85,9 @@
                         return asset.variants.map(({ key, rotation = 0 }) => [
                             key, createPngPowerSprite(image, bounds, size, rotation)
                         ]);
-                    }).catch(() => {
+                    }).catch(error => {
                         // Never overwrite the procedural fallback on failure.
+                        if (typeof console !== 'undefined') console.warn('[Power PNG]', asset.src, error);
                         return [];
                     });
                     PNG_POWER_SPRITE_LOADS.set(asset.src, load);

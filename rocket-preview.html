@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test grafiki rakiet – Żywioły i Magia</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px;font:16px/1.5 system-ui,sans-serif;background:#101b25;color:#eff8ff}main{max-width:760px;margin:auto}h1{font-size:24px;margin-top:0}p{color:#c3d4de}#status{padding:10px 0;font-weight:700}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.sample{border:1px solid #476473;border-radius:12px;padding:12px;text-align:center;background:#182b36}.tiles{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:16px 0}.tile{display:grid;place-items:center;background:#16424c;border:2px solid #287284;border-radius:9px;overflow:hidden}.tile canvas{display:block}small{color:#b4cad5}a{color:#a7e6ff} @media(max-width:420px){body{padding:12px}.grid{gap:8px}.sample{padding:8px}}
+</style>
+<script src="sprites.js"></script>
+</head>
+<body><main>
+<h1>Test grafiki rakiet</h1>
+<p>Ten ekran korzysta z dokładnie tego samego cache grafik co gra. Nie uruchamia kampanii i nie zmienia zapisu gracza.</p>
+<div id="status" role="status">Ładowanie PNG…</div>
+<div class="grid">
+<section class="sample"><strong>Pozioma</strong><div class="tiles" id="horizontal"></div><small>Podgląd: 32, 48, 96 px</small></section>
+<section class="sample"><strong>Pionowa</strong><div class="tiles" id="vertical"></div><small>Podgląd: 32, 48, 96 px</small></section>
+</div>
+<p><a href="assets/powers/rocket_h.png">Otwórz oryginalny PNG</a> · <a href="index.html">Przejdź do gry</a></p>
+<script>
+(async()=>{
+ const status=document.getElementById('status');
+ function render(){
+  for(const [id,key] of [['horizontal','power_rocket_h'],['vertical','power_rocket_v']]){
+   const host=document.getElementById(id);host.replaceChildren();
+   for(const size of [32,48,96]){
+    const tile=document.createElement('div');tile.className='tile';tile.style.width=size+'px';tile.style.height=size+'px';
+    const canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
+    const sprite=SPRITE_CACHE[key];if(sprite)canvas.getContext('2d').drawImage(sprite,2,2,size-4,size-4);
+    tile.appendChild(canvas);host.appendChild(tile);
+   }
+  }
+ }
+ try{
+  const loading=buildSpriteCache();render();
+  await loading;
+  const entries=await PNG_POWER_SPRITE_LOADS.get('assets/powers/rocket_h.png');
+  render();
+  status.textContent=entries&&entries.length===2?'PNG załadowany poprawnie — oba kierunki korzystają z nowej grafiki.':'Nie udało się użyć PNG — wyświetlono starszą grafikę Canvas. Sprawdź konsolę F12.';
+ }catch(error){status.textContent='Błąd testu: '+error.message;}
+})();
+</script></main></body></html>
