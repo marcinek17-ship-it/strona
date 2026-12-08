@@ -20,6 +20,7 @@ const OrbitHop=(()=>{
  function renderScreen(){
    translate();panel.replaceChildren();$('screen').classList.toggle('hidden',screen==='playing');$('hud').classList.toggle('hidden',screen!=='playing');
    if(screen!=='playing')$('hint').classList.add('hidden');
+   $('debugStats').classList.toggle('hidden',!debug||screen!=='playing');
    if(screen==='playing'){hud();return;}
    if(screen==='menu'){
      add('div',t('tag'),'tag');add('h1','ORBIT HOP');modeButtons(panel);add('p',t(data.mode+'Desc'),'sub');
@@ -49,7 +50,7 @@ const OrbitHop=(()=>{
      btn('back',()=>go('menu'),actions());
    }else if(screen==='paused'){
      add('h2',t('pause'));btn('resume',()=>{run.resume();AUDIO.resumeAfterAd();go('playing');},panel,'primary');
-     const a=actions();btn('restart',()=>start(run.mode),a);btn('settings',()=>{fromSettings='paused';go('settings');},a);btn('menu',()=>leave(),a);
+     const a=actions();btn('restart',()=>start(run.mode),a);btn('settings',()=>{fromSettings='paused';go('settings');},a);btn('menu',()=>leave(),a);if(debug)btn('debug',()=>go('debug'),actions());
    }else if(screen==='over'){
      add('div',t(run.mode),'tag');add('h2',t(run.reason==='time'?'timeout':'end'));
      if(run.newRecord)add('p',t('record'),'record');
@@ -68,7 +69,7 @@ const OrbitHop=(()=>{
    particles=[];trail=[];camera.x=run.ship.x;camera.y=run.ship.y-worldHeight()*.16;camera.zoom=baseZoom();hint=data.seenHelp?0:5;data.seenHelp=true;write();
    AUDIO.resumeAfterAd();go('playing');
  }
- function finalizeRound(){if(!roundCounted){roundCounted=true;if(!debug)ADS.recordRoundEnd();}}
+ function finalizeRound(){if(run?.phase==='over'&&!roundCounted){roundCounted=true;if(!debug)ADS.recordRoundEnd();}}
  function leave(){if(run)finalizeRound();AUDIO.resumeAfterAd();run=null;notice='';go('menu');}
  async function nextRun(){
    finalizeRound();
@@ -81,7 +82,7 @@ const OrbitHop=(()=>{
    if(ok&&run===current&&run.revive()){notice='';trail=[];go('playing');}else{notice='adFail';renderScreen();}
  }
  function pause(){if(screen!=='playing')return;run.pause();AUDIO.suspendForAd();go('paused');}
- function hud(){if(!run)return;$('scoreDisplay').textContent=run.score;$('bestScoreDisplay').textContent=data.records[run.mode];$('crystalsDisplay').textContent=data.crystals;
+ function hud(){if(!run)return;if(debug)$('debugStats').textContent=JSON.stringify({...run.world.stats(),index:run.lastSafe?.index,time:Number(run.time.toFixed(2)),ship:run.ship.state,x:Math.round(run.ship.x),y:Math.round(run.ship.y)},null,1);$('scoreDisplay').textContent=run.score;$('bestScoreDisplay').textContent=data.records[run.mode];$('crystalsDisplay').textContent=data.crystals;
    const timer=$('timer');timer.classList.toggle('hidden',!run.rules.time);timer.classList.toggle('urgent',run.remaining<=10);timer.textContent=t('time')+' '+Math.ceil(run.remaining)+'s';
  }
  function burst(x,y,color,n=12){for(let i=0;i<n&&particles.length<150;i++){const a=Math.random()*6.283,v=60+Math.random()*150;particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,size:1.5+Math.random()*2.5,color,life:.45,maxLife:.45});}}
@@ -91,7 +92,7 @@ const OrbitHop=(()=>{
      if(e.type==='land'){if(run.score>data.records[run.mode]){run.newRecord=true;STORAGE.score(data,run.mode,run.score);write();}AUDIO.playLand(run.score);burst(e.x,e.y,'#b8eaff');trail=[];}
      if(e.type==='crystal'){data.crystals++;write();AUDIO.playCrystal();burst(e.x,e.y,'#ffd166');}
      if(e.type==='revive'){AUDIO.playLand();burst(e.x,e.y,'#a4f5ff',20);}
-     if(e.type==='end'){AUDIO.playCrash();burst(run.ship.x,run.ship.y,'#ff778c',25);go('over');}
+     if(e.type==='end'){AUDIO.playCrash();burst(run.ship.x,run.ship.y,'#ff778c',25);if(e.reason==='magma'&&run.lastSafe){burst(run.lastSafe.x,run.lastSafe.y,'#ffad72',30);burst(run.lastSafe.x,run.lastSafe.y,'#ff5949',20);}go('over');}
    }
  }
  function baseZoom(){return Math.min(1,w/520,h/650);}
@@ -126,14 +127,14 @@ const OrbitHop=(()=>{
      else{input.type=type;if(type==='checkbox')input.checked=debugOptions[prop];else{input.value=debugOptions[prop];input.min=0;input.max=prop==='index'?10000:4294967295;}}
      input.onchange=()=>debugOptions[prop]=type==='checkbox'?input.checked:type==='number'?Math.max(0,Number(input.value)||0):input.value;
    }
-   field('seed','seed','number');field('index','index','number');field('next','nextType','select',[['','random'],...['normal','magma','moving','guarded'].map(k=>[k,k])]);
+   field('seed','seed','number');field('index','index','number');field('next','nextType','select',[['','random'],...['normal','magma','moving','guarded'].map(k=>[k,k+'Name'])]);
    for(const [k,p] of [['forceHole','hole'],['forceCrystal','crystal'],['immortal','immortal'],['hitboxes','hitboxes'],['trajectory','trajectory']])field(k,p,'checkbox');
    const l=add('label',t('ship'),'',f),s=add('select',null,'',l);for(const ship of SHIPS){const o=add('option',ship.name,'',s);o.value=ship.id;}s.value=data.selectedShip;s.onchange=()=>{data.selectedShip=s.value;};
    add('pre',JSON.stringify(run?.world.stats()||{},null,2),'debug-info');
    btn('apply',()=>start(),panel,'primary');const a=actions();
    btn('testRevive',()=>{data.mode='classic';start();run.end('crash');events();run.revive();go('playing');},a);
    btn('testAd',()=>{ADS.setProvider({rewarded:async()=>true,interstitial:async()=>true});data.mode='classic';start();run.end('crash');events();},a);
-   btn('back',()=>go('menu'),actions());
+   btn('back',()=>go(run?.phase==='paused'?'paused':'menu'),actions());
  }
  const demo=RUN.create('classic',123);
  canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();action();});

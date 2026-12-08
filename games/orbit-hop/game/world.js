@@ -39,10 +39,11 @@ const WORLD = (() => {
           blackHoles=blackHoles.filter(o=>Math.abs(o.y-prev.y)>=400);
           p.baseX=p.x=prev.baseX;p.y=prev.y-165;
           route=PHYSICS.validate(prev,p,[],time,null,planets.slice(-2));
+          if(!route){for(const offset of [45,-45,90,-90]){p.baseX=p.x=PHYSICS.clamp(prev.baseX+offset,-165,165);route=PHYSICS.validate(prev,p,[],time,null,planets.slice(-2));if(route)break;}}
         }
       }
       p.route=route;planets.push(p);if(h)blackHoles.push(h);
-      if(options.crystal||rand()<.55){const mid=route&&route.mid;crystals.push({x:mid?mid.x:(p.baseX+prev.baseX)/2,y:mid?mid.y:(p.y+prev.y)/2,radius:9,collected:false,bobPhase:range(0,6.283)});}
+      if(options.crystal||rand()<.55){const mid=route&&route.mid;crystals.push({x:mid?mid.x:(p.baseX+prev.baseX)/2,y:mid?mid.y:(p.y+prev.y)/2,targetIndex:p.index,radius:9,collected:false,bobPhase:range(0,6.283)});}
       delete options.nextType;delete options.hole;delete options.crystal;
       return p;
     }
@@ -96,7 +97,7 @@ const WORLD = (() => {
           to.x=to.baseX;route=check();if(route)break;
         }
       }
-      if(route){repairs++;to.route=route;from.guardAngle=PHYSICS.guardAt(from,t);ship.heading=ship.angle+Math.PI/2*from.orbitDir;return route;}
+      if(route){repairs++;to.route=route;const c=crystals.find(c=>c.targetIndex===to.index&&!c.collected);if(c&&route.mid){c.x=route.mid.x;c.y=route.mid.y;}from.guardAngle=PHYSICS.guardAt(from,t);ship.heading=ship.angle+Math.PI/2*from.orbitDir;return route;}
       Object.assign(from,saved);Object.assign(to,target);blackHoles=originalHoles;failedRepairs++;return null;
     }
     function revive(p,angle){p.collapsed=false;p.magmaTimer=0;p.magmaGrace=.7;if(p.hasGuard){p.guardPhase=angle+Math.PI-p.guardSpeed*time;p.guardAngle=angle+Math.PI;}}

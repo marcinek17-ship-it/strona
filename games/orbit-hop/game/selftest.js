@@ -34,6 +34,24 @@ OrbitHop.SelfTest=(()=>{
    test('Debug write isolation',()=>{let before;try{before=localStorage.getItem(CONFIG.storageKey);}catch{return 'localStorage unavailable';}STORAGE.write({crystals:987654321},true);assert(localStorage.getItem(CONFIG.storageKey)===before,'debug changed save');});
    test('Ads inactive without provider',()=>{if(!OrbitHop.debug){assert(!ADS.available()&&!ADS.shouldShowInterstitial(),'ads active');}else return 'provider may be configured in debug';});
    test('Long world cleanup',()=>{const r=RUN.create('hardcore',99);r.jump(150);assert(r.score===150,'jump');const stats=r.world.stats();assert(stats.planets<20&&stats.crystals<20&&stats.holes<20,'unbounded world');return stats;});
+   test('600 live transfers from real arrival angles',()=>{
+     let transfers=0,repairs=0;
+     for(const mode of ['classic','hardcore'])for(let seed=1;seed<=10;seed++){
+       const r=RUN.create(mode,seed);
+       for(let n=0;n<30;n++){
+         const p=r.ship.planet,next=r.world.getPlanets().find(p2=>p2.index===p.index+1);
+         const info=mode+' seed '+seed+' planet '+p.index;
+         const route=PHYSICS.validate(p,next,r.world.getBlackHoles(),r.time,{angle:r.ship.angle},r.world.getPlanets());
+         assert(route,'No route '+info);
+         for(let i=0;i<Math.round(route.wait/STEP);i++)r.step();
+         assert(r.launch(),'Launch refused '+info);
+         for(let i=0;i<200&&r.ship.state==='FLYING'&&r.phase==='playing';i++)r.step();
+         assert(r.phase==='playing'&&r.ship.planet?.id===next.id,'Failed transfer '+info);transfers++;
+       }
+       repairs+=r.world.stats().repairs;
+     }
+     return {transfers,repairs};
+   });
    test('PL / EN key parity',()=>{assert(Object.keys(I18N.pl).every(k=>I18N.en[k])&&Object.keys(I18N.en).every(k=>I18N.pl[k]),'missing translation');});
    const failed=results.filter(r=>!r.pass),report={total:results.length,passed:results.length-failed.length,failed:failed.length,errors:failed,results};
    console.log('OrbitHop SelfTest',report.total,report.passed,report.failed);if(failed.length)console.table(failed);return report;
