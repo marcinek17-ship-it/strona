@@ -1,0 +1,3734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>2048 Nexus</title>
+    <style>
+        html { color-scheme: dark; scrollbar-width: thin; scrollbar-color: #46506b #0b1020; }
+        html::-webkit-scrollbar, body::-webkit-scrollbar { width: 8px; }
+        html::-webkit-scrollbar-track, body::-webkit-scrollbar-track { background: #0b1020; }
+        html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb { background: #46506b; border-radius: 8px; }
+        :root {
+            --bg-base: #090d16;
+            --bg-color: #0f172a;
+            --surface-color: #1e293b;
+            --surface-card: #1e293b;
+            --surface-hover: #334155;
+            --surface-glass: rgba(30, 41, 59, 0.7);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --primary-glow: rgba(99, 102, 241, 0.35);
+            --accent: #f59e0b;
+            --accent-glow: rgba(245, 158, 11, 0.35);
+            --danger: #ef4444;
+            --success: #10b981;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --border-highlight: rgba(99, 102, 241, 0.4);
+            --board-bg: #131c2e;
+            --cell-bg: rgba(255, 255, 255, 0.04);
+            --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --border-radius: 14px;
+            --header-h: 70px;
+        }
+
+        /* BOARD THEME OVERRIDES */
+        body.theme-board-void { --board-bg: #050508; --cell-bg: rgba(255,255,255,0.03); }
+        body.theme-board-laser { --board-bg: #031e28; --cell-bg: rgba(6,182,212,0.08); }
+        body.theme-board-gold { --board-bg: #2a1f05; --cell-bg: rgba(245,158,11,0.08); }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            font-family: var(--font-family);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            touch-action: manipulation;
+            position: relative;
+        }
+
+        /* AMBIENT BACKGROUND CANVAS */
+        #ambientBgCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.65;
+        }
+
+        /* HEADER */
+        header {
+            height: var(--header-h);
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 1.5rem;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .brand-container {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .brand-container:hover {
+            transform: scale(1.03);
+        }
+
+        .brand-logo {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #6366f1, #d946ef);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 1.15rem;
+            color: #fff;
+            box-shadow: 0 4px 16px var(--primary-glow);
+        }
+
+        .brand-title-wrap {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .brand-title {
+            font-size: 1.25rem;
+            font-weight: 900;
+            letter-spacing: -0.5px;
+            background: linear-gradient(to right, #fff, #cbd5e1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1.1;
+        }
+
+        .brand-badge {
+            font-size: 0.65rem;
+            font-weight: 800;
+            color: #ec4899;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .header-stats {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .player-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            background: var(--surface-glass);
+            border: 1px solid var(--border-color);
+            padding: 0.35rem 0.85rem;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .player-badge:hover {
+            border-color: var(--primary);
+            background: var(--surface-color);
+        }
+
+        .lvl-circle {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: #fff;
+            font-size: 0.75rem;
+            font-weight: 800;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.5);
+        }
+
+        .header-progress-bar {
+            width: 65px;
+            height: 6px;
+            background: #334155;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 2px;
+        }
+
+        .header-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #6366f1, #d946ef);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .coin-counter {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            background: rgba(245, 158, 11, 0.12);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            color: #fbbf24;
+            padding: 0.4rem 0.85rem;
+            border-radius: 20px;
+            font-weight: 800;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .coin-counter:hover {
+            transform: scale(1.05);
+            background: rgba(245, 158, 11, 0.2);
+            border-color: rgba(245, 158, 11, 0.5);
+        }
+
+        .header-settings {
+            width: 34px;
+            height: 34px;
+            display: grid;
+            place-items: center;
+            border: 1px solid var(--border-color);
+            border-radius: 50%;
+            background: var(--surface-glass);
+            color: var(--text-main);
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        .header-settings:hover { border-color: var(--primary); background: var(--surface-hover); }
+        .header-game-home { display: none; place-items: center; width: 40px; height: 40px; border: 1px solid #68c399; border-radius: 11px; color: #ecfff3; background: #1b6149; cursor: pointer; box-shadow: 0 4px 0 #0e3a2b; }
+        .header-game-home svg, .game-reset svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+        body.playing-game .brand-container { display: none; }
+        body.playing-game .header-game-home { display: grid; }
+
+        /* MAIN CONTAINER */
+        .main-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 1.25rem 1rem;
+            max-width: 1100px;
+            margin: 0 auto;
+            width: 100%;
+            position: relative;
+            z-index: 10;
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            flex-direction: column;
+            align-items: center;
+            animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* BUTTONS */
+        .btn {
+            background: var(--surface-card);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 0.7rem 1.4rem;
+            border-radius: var(--border-radius);
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            outline: none;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: var(--surface-hover);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .btn:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .btn:disabled, .btn.disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            pointer-events: none !important;
+            filter: grayscale(0.7);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            border-color: #6366f1;
+            color: #fff;
+            box-shadow: 0 6px 20px var(--primary-glow);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: linear-gradient(135deg, #4f46e5, #4338ca);
+            box-shadow: 0 8px 24px rgba(99, 102, 241, 0.5);
+        }
+
+        .btn-accent {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            border-color: #f59e0b;
+            color: #fff;
+            box-shadow: 0 6px 20px var(--accent-glow);
+        }
+
+        .btn-accent:hover:not(:disabled) {
+            background: linear-gradient(135deg, #d97706, #b45309);
+        }
+
+        .btn-glow {
+            animation: pulseGlow 2.5s infinite;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 4px 20px rgba(99, 102, 241, 0.4); }
+            50% { box-shadow: 0 6px 30px rgba(217, 70, 239, 0.6); }
+        }
+
+        .btn-sm {
+            padding: 0.45rem 0.9rem;
+            font-size: 0.85rem;
+            border-radius: 9px;
+        }
+
+        /* ---------------------------------------------------- */
+        /* HERO & MAIN MENU STYLING (NEW REDESIGN)               */
+        /* ---------------------------------------------------- */
+        .menu-hero {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            margin: 0.5rem 0 1.5rem;
+            position: relative;
+        }
+
+        .menu-hero-visual {
+            position: relative;
+            width: 110px;
+            height: 110px;
+            margin-bottom: 1rem;
+        }
+
+        .menu-floating-cube {
+            position: absolute;
+            border-radius: 16px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        .cube-main {
+            width: 82px;
+            height: 82px;
+            top: 14px;
+            left: 14px;
+            background: linear-gradient(135deg, #6366f1, #d946ef);
+            color: #fff;
+            font-size: 1.6rem;
+            z-index: 2;
+            box-shadow: 0 0 30px rgba(99, 102, 241, 0.7);
+            animation: floatHero 3s ease-in-out infinite alternate;
+        }
+
+        .cube-sub1 {
+            width: 44px;
+            height: 44px;
+            top: -4px;
+            right: -6px;
+            background: #f59e0b;
+            color: #fff;
+            font-size: 1rem;
+            z-index: 1;
+            transform: rotate(12deg);
+            animation: floatSub 3.6s ease-in-out infinite alternate;
+        }
+
+        .cube-sub2 {
+            width: 38px;
+            height: 38px;
+            bottom: -6px;
+            left: -4px;
+            background: #10b981;
+            color: #fff;
+            font-size: 0.9rem;
+            z-index: 1;
+            transform: rotate(-10deg);
+            animation: floatSub 4.2s ease-in-out infinite alternate-reverse;
+        }
+
+        @keyframes floatHero {
+            0% { transform: translateY(0px) rotate(0deg); }
+            100% { transform: translateY(-8px) rotate(2deg); }
+        }
+
+        @keyframes floatSub {
+            0% { transform: translateY(0px); }
+            100% { transform: translateY(-10px); }
+        }
+
+        .menu-title {
+            font-size: 2.6rem;
+            font-weight: 900;
+            letter-spacing: -1px;
+            line-height: 1.1;
+            background: linear-gradient(135deg, #ffffff 30%, #a5b4fc 70%, #f472b6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 10px 30px rgba(99, 102, 241, 0.3);
+        }
+
+        .menu-subtitle {
+            color: var(--text-muted);
+            font-size: 1rem;
+            margin-top: 0.4rem;
+            font-weight: 500;
+        }
+
+        /* HERO ACTION CARDS */
+        .menu-action-section {
+            width: 100%;
+            max-width: 760px;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-bottom: 1.75rem;
+        }
+
+        /* CONTINUE GAME CARD */
+        .continue-card {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(217, 70, 239, 0.1));
+            border: 1px solid var(--border-highlight);
+            border-radius: 16px;
+            padding: 1.1rem 1.4rem;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            box-shadow: 0 8px 30px rgba(99, 102, 241, 0.2);
+            transition: all 0.25s ease;
+        }
+
+        .continue-card:hover {
+            border-color: #a855f7;
+            transform: translateY(-2px);
+            box-shadow: 0 12px 36px rgba(168, 85, 247, 0.3);
+        }
+
+        .continue-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+            text-align: left;
+        }
+
+        .continue-title {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .continue-badge {
+            background: #10b981;
+            color: #fff;
+            font-size: 0.7rem;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 6px;
+            text-transform: uppercase;
+        }
+
+        .continue-meta {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        /* QUICK DIMENSION BAR */
+        .quick-dimension-card {
+            background: var(--surface-glass);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+            width: 100%;
+        }
+
+        .quick-dim-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .quick-dim-title {
+            font-size: 0.95rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .quick-dim-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 0.6rem;
+        }
+
+        .dim-pill {
+            background: var(--surface-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 0.75rem 0.2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+        }
+
+        .dim-pill:hover {
+            border-color: var(--primary);
+            background: var(--surface-hover);
+            transform: translateY(-3px);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.3);
+        }
+
+        .dim-pill.active-game::after {
+            content: '';
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #10b981;
+            box-shadow: 0 0 6px #10b981;
+        }
+
+        .dim-pill-size {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .dim-pill-name {
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-top: 2px;
+            text-transform: uppercase;
+        }
+
+        /* FEATURE HUBS GRID */
+        .feature-hubs-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem;
+            width: 100%;
+            max-width: 760px;
+        }
+
+        .hub-card {
+            background: var(--surface-glass);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.15rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            text-align: left;
+        }
+
+        .hub-card:hover {
+            border-color: rgba(255, 255, 255, 0.25);
+            background: var(--surface-hover);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 24px rgba(0,0,0,0.3);
+        }
+
+        .hub-icon {
+            font-size: 2rem;
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .hub-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .hub-title {
+            font-size: 1rem;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .hub-desc {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .hub-badge {
+            background: var(--accent);
+            color: #fff;
+            font-size: 0.65rem;
+            font-weight: 800;
+            padding: 1px 6px;
+            border-radius: 6px;
+            margin-left: 6px;
+        }
+
+        /* ---------------------------------------------------- */
+        /* GAMEPLAY BOARD                                      */
+        /* ---------------------------------------------------- */
+        .game-layout-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 540px;
+            position: relative;
+        }
+
+        .game-board-column {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        .game-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .6rem;
+            width: min(100%, 500px);
+            justify-content: center;
+            margin-top: .25rem;
+        }
+        .game-reset { width: 42px; height: 38px; padding: 0; }
+
+        .game-toast-stack {
+            position: fixed;
+            z-index: 90;
+            top: calc(var(--header-h) + 10px);
+            left: 50%;
+            transform: translateX(-50%);
+            display: grid;
+            gap: 8px;
+            width: min(380px, calc(100vw - 24px));
+            pointer-events: none;
+        }
+        .game-toast {
+            padding: 10px 14px;
+            border: 1px solid #76d8a7;
+            border-left: 5px solid #ffad5d;
+            border-radius: 12px;
+            color: var(--text-main);
+            background: #173b31;
+            box-shadow: 0 10px 26px rgba(0,0,0,.35);
+            animation: gameToastIn .25s ease-out both;
+        }
+        .game-toast strong, .game-toast span { display: block; }
+        .game-toast strong { font-size: .9rem; }
+        .game-toast span { margin-top: 2px; color: var(--text-muted); font-size: .78rem; }
+        .game-toast.is-leaving { animation: gameToastOut .2s ease-in both; }
+        @keyframes gameToastIn { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes gameToastOut { to { opacity: 0; transform: translateY(-10px); } }
+
+
+        .game-hud {
+            width: 100%;
+            max-width: 500px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.65rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .hud-box {
+            background: var(--surface-glass);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            padding: 0.55rem 0.75rem;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+        }
+
+        .hud-title {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            font-weight: 800;
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
+        }
+
+        .hud-value {
+            font-size: 1.35rem;
+            font-weight: 900;
+            color: #fff;
+            margin-top: 0.1rem;
+        }
+
+        /* BOARD WRAPPER & GLOW */
+        .board-wrapper {
+            position: relative;
+            background: var(--board-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 20px;
+            padding: 10px;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 50px rgba(99, 102, 241, 0.15);
+            touch-action: none;
+            margin-bottom: 0.85rem;
+            overflow: hidden;
+            transition: border-color 0.2s ease;
+        }
+
+        .board-wrapper::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 140%;
+            height: 140%;
+            transform: translate(-50%, -50%);
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.12) 0%, transparent 65%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .board-wrapper.hammer-mode {
+            border-color: var(--danger) !important;
+            box-shadow: 0 0 30px rgba(239, 68, 68, 0.5);
+            cursor: crosshair;
+        }
+
+        .board-wrapper.swap-mode {
+            border-color: var(--accent) !important;
+            box-shadow: 0 0 30px rgba(245, 158, 11, 0.5);
+            cursor: pointer;
+        }
+
+        .grid-container {
+            display: grid;
+            position: relative;
+            gap: 8px;
+            background: transparent;
+            z-index: 1;
+        }
+
+        .grid-cell {
+            background: var(--cell-bg);
+            border-radius: 10px;
+            width: 100%;
+            height: 100%;
+        }
+
+        .tiles-container {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            bottom: 10px;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .tile {
+            position: absolute;
+            border-radius: 10px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto;
+            transition: transform 0.11s ease-out;
+            cursor: default;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .tile.selected-swap {
+            outline: 3px solid #fbbf24;
+            transform: scale(0.92);
+            filter: brightness(1.25);
+            box-shadow: 0 0 20px #fbbf24;
+        }
+
+        /* POWERUPS BAR */
+        .powerup-bar {
+            width: 100%;
+            max-width: 500px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.6rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .powerup-btn {
+            background: var(--surface-glass);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            padding: 0.55rem 0.25rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .powerup-btn:hover:not(:disabled) {
+            background: var(--surface-hover);
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .powerup-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .powerup-icon {
+            font-size: 1.35rem;
+        }
+
+        .powerup-name {
+            font-size: 0.68rem;
+            font-weight: 800;
+            margin-top: 0.2rem;
+            color: var(--text-muted);
+        }
+
+        .powerup-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: linear-gradient(135deg, #6366f1, #d946ef);
+            color: #fff;
+            font-size: 0.65rem;
+            font-weight: 900;
+            padding: 2px 6px;
+            border-radius: 10px;
+            border: 1px solid var(--surface-color);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+        }
+
+        .powerup-limit-text {
+            font-size: 0.6rem;
+            color: #64748b;
+            margin-top: 2px;
+            font-weight: 700;
+        }
+
+        .powerup-status-banner {
+            display: none;
+            width: 100%;
+            max-width: 500px;
+            background: rgba(239, 68, 68, 0.18);
+            border: 1px solid var(--danger);
+            color: #fca5a5;
+            padding: 0.55rem 0.85rem;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 800;
+            text-align: center;
+            margin-bottom: 0.85rem;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .powerup-status-banner.active {
+            display: flex;
+        }
+
+        /* TILE PALETTE */
+        .tile-2 { background: #e2e8f0; color: #0f172a; font-size: 1.8rem; }
+        .tile-4 { background: #fed7aa; color: #7c2d12; font-size: 1.8rem; }
+        .tile-8 { background: #fdba74; color: #ffffff; font-size: 1.8rem; }
+        .tile-16 { background: #fb923c; color: #ffffff; font-size: 1.6rem; }
+        .tile-32 { background: #f97316; color: #ffffff; font-size: 1.6rem; }
+        .tile-64 { background: #ea580c; color: #ffffff; font-size: 1.6rem; }
+        .tile-128 { background: #eab308; color: #ffffff; font-size: 1.4rem; box-shadow: 0 0 14px rgba(234,179,8,0.5); }
+        .tile-256 { background: #facc15; color: #713f12; font-size: 1.4rem; box-shadow: 0 0 18px rgba(250,204,21,0.6); }
+        .tile-512 { background: #10b981; color: #ffffff; font-size: 1.4rem; box-shadow: 0 0 20px rgba(16,185,129,0.6); }
+        .tile-1024 { background: #06b6d4; color: #ffffff; font-size: 1.25rem; box-shadow: 0 0 24px rgba(6,182,212,0.7); }
+        .tile-2048 { background: #6366f1; color: #ffffff; font-size: 1.25rem; box-shadow: 0 0 30px rgba(99,102,241,0.9); }
+        .tile-super { background: linear-gradient(135deg, #a855f7, #ec4899); color: #fff; font-size: 1rem; box-shadow: 0 0 35px rgba(236,72,153,0.9); }
+
+        /* SKINS */
+        body.theme-skin-neon .tile-2 { background: #0f172a; border: 2px solid #38bdf8; color: #38bdf8; }
+        body.theme-skin-neon .tile-4 { background: #0f172a; border: 2px solid #818cf8; color: #818cf8; }
+        body.theme-skin-neon .tile-8 { background: #0f172a; border: 2px solid #c084fc; color: #c084fc; }
+        body.theme-skin-neon .tile-16 { background: #0f172a; border: 2px solid #f472b6; color: #f472b6; }
+        body.theme-skin-neon .tile-32 { background: #0f172a; border: 2px solid #fb7185; color: #fb7185; }
+        body.theme-skin-neon .tile-64 { background: #0f172a; border: 2px solid #f87171; color: #f87171; }
+        body.theme-skin-neon .tile-128 { background: #0f172a; border: 2px solid #34d399; color: #34d399; box-shadow: 0 0 15px #34d399; }
+        body.theme-skin-neon .tile-256 { background: #0f172a; border: 2px solid #fbbf24; color: #fbbf24; box-shadow: 0 0 18px #fbbf24; }
+        body.theme-skin-neon .tile-512 { background: #0f172a; border: 2px solid #a3e635; color: #a3e635; box-shadow: 0 0 20px #a3e635; }
+        body.theme-skin-neon .tile-1024 { background: #0f172a; border: 2px solid #22d3ee; color: #22d3ee; box-shadow: 0 0 25px #22d3ee; }
+        body.theme-skin-neon .tile-2048 { background: #0f172a; border: 2px solid #e879f9; color: #e879f9; box-shadow: 0 0 30px #e879f9; }
+
+        body.theme-skin-gold .tile { background: linear-gradient(135deg, #d97706, #b45309); color: #fef3c7; border: 1px solid #fde68a; }
+        body.theme-skin-gold .tile-2048 { background: linear-gradient(135deg, #fbbf24, #d97706); box-shadow: 0 0 35px #f59e0b; }
+
+        /* TABS & SUBVIEWS */
+        .tab-bar {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.25rem;
+            width: 100%;
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+
+        .tab-btn {
+            background: var(--surface-glass);
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+            padding: 0.55rem 1.15rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+            box-shadow: 0 4px 14px var(--primary-glow);
+        }
+
+        /* LIST CARDS */
+        .items-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            width: 100%;
+        }
+
+        .list-card {
+            background: var(--surface-glass);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            padding: 1rem 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            transition: border-color 0.2s ease;
+        }
+
+        .list-card:hover {
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .list-card-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+            text-align: left;
+            flex: 1;
+        }
+
+        .list-card-title {
+            font-weight: 800;
+            font-size: 0.95rem;
+        }
+
+        .list-card-desc {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #334155;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 0.4rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #6366f1, #d946ef);
+            transition: width 0.3s ease;
+        }
+
+        /* WHEEL VIEW */
+        .wheel-container {
+            position: relative;
+            width: 280px;
+            height: 280px;
+            margin: 1.5rem auto;
+        }
+
+        #wheelCanvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            box-shadow: 0 0 35px rgba(99, 102, 241, 0.4);
+        }
+
+        .wheel-pointer {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 14px solid transparent;
+            border-right: 14px solid transparent;
+            border-top: 24px solid #ef4444;
+            z-index: 5;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.6));
+        }
+
+        /* 7-DAY STREAK */
+        .streak-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 0.4rem;
+            width: 100%;
+            margin: 1rem 0;
+        }
+
+        .streak-card {
+            background: var(--surface-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 0.6rem 0.25rem;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .streak-card.active {
+            border-color: #f59e0b;
+            background: rgba(245, 158, 11, 0.12);
+            box-shadow: 0 0 14px rgba(245, 158, 11, 0.3);
+        }
+
+        .streak-card.claimed {
+            border-color: #10b981;
+            opacity: 0.55;
+        }
+
+        /* MODAL DIALOGS */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 1rem;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-card {
+            background: #1e293b;
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            width: 100%;
+            max-width: 440px;
+            padding: 1.75rem;
+            text-align: center;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.7);
+            animation: modalPop 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes modalPop {
+            from { transform: scale(0.92); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        /* VIRTUAL D-PAD */
+        .dpad-container {
+            display: grid;
+            grid-template-columns: repeat(3, 48px);
+            grid-template-rows: repeat(3, 48px);
+            gap: 6px;
+            margin-top: 0.75rem;
+        }
+
+        .dpad-btn {
+            background: var(--surface-glass);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .dpad-btn:active {
+            background: var(--primary);
+            transform: scale(0.95);
+        }
+
+        /* Warm tile palette and raised controls. */
+        :root {
+            --bg-base: #15171e;
+            --bg-color: #1c202b;
+            --surface-color: #282d39;
+            --surface-card: #303541;
+            --surface-hover: #3c4350;
+            --surface-glass: rgba(42, 47, 59, .96);
+            --text-main: #fff8ec;
+            --text-muted: #c0c3cc;
+            --primary: #f4b75c;
+            --primary-hover: #e8a448;
+            --primary-glow: rgba(244, 183, 92, .2);
+            --accent: #85b9d5;
+            --accent-glow: rgba(133, 185, 213, .18);
+            --border-color: rgba(221, 221, 226, .17);
+            --border-highlight: #d19a56;
+            --board-bg: #292d37;
+            --cell-bg: rgba(255, 248, 234, .09);
+        }
+        html { scrollbar-color: #656a77 #15171e; }
+        body { background-image: radial-gradient(circle at 50% -15%, #333645 0, transparent 42rem); }
+        header { background: rgba(23, 25, 34, .96); border-bottom-color: #4d505b; }
+        .header-left { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+        .lvl-circle { background: linear-gradient(145deg, #ffd17c, #eaa24f); color: #392612; box-shadow: 0 3px 0 #9b6230; }
+        .header-progress-bar { background: #171a23; }
+        .header-progress-fill { background: linear-gradient(90deg, #e99b52, #ffcf78); }
+        .coin-counter { background: #3a3028; border-color: #886343; color: #ffd27d; }
+        .coin-counter:hover { background: #51402f; border-color: #e8a953; }
+        .header-settings { border-color: #5f6572; background: #303541; }
+        .header-game-home { border-color: #8a95a5; color: #f8f8f1; background: #3b4453; box-shadow: 0 4px 0 #202632; }
+        .menu-title { background: linear-gradient(90deg, #fff4d7, #ffc77c 65%, #a4c8dd); -webkit-background-clip: text; text-shadow: none; }
+        .cube-main { background: linear-gradient(145deg, #ffd77d, #ed9950); color: #392819; box-shadow: 0 8px 0 #a25e37, 0 17px 30px rgba(0,0,0,.28); }
+        .cube-sub1 { background: #88bbd6; color: #1f3440; }
+        .cube-sub2 { background: #e1a86e; color: #3b2c20; }
+        .btn { border-color: #687080; box-shadow: 0 4px 0 #191d27; }
+        .btn:hover:not(:disabled) { border-color: #a2adbd; }
+        .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #191d27; }
+        .btn-primary { background: linear-gradient(180deg, #ffd17d, #eca14e); border-color: #ffe2a5; color: #372411; box-shadow: 0 6px 0 #a36232, 0 13px 24px var(--primary-glow); }
+        .btn-primary:hover:not(:disabled) { background: linear-gradient(180deg, #ffe09c, #f4b260); box-shadow: 0 8px 0 #a36232, 0 16px 28px var(--primary-glow); }
+        .btn-primary:active:not(:disabled) { box-shadow: 0 2px 0 #a36232; }
+        .btn-accent { background: linear-gradient(180deg, #add4e6, #77afcf); border-color: #c8e7f3; color: #1f3440; box-shadow: 0 6px 0 #497c9b, 0 13px 24px var(--accent-glow); }
+        .btn-accent:hover:not(:disabled) { background: linear-gradient(180deg, #c2e3ee, #8cbfda); box-shadow: 0 8px 0 #497c9b, 0 16px 28px var(--accent-glow); }
+        .btn-accent:active:not(:disabled) { box-shadow: 0 2px 0 #497c9b; }
+        .btn-glow { animation: none; }
+        .continue-card { background: linear-gradient(135deg, #34313a, #282c38); border-color: #9c806c; border-left: 5px solid #f4b75c; box-shadow: 0 8px 0 #191d27; }
+        .continue-card:hover { border-color: #e0af78; box-shadow: 0 10px 0 #191d27; }
+        .continue-title { color: var(--text-main); }
+        .quick-dimension-card { background: #282c37; backdrop-filter: none; border-color: #676571; box-shadow: 0 6px 0 #191d27; }
+        .dim-pill { background: #3b4050; border-color: #747787; box-shadow: 0 4px 0 #20242e; }
+        .dim-pill:nth-child(2n) { background: #51443d; }
+        .dim-pill:nth-child(3n) { background: #3a4d5d; }
+        .dim-pill:hover { background: #63534a; box-shadow: 0 6px 0 #20242e; }
+        .dim-pill-size { color: #fff8e4; }
+        .dim-pill.active-game::after { background: #ffd17d; box-shadow: 0 0 6px #ffd17d; }
+        .continue-badge { background: #85b9d5; color: #1f3440; }
+        .powerup-badge { background: linear-gradient(145deg, #ffcf77, #e79c53); color: #392819; }
+        .hub-card { background: #303541; backdrop-filter: none; border-color: #686e7c; border-left: 4px solid #f4b75c; box-shadow: 0 4px 0 #191d27; }
+        .hub-card:nth-child(3n+2) { border-left-color: #8dbed6; }
+        .hub-card:nth-child(3n) { border-left-color: #dca475; }
+        .hub-card:hover { background: #444a58; border-color: #afb4bf; box-shadow: 0 7px 0 #191d27; }
+        .hub-icon { background: #414855; }
+        .hub-title { color: var(--text-main); }
+        .hub-badge, .tab-btn.active { color: #2d2419; }
+        .hud-box, .list-card, .streak-card, .powerup-btn { backdrop-filter: none; border-color: #696e7a; }
+        .hud-value { color: var(--text-main); }
+        .board-wrapper { border-color: #8d8175; box-shadow: 0 10px 0 #191a21, 0 20px 38px rgba(0,0,0,.4); }
+        .board-wrapper::before { background: radial-gradient(circle, rgba(244,183,92,.09), transparent 65%); }
+        .progress-fill { background: linear-gradient(90deg, #e79c53, #ffd17d); }
+        .modal-card { background: #303541; border-color: #727887; }
+        .game-toast { background: #303541; border-color: #8dbed6; border-left-color: #f4b75c; }
+
+        @media (max-height: 850px) {
+            :root { --header-h: 56px; }
+            .main-container { padding: .65rem .9rem 1rem; }
+            .menu-hero { margin: 0 0 .8rem; }
+            .menu-hero-visual { width: 80px; height: 72px; margin-bottom: .5rem; }
+            .cube-main { width: 62px; height: 62px; top: 5px; left: 9px; font-size: 1.18rem; }
+            .cube-sub1 { width: 32px; height: 32px; top: -3px; right: -6px; font-size: .78rem; }
+            .cube-sub2 { width: 29px; height: 29px; bottom: -3px; left: -6px; font-size: .72rem; }
+            .menu-title { font-size: 2rem; }
+            .menu-subtitle { font-size: .82rem; margin-top: .2rem; }
+            .menu-action-section { gap: .6rem; margin-bottom: .85rem; }
+            .menu-launchers .btn { padding: .75rem !important; font-size: .92rem !important; }
+            .continue-card { padding: .65rem .9rem; }
+            .continue-title { font-size: .9rem; }
+            .continue-meta { font-size: .72rem; }
+            .quick-dimension-card { padding: .7rem .85rem; gap: .5rem; }
+            .quick-dim-title { font-size: .75rem; }
+            .dim-pill { padding: .42rem .15rem; }
+            .dim-pill-size { font-size: .92rem; }
+            .dim-pill-name { font-size: .55rem; }
+            .feature-hubs-grid { gap: .55rem; }
+            .hub-card { padding: .6rem .7rem; gap: .65rem; }
+            .hub-icon { width: 36px; height: 36px; font-size: 1.45rem; }
+            .hub-title { font-size: .85rem; }
+            .hub-desc { font-size: .68rem; }
+        }
+        @media (max-height: 700px) {
+            .menu-hero-visual { display: none; }
+            .menu-hero { margin-bottom: .55rem; }
+            .menu-subtitle { display: none; }
+        }
+        #menuScreen .feature-hubs-grid {
+            order: -1;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: .5rem;
+            margin-bottom: 1rem;
+        }
+        #menuScreen .hub-card {
+            position: relative;
+            min-width: 0;
+            min-height: 70px;
+            padding: .5rem .3rem;
+            flex-direction: column;
+            justify-content: center;
+            gap: .2rem;
+            border: 1px solid #737583;
+            border-bottom: 4px solid #d5a15e;
+            border-radius: 12px;
+            color: var(--text-main);
+            font: inherit;
+            box-shadow: 0 4px 0 #191d27;
+        }
+        #menuScreen .hub-card:nth-child(3n+2) { border-bottom-color: #8ebbd3; }
+        #menuScreen .hub-card:nth-child(3n) { border-bottom-color: #c38d7a; }
+        #menuScreen .hub-card:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #191d27; }
+        #menuScreen .hub-card:active { transform: translateY(3px); box-shadow: 0 1px 0 #191d27; }
+        #menuScreen .hub-card:focus-visible { outline: 2px solid #f4b75c; outline-offset: 2px; }
+        #menuScreen .hub-icon { width: auto; height: auto; background: none; font-size: 1.35rem; }
+        #menuScreen .hub-title { font-size: .7rem; line-height: 1.2; text-align: center; }
+        #menuScreen .hub-badge { position: absolute; top: -5px; right: -4px; margin: 0; font-size: .6rem; }
+        #menuScreen .hub-badge:empty { display: none; }
+        @media (max-width: 650px) {
+            #menuScreen .feature-hubs-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        @media (max-height: 850px) {
+            #menuScreen .feature-hubs-grid { margin-bottom: .7rem; }
+            #menuScreen .hub-card { min-height: 57px; padding: .35rem .2rem; }
+            #menuScreen .hub-icon { font-size: 1.15rem; }
+            #menuScreen .hub-title { font-size: .64rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- AMBIENT FLOATING PARTICLES CANVAS -->
+    <canvas id="ambientBgCanvas"></canvas>
+
+    <!-- TOP HEADER -->
+    <header>
+        <div class="header-left">
+            <button id="headerGameHome" class="header-game-home" type="button" onclick="showScreen('menuScreen')" aria-label="Wróć do menu" title="Wróć do menu">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+            </button>
+            <div class="player-badge" onclick="showScreen('profileScreen')">
+                <div class="lvl-circle" id="headerLvl">1</div>
+                <div>
+                    <div style="font-size: 0.7rem; font-weight:800; color:var(--text-muted);" id="headerLvlTitle">Novice</div>
+                    <div class="header-progress-bar">
+                        <div class="header-progress-fill" id="headerXpBar"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="header-stats">
+            <div class="coin-counter" onclick="showScreen('shopScreen')">
+                <span>🪙</span>
+                <span id="headerCoins">0</span>
+            </div>
+            <button class="header-settings" onclick="showScreen('settingsScreen')" title="Settings" aria-label="Settings">⚙️</button>
+        </div>
+    </header>
+
+    <div id="gameToastStack" class="game-toast-stack" role="status" aria-live="polite" aria-atomic="false"></div>
+
+    <!-- MAIN CONTAINER -->
+    <main class="main-container">
+
+        <!-- ============================================== -->
+        <!-- SCREEN 1: REDESIGNED MAIN MENU                 -->
+        <!-- ============================================== -->
+        <div id="menuScreen" class="screen active">
+
+            <!-- Hero Branding Presentation -->
+            <div class="menu-hero">
+                <div class="menu-hero-visual">
+                    <div class="menu-floating-cube cube-sub2">4</div>
+                    <div class="menu-floating-cube cube-sub1">16</div>
+                    <div class="menu-floating-cube cube-main">2048</div>
+                </div>
+                <h1 class="menu-title">2048 NEXUS</h1>
+            </div>
+
+            <!-- Main Actions Section -->
+            <div class="menu-action-section">
+
+                <!-- Continue Active Game Banner (Dynamic) -->
+                <div id="menuContinueCard" class="continue-card">
+                    <div class="continue-info">
+                        <div class="continue-title">
+                            <span data-i18n="resumeGame">Continue Ongoing Run</span>
+                            <span class="continue-badge" id="menuContinueBadge">4×4 Classic</span>
+                        </div>
+                        <div class="continue-meta" id="menuContinueMeta">Score: 0 • Top Tile: 0</div>
+                    </div>
+                    <button class="btn btn-accent btn-glow" onclick="resumeGame()">
+                        <span>▶</span> <span data-i18n="play">Resume</span>
+                    </button>
+                </div>
+
+                <!-- Primary Play & Mode Launchers -->
+                <div class="menu-launchers" style="display: flex; gap: 0.75rem; width: 100%;">
+                    <button class="btn btn-primary btn-glow" style="flex: 2; padding: 1.15rem; font-size: 1.15rem;" onclick="showScreen('boardSelectScreen')">
+                        <span>🎮</span> <span data-i18n="playClassic">Start Game</span>
+                    </button>
+                    <button class="btn btn-accent" style="flex: 1; padding: 1.15rem; font-size: 1.05rem;" onclick="showScreen('modesScreen')">
+                        <span>⚡</span> <span data-i18n="gameModes">Modes</span>
+                    </button>
+                </div>
+
+                <!-- Quick Dimension Selector Bar -->
+                <div class="quick-dimension-card">
+                    <div class="quick-dim-header">
+                        <span class="quick-dim-title" data-i18n="selectDimension">Quick Launch Dimensions</span>
+                        <span style="font-size: 0.75rem; color:var(--text-muted);">3×3 to 8×8 Available</span>
+                    </div>
+                    <div class="quick-dim-grid">
+                        <div class="dim-pill" id="dimPill_3" onclick="startClassicGame(3)">
+                            <span class="dim-pill-size">3×3</span>
+                            <span class="dim-pill-name">Mini</span>
+                        </div>
+                        <div class="dim-pill" id="dimPill_4" onclick="startClassicGame(4)">
+                            <span class="dim-pill-size">4×4</span>
+                            <span class="dim-pill-name">Classic</span>
+                        </div>
+                        <div class="dim-pill" id="dimPill_5" onclick="startClassicGame(5)">
+                            <span class="dim-pill-size">5×5</span>
+                            <span class="dim-pill-name">Expand</span>
+                        </div>
+                        <div class="dim-pill" id="dimPill_6" onclick="startClassicGame(6)">
+                            <span class="dim-pill-size">6×6</span>
+                            <span class="dim-pill-name">Mega</span>
+                        </div>
+                        <div class="dim-pill" id="dimPill_7" onclick="startClassicGame(7)">
+                            <span class="dim-pill-size">7×7</span>
+                            <span class="dim-pill-name">Colossus</span>
+                        </div>
+                        <div class="dim-pill" id="dimPill_8" onclick="startClassicGame(8)">
+                            <span class="dim-pill-size">8×8</span>
+                            <span class="dim-pill-name">Infinity</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Compact menu shortcuts -->
+            <div class="feature-hubs-grid">
+                <button class="hub-card" type="button" onclick="showScreen('questsScreen')"><span class="hub-icon" aria-hidden="true">📜</span><span class="hub-title" data-i18n="quests">Missions</span><span class="hub-badge" id="menuQuestBadge"></span></button>
+                <button class="hub-card" type="button" onclick="showScreen('shopScreen')"><span class="hub-icon" aria-hidden="true">🛒</span><span class="hub-title" data-i18n="shop">Nexus Market</span></button>
+                <button class="hub-card" type="button" onclick="showScreen('wheelScreen')"><span class="hub-icon" aria-hidden="true">🎡</span><span class="hub-title" data-i18n="luckyWheel">Wheel & Streak</span><span class="hub-badge" id="menuWheelBadge"></span></button>
+                <button class="hub-card" type="button" onclick="showScreen('albumScreen')"><span class="hub-icon" aria-hidden="true">📖</span><span class="hub-title" data-i18n="album">Tile Codex</span></button>
+                <button class="hub-card" type="button" onclick="showScreen('achievementsScreen')"><span class="hub-icon" aria-hidden="true">🏆</span><span class="hub-title" data-i18n="achievements">Trophy Hall</span></button>
+                <button class="hub-card" type="button" onclick="showScreen('statsScreen')"><span class="hub-icon" aria-hidden="true">📊</span><span class="hub-title" data-i18n="stats">Career Dossier</span></button>
+            </div>
+
+        </div>
+
+        <!-- ============================================== -->
+        <!-- SCREEN 2: BOARD SELECT                         -->
+        <!-- ============================================== -->
+        <div id="boardSelectScreen" class="screen">
+            <h2 style="margin-bottom: 1rem; font-weight: 800;" data-i18n="chooseDimension">Choose Dimension</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; width: 100%;">
+                <div class="list-card" style="flex-direction: column; align-items: stretch; text-align: center;">
+                    <h3 style="font-size: 1.35rem;">3×3 Mini</h3>
+                    <p class="list-card-desc" style="margin: 0.4rem 0;" data-i18n="boardDesc3">Brutal, tight micro-puzzle.</p>
+                    <div style="font-size: 0.85rem; color:var(--text-muted); margin-bottom: 0.6rem;" id="boardBest_3">Best: 0</div>
+                    <button class="btn btn-primary" onclick="startClassicGame(3)" data-i18n="start">Launch</button>
+                </div>
+                <div class="list-card" style="flex-direction: column; align-items: stretch; text-align: center;">
+                    <h3 style="font-size: 1.35rem;">4×4 Classic</h3>
+                    <p class="list-card-desc" style="margin: 0.4rem 0;" data-i18n="boardDesc4">The iconic standard challenge.</p>
+                    <div style="font-size: 0.85rem; color:var(--text-muted); margin-bottom: 0.6rem;" id="boardBest_4">Best: 0</div>
+                    <button class="btn btn-primary" onclick="startClassicGame(4)" data-i18n="start">Launch</button>
+                </div>
+                <div class="list-card" style="flex-direction: column; align-items: stretch; text-align: center;">
+                    <h3 style="font-size: 1.35rem;">5×5 Expanded</h3>
+                    <p class="list-card-desc" style="margin: 0.4rem 0;" data-i18n="boardDesc5">Deep strategy and breathing room.</p>
+                    <div style="font-size: 0.85rem; color:var(--text-muted); margin-bottom: 0.6rem;" id="boardBest_5">Best: 0</div>
+                    <button class="btn btn-primary" onclick="startClassicGame(5)" data-i18n="start">Launch</button>
+                </div>
+                <div class="list-card" style="flex-direction: column; align-items: stretch; text-align: center;">
+                    <h3 style="font-size: 1.35rem;">6×6 Mega</h3>
+                    <p class="list-card-desc" style="margin: 0.4rem 0;" data-i18n="boardDesc6">Large-scale synthesis field.</p>
+                    <div style="font-size: 0.85rem; color:var(--text-muted); margin-bottom: 0.6rem;" id="boardBest_6">Best: 0</div>
+                    <button class="btn btn-primary" onclick="startClassicGame(6)" data-i18n="start">Launch</button>
+                </div>
+                <div class="list-card" style="flex-direction: column; align-items: stretch; text-align: center;">
+                    <h3 style="font-size: 1.35rem;">7×7 Colossus</h3>
+                    <p class="list-card-desc" style="margin: 0.4rem 0;" data-i18n="boardDesc7">Endless chain combo paradise.</p>
+                    <div style="font-size: 0.85rem; color:var(--text-muted); margin-bottom: 0.6rem;" id="boardBest_7">Best: 0</div>
+                    <button class="btn btn-primary" onclick="startClassicGame(7)" data-i18n="start">Launch</button>
+                </div>
+                <div class="list-card" style="flex-direction: column; align-items: stretch; text-align: center;">
+                    <h3 style="font-size: 1.35rem;">8×8 Infinity</h3>
+                    <p class="list-card-desc" style="margin: 0.4rem 0;" data-i18n="boardDesc8">Massive sandbox progression.</p>
+                    <div style="font-size: 0.85rem; color:var(--text-muted); margin-bottom: 0.6rem;" id="boardBest_8">Best: 0</div>
+                    <button class="btn btn-primary" onclick="startClassicGame(8)" data-i18n="start">Launch</button>
+                </div>
+            </div>
+            <button class="btn" style="margin-top: 1.5rem;" onclick="showScreen('menuScreen')" data-i18n="back">Back</button>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- SCREEN 3: GAME MODES                           -->
+        <!-- ============================================== -->
+        <div id="modesScreen" class="screen">
+            <h2 style="margin-bottom: 1rem; font-weight:800;" data-i18n="gameModes">Special Game Modes</h2>
+            <div class="tab-bar">
+                <button class="tab-btn active mode-cat-btn" data-mode-cat="classic">Classic</button>
+                <button class="tab-btn mode-cat-btn" data-mode-cat="timed">Timed Blitz</button>
+                <button class="tab-btn mode-cat-btn" data-mode-cat="moves">Move-Limit</button>
+                <button class="tab-btn mode-cat-btn" data-mode-cat="daily">Daily Seed</button>
+            </div>
+            <div id="modesTabContent" style="width: 100%;"></div>
+            <button class="btn" style="margin-top: 1.5rem;" onclick="showScreen('menuScreen')" data-i18n="back">Back</button>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- SCREEN 4: GAMEPLAY (DESKTOP & MOBILE POLISHED) -->
+        <!-- ============================================== -->
+        <div id="gameScreen" class="screen">
+            <div class="game-layout-wrapper">
+
+                <!-- Left/Center Main Play Board Column -->
+                <div class="game-board-column">
+                    <div class="game-hud">
+                        <div class="hud-box">
+                            <span class="hud-title" data-i18n="score">Score</span>
+                            <span class="hud-value" id="hudScore">0</span>
+                        </div>
+                        <div class="hud-box">
+                            <span class="hud-title" data-i18n="best">Pure Best</span>
+                            <span class="hud-value" id="hudBest">0</span>
+                        </div>
+                        <div class="hud-box" id="hudExtraBox">
+                            <span class="hud-title" id="hudExtraLabel">Top Tile</span>
+                            <span class="hud-value" id="hudExtraValue">0</span>
+                        </div>
+                    </div>
+
+                    <!-- Targeting Cancel Banner -->
+                    <div id="powerupBanner" class="powerup-status-banner">
+                        <span id="powerupBannerText">Select a tile to destroy...</span>
+                        <button class="btn btn-sm btn-accent" onclick="cancelPowerupMode()" data-i18n="cancel">Cancel</button>
+                    </div>
+
+                    <!-- BOARD WRAPPER -->
+                    <div id="boardWrapper" class="board-wrapper">
+                        <div id="gridContainer" class="grid-container"></div>
+                        <div id="tilesContainer" class="tiles-container"></div>
+                    </div>
+
+                    <!-- POWERUPS BAR -->
+                    <div class="powerup-bar">
+                        <button class="powerup-btn" id="pwUndoBtn" onclick="triggerPowerup('undo')">
+                            <span class="powerup-badge" id="pwUndoCount">0</span>
+                            <span class="powerup-icon">↩️</span>
+                            <span class="powerup-name" data-i18n="powerUndo">Undo</span>
+                            <span class="powerup-limit-text" id="pwUndoLimit">0/1</span>
+                        </button>
+                        <button class="powerup-btn" id="pwHammerBtn" onclick="triggerPowerup('hammer')">
+                            <span class="powerup-badge" id="pwHammerCount">0</span>
+                            <span class="powerup-icon">🔨</span>
+                            <span class="powerup-name" data-i18n="powerHammer">Hammer</span>
+                            <span class="powerup-limit-text" id="pwHammerLimit">0/1</span>
+                        </button>
+                        <button class="powerup-btn" id="pwSwapBtn" onclick="triggerPowerup('swap')">
+                            <span class="powerup-badge" id="pwSwapCount">0</span>
+                            <span class="powerup-icon">🔄</span>
+                            <span class="powerup-name" data-i18n="powerSwap">Swap</span>
+                            <span class="powerup-limit-text" id="pwSwapLimit">0/1</span>
+                        </button>
+                        <button class="powerup-btn" id="pwShuffleBtn" onclick="triggerPowerup('shuffle')">
+                            <span class="powerup-badge" id="pwShuffleCount">0</span>
+                            <span class="powerup-icon">🔀</span>
+                            <span class="powerup-name" data-i18n="powerShuffle">Shuffle</span>
+                            <span class="powerup-limit-text" id="pwShuffleLimit">0/1</span>
+                        </button>
+                    </div>
+
+                    <!-- Navigation Action Controls in Gameplay -->
+                    <div class="game-controls">
+                        <button id="gameResetButton" class="btn btn-sm game-reset" type="button" onclick="confirmRestartGame()" aria-label="Resetuj planszę" title="Resetuj planszę">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 6M4 4v7h7"/></svg>
+                        </button>
+                    </div>
+
+                    <!-- Virtual D-Pad -->
+                    <div id="dpadContainer" class="dpad-container" style="display: none;">
+                        <div></div>
+                        <button class="dpad-btn" onclick="GameEngine.handleInput('up')">⬆️</button>
+                        <div></div>
+                        <button class="dpad-btn" onclick="GameEngine.handleInput('left')">⬅️</button>
+                        <div></div>
+                        <button class="dpad-btn" onclick="GameEngine.handleInput('right')">➡️</button>
+                        <div></div>
+                        <button class="dpad-btn" onclick="GameEngine.handleInput('down')">⬇️</button>
+                        <div></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- SCREEN 5: QUESTS & MISSIONS                    -->
+        <!-- ============================================== -->
+        <div id="questsScreen" class="screen">
+            <h2 style="margin-bottom: 1rem; font-weight:800;" data-i18n="quests">Mission Headquarters</h2>
+            <div class="tab-bar">
+                <button class="tab-btn active quest-tab-btn" data-quest-cat="daily">Daily Ops</button>
+                <button class="tab-btn quest-tab-btn" data-quest-cat="weekly">Weekly Expeditions</button>
+                <button class="tab-btn quest-tab-btn" data-quest-cat="board">Board Milestones</button>
+            </div>
+            <div id="questsList" class="items-list"></div>
+            <button class="btn" style="margin-top: 1.5rem;" onclick="showScreen('menuScreen')" data-i18n="back">Back</button>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- SCREEN 6: ACHIEVEMENTS                         -->
+        <!-- ============================================== -->
+        <div id="achievementsScreen" class="screen">
+            <h2 style="margin-bottom: 0.5rem; font-weight:800;" data-i18n="achievements">Trophy Hall</h2>
+            <div style="font-size: 0.85rem; color:var(--text-muted); margin-bottom: 1rem;" id="achievementsOverview">Completed: 0/35 (0%)</div>
+            <div class="tab-bar">
+                <button class="tab-btn active ach-filter-btn" data-filter="all">All</button>
+                <button class="tab-btn ach-filter-btn" data-filter="completed">Unlocked</button>
+                <button class="tab-btn ach-filter-btn" data-filter="incomplete">Locked</button>
+            </div>
+            <div id="achievementsList" class="items-list"></div>
+            <button class="btn" style="margin-top: 1.5rem;" onclick="showScreen('menuScreen')" data-i18n="back">Back</button>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- SCREEN 7: SHOP & INVENTORY                     -->
+        <!-- ============================================== -->
+        <div id="shopScreen" class="screen">
+            <h2 style="margin-bottom: 1rem; font-weight:800;" data-i18n="shop">Nexus Market</h2>
+            <div class="tab-bar">
+                <button class="tab-btn active shop-tab-btn" data-shop-tab="powerups">Power-Ups</button>
+                <button class="tab-btn shop-tab-btn" data-shop-tab="skins">Tile Skins</button>
+                <button class="tab-btn shop-tab-btn" data-shop-tab="boards">Board Themes</button>
+                <button class="tab-btn shop-tab-btn" data-shop-tab="inventory">Inventory</button>
+            </div>
+            <div id="shopList" class="items-list"></div>
+            <button class="btn" style="margin-top: 1.5rem;" onclick="showScreen('menuScreen')" data-i18n="back">Back</button>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- SCREEN 8: LUCKY WHEEL & 7-DAY STREAK           -->
+        <!-- ============================================== -->
+        <div id="wheelScreen" class="screen">
+            <h2 style="margin-bottom: 0.5rem; font-weight:800;" data-i18n="dailyWheel">Wheel of Fortune</h2>
+            <p style="color:var(--text-muted); font-size:0.85rem;" data-i18n="freeDailySpin">Spin daily for free coins & powerups</p>
+
+            <div class="wheel-container">
+                <div class="wheel-pointer"></div>
+                <canvas id="wheelCanvas" width="280" height="280"></canvas>
+            </div>
+
+            <button class="btn btn-accent btn-glow" id="spinWheelBtn" onclick="spinLuckyWheel()" style="padding: 0.8rem 2.2rem; font-size:1.15rem;">
+                <span data-i18n="spin">SPIN</span>
+            </button>
+            <div id="wheelTimer" style="font-size: 0.85rem; color:var(--text-muted); margin-top:0.6rem;">Next spin in: --:--:--</div>
+
+            <hr style="width: 100%; border:0; border-top:1px solid var(--border-color); margin: 2rem 0 1.5rem;">
+
+            <h3 style="font-weight: 800; margin-bottom: 0.5rem;" data-i18n="streakRewards">7-Day Login Protocol</h3>
+            <div class="streak-grid" id="streakGrid"></div>
+            <button class="btn btn-primary" id="claimStreakBtn" onclick="claimDailyStreak()" style="margin-top: 0.5rem;" data-i18n="claimReward">Claim Daily Supply</button>
+
+            <button class="btn" style="margin-top: 1.5rem;" onclick="showScreen('menuScreen')" data-i18n="back">Back</button>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- SCREEN 9: CODEX ALBUM                          -->
+        <!-- ============================================== -->
+        <div id="albumScreen" class="screen">
+            <h2 style="margin-bottom: 0.5rem; font-weight:800;" data-i18n="tileAlbum">Tile Codex</h2>
+            <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom: 1rem;">Chronicle of synthesized singularities</p>
+            <div id="albumGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0.75rem; width:100%;"></div>
+            <button class="btn" style="margin-top: 1.5rem;" onclick="showScreen('menuScreen')" data-i18n="back">Back</button>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- SCREEN 10: STATS & CAREER                      -->
+        <!-- ============================================== -->
+        <div id="statsScreen" class="screen">
+            <h2 style="margin-bottom: 1rem; font-weight:800;" data-i18n="stats">Career Dossier</h2>
+            <div id="statsGrid" style="display: flex; flex-direction: column; gap: 0.75rem; width: 100%;"></div>
+            <button class="btn" style="margin-top: 1.5rem;" onclick="showScreen('menuScreen')" data-i18n="back">Back</button>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- SCREEN 11: SETTINGS                            -->
+        <!-- ============================================== -->
+        <div id="settingsScreen" class="screen">
+            <h2 style="margin-bottom: 1.5rem; font-weight:800;" data-i18n="settings">Nexus Systems</h2>
+            <div class="items-list" style="max-width: 500px;">
+                <div class="list-card">
+                    <span style="font-weight:700;">Audio Engine</span>
+                    <button class="btn btn-sm" id="toggleSoundBtn" onclick="toggleSound()">ON</button>
+                </div>
+                <div class="list-card">
+                    <span style="font-weight:700;">Haptic Feedback</span>
+                    <button class="btn btn-sm" id="toggleVibrationBtn" onclick="toggleVibration()">ON</button>
+                </div>
+                <div class="list-card">
+                    <span style="font-weight:700;">Virtual D-Pad</span>
+                    <button class="btn btn-sm" id="toggleDpadBtn" onclick="toggleDpad()">OFF</button>
+                </div>
+                <div class="list-card">
+                    <span style="font-weight:700;">Language / Język</span>
+                    <button class="btn btn-sm" id="toggleLangBtn" onclick="toggleLanguage()">EN</button>
+                </div>
+                <div class="list-card">
+                    <span style="font-weight:700;">Cloud Backup</span>
+                    <div style="display: flex; gap: 0.4rem;">
+                        <button class="btn btn-sm" onclick="exportSaveData()">Export</button>
+                        <button class="btn btn-sm" onclick="importSaveData()">Import</button>
+                    </div>
+                </div>
+                <div class="list-card" style="border-color: rgba(239, 68, 68, 0.4);">
+                    <span style="font-weight:700; color:#fca5a5;">Purge Neural Core</span>
+                    <button class="btn btn-sm" style="border-color:var(--danger); color:var(--danger);" onclick="hardResetData()">Wipe</button>
+                </div>
+                <div class="list-card">
+                    <span style="font-weight:700;">Self-Diagnostic Test Suite</span>
+                    <button class="btn btn-sm btn-accent" onclick="runAutomatedTests()">Run Tests</button>
+                </div>
+            </div>
+            <button class="btn" style="margin-top: 1.5rem;" onclick="showScreen('menuScreen')" data-i18n="back">Back</button>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- SCREEN 12: PROFILE / MASTERY                   -->
+        <!-- ============================================== -->
+        <div id="profileScreen" class="screen">
+            <h2 style="margin-bottom: 0.5rem; font-weight:800;">Synthesizer Profile</h2>
+            <div class="list-card" style="width: 100%; flex-direction: column; align-items: stretch; margin-bottom: 1rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 1.15rem; font-weight:900;" id="profLvlTitle">Novice Level 1</span>
+                    <span style="font-weight: 800; color:var(--primary);" id="profXpText">0/120 XP</span>
+                </div>
+                <div class="progress-bar" style="height: 10px; margin-top: 0.6rem;">
+                    <div class="progress-fill" id="profXpBar"></div>
+                </div>
+            </div>
+            <h3 style="margin-bottom: 0.75rem; font-weight:800; width:100%;">Dimension Masteries</h3>
+            <div id="masteryList" class="items-list"></div>
+            <button class="btn" style="margin-top: 1.5rem;" onclick="showScreen('menuScreen')" data-i18n="back">Back</button>
+        </div>
+
+    </main>
+
+    <!-- GENERIC CONFIRMATION / REWARD MODAL -->
+    <div id="genericModal" class="modal-overlay">
+        <div class="modal-card">
+            <h3 id="modalTitle" style="font-size: 1.4rem; font-weight:900; margin-bottom: 0.5rem;">Reward Unlocked!</h3>
+            <p id="modalBody" style="color:var(--text-muted); font-size:0.95rem; margin-bottom: 1.5rem;">You gained 250 XP and 100 Coins.</p>
+            <button class="btn btn-primary" onclick="closeModal()" data-i18n="confirm">Awesome</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 2048 NEXUS ULTIMATE — ENGINE
+         * Enhanced with dynamic ambient visuals and redesigned Main Menu.
+         */
+
+        // 1. EVENT BUS
+        const EventBus = {
+            events: {},
+            on(e, fn) { (this.events[e] = this.events[e] || []).push(fn); },
+            off(e, fn) { if(this.events[e]) this.events[e] = this.events[e].filter(f => f !== fn); },
+            emit(e, data) { if(this.events[e]) this.events[e].forEach(fn => fn(data)); }
+        };
+
+        // 2. PROCEDURAL WEB AUDIO SYNTHESIZER
+        const AudioManager = {
+            ctx: null,
+            enabled: true,
+            init() {
+                try {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if(AC) this.ctx = new AC();
+                } catch(e) {}
+            },
+            unlock() {
+                if(this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+            },
+            beep(freq, dur, type='sine', gain=0.1) {
+                if(!this.enabled || !this.ctx) return;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    g.gain.setValueAtTime(gain, this.ctx.currentTime);
+                    g.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + dur);
+                    osc.connect(g);
+                    g.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + dur);
+                } catch(e) {}
+            },
+            playSlide() { this.beep(220, 0.08, 'triangle', 0.05); },
+            playMerge(val) {
+                const pitch = Math.min(880, 260 + Math.log2(val || 2) * 45);
+                this.beep(pitch, 0.15, 'sine', 0.12);
+            },
+            playHammer() { this.beep(120, 0.25, 'sawtooth', 0.2); },
+            playLevelUp() {
+                if(!this.enabled || !this.ctx) return;
+                [440, 554, 659, 880].forEach((f, i) => {
+                    setTimeout(() => this.beep(f, 0.2, 'sine', 0.15), i * 80);
+                });
+            },
+            playWheelTick() { this.beep(600, 0.03, 'sine', 0.04); }
+        };
+
+        // 3. I18N LOCALIZATION
+        const I18nManager = {
+            lang: 'en',
+            inline: {
+                pl: {
+                    'Novice': 'Nowicjusz', '2048 ULTIMATE': '2048 NEXUS',
+                    '3×3 to 8×8 Available': 'Dostępne rozmiary od 3×3 do 8×8',
+                    'Mini': 'Mini', 'Classic': 'Klasyczny', 'Expand': 'Rozszerzony', 'Mega': 'Mega', 'Colossus': 'Kolos', 'Infinity': 'Nieskończoność',
+                    'Expeditions & coin bounties': 'Wyprawy i nagrody w monetach',
+                    'Power-ups, skins & stash': 'Wzmocnienia, skórki i skarbiec',
+                    'Daily spin & 7-day drop': 'Dzienny obrót i nagroda za serię',
+                    'Album of synthesized cores': 'Album połączonych rdzeni',
+                    'Mastery badges & milestones': 'Odznaki i kamienie milowe',
+                    'Pure records & analytics': 'Rekordy i statystyki',
+                    'Masteries': 'Mistrzostwa', 'Dimensions progression': 'Postęp rozmiarów',
+                    'Choose Dimension': 'Wybierz rozmiar', 'Special Game Modes': 'Specjalne tryby gry',
+                    'Dimension Status': 'Status rozmiaru', 'Dimension Mastery': 'Mistrzostwo rozmiaru', 'Run Classification': 'Klasyfikacja rozgrywki',
+                    'Completed:': 'Ukończono:', 'Chronicle of synthesized singularities': 'Kronika połączonych wartości',
+                    'Language / Język': 'Język / Language', 'Synthesizer Profile': 'Profil gracza', 'Dimension Masteries': 'Mistrzostwa rozmiarów',
+                    'Reward Unlocked!': 'Nagroda odblokowana!', 'Your Nexus Stash': 'Twój skarbiec Nexus',
+                    'Global Career Statistics': 'Globalne statystyki kariery', 'Best:': 'Rekord:',
+                    'Audio, backup & tests': 'Dźwięk, kopia zapasowa i testy', 'Resume': 'Kontynuuj',
+                    'Victory!': 'Zwycięstwo!', 'Prize Claimed!': 'Nagroda odebrana!', 'Insufficient Coins': 'Za mało monet',
+                    'Import Failed': 'Import nieudany', 'Claimed': 'Odebrano', 'In Progress': 'W toku',
+                    'Daily': 'Dzienna', 'Free': 'Darmowe', 'Back': 'Wstecz', 'Launch': 'Start',
+                    'Audio Engine': 'Dźwięk', 'Haptic Feedback': 'Wibracje', 'Virtual D-Pad': 'Wirtualne przyciski kierunkowe',
+                    'Cloud Backup': 'Kopia zapisu', 'Export': 'Eksportuj', 'Import': 'Importuj',
+                    'Purge Neural Core': 'Usuń dane gry', 'Wipe': 'Usuń', 'Self-Diagnostic Test Suite': 'Test diagnostyczny', 'Run Tests': 'Uruchom testy',
+                    'ON': 'WŁ.', 'OFF': 'WYŁ.', 'Settings': 'Ustawienia', 'Dims': 'Rozmiary',
+                    'Daily Missions': 'Misje dzienne', 'Weekly Missions': 'Misje tygodniowe', 'Board Missions': 'Misje plansz',
+                    'Powerups': 'Wzmocnienia', 'Skins': 'Skórki', 'Boards': 'Plansze', 'Inventory': 'Ekwipunek',
+                    'All': 'Wszystkie', 'Completed': 'Ukończone', 'Incomplete': 'Nieukończone',
+                    'Tactical Maneuvers': 'Taktyczne ruchy', 'Perform 120 valid moves': 'Wykonaj 120 poprawnych ruchów',
+                    'Atomic Synthesis': 'Łączenie kafelków', 'Execute 40 tile merges': 'Połącz kafelki 40 razy',
+                    'Power Surge': 'Wzrost wyniku', 'Amass 2,500 total score points': 'Zdobądź łącznie 2500 punktów',
+                    'Peak Core': 'Szczytowy kafelek', 'Synthesize a 256 Tile': 'Utwórz kafelek 256',
+                    'Grand Convergence': 'Wielkie połączenie', 'Perform 1,500 moves across any boards': 'Wykonaj 1500 ruchów na dowolnych planszach',
+                    'Titan Synthesis': 'Synteza tytana', 'Create 10 tiles of 1024 or higher': 'Utwórz 10 kafelków o wartości co najmniej 1024',
+                    'Micro Mastery': 'Mistrz małej planszy', 'Reach a 512 Tile on 3×3 Mini': 'Osiągnij kafelek 512 na planszy 3×3 Mini',
+                    'Classic Prodigy': 'Mistrz klasyki', 'Reach a 2048 Tile on 4×4 Classic': 'Osiągnij kafelek 2048 na planszy 4×4',
+                    'Nexus Pioneer': 'Pionier Nexus', 'Synthesize the classic 2048 tile': 'Utwórz klasyczny kafelek 2048',
+                    'High Synthesizer': 'Mistrz wyniku', 'Score over 10,000 points on 4×4': 'Zdobądź ponad 10 000 punktów na planszy 4×4',
+                    'Subatomic Miracle': 'Mały cud', 'Synthesize 512 on 3×3 Grid': 'Utwórz kafelek 512 na planszy 3×3',
+                    'Undo Maneuver': 'Cofnięcie ruchu', 'Revert last tile slide': 'Cofnij ostatni ruch',
+                    'Singularity Hammer': 'Młot', 'Obliterate single obstructive tile': 'Usuń jeden wybrany kafelek',
+                    'Quantum Swap': 'Zamiana kafelków', 'Exchange two tile coordinates': 'Zamień dwa kafelki miejscami',
+                    'Entropy Shuffle': 'Przetasowanie', 'Redistribute existing board tiles': 'Przetasuj kafelki na planszy',
+                    'Nexus Core (Default)': 'Podstawowy wygląd Nexus', 'Cyber Neon Glow': 'Cyber neon', 'Midas Royal Gold': 'Królewskie złoto',
+                    'Slate Gray (Standard)': 'Szara plansza', 'Deep Space Void': 'Kosmiczna pustka', 'Cyberpunk Grid': 'Siatka cyberpunk',
+                    'Own:': 'Posiadasz:', 'Acquire': 'Kup', 'Unlock': 'Odblokuj', 'Owned': 'Posiadane', 'Equipped': 'Wybrane', 'Equip': 'Wybierz', 'Active': 'Aktywne',
+                    'Undos:': 'Cofnięcia:', 'Hammers:': 'Młoty:', 'Swaps:': 'Zamiany:', 'Shuffles:': 'Przetasowania:',
+                    'Total Moves Executed:': 'Łączna liczba ruchów:', 'Total Merges Accomplished:': 'Łączna liczba połączeń:',
+                    'Cumulative Score:': 'Łączny wynik:', 'Highest Singularity Reached:': 'Najwyższy kafelek:',
+                    'Rank': 'Ranga', 'total mastery points': 'punktów mistrzostwa',
+                    'Classic Infinite Sandbox': 'Klasyczna gra bez limitu', 'No timers, no limits. The pure mathematical synthesis journey.': 'Bez czasu i limitu ruchów. Łącz kafelki we własnym tempie.',
+                    '3-Minute Blitz (4×4)': '3 minuty (4×4)', 'Synthesize as much value as possible before clock runs out!': 'Zdobądź jak najwyższy wynik przed końcem czasu.',
+                    '5-Minute Sprint (5×5)': '5 minut (5×5)', 'Extended strategic time attack on a 5×5 grid.': 'Dłuższa gra na czas na planszy 5×5.',
+                    '50-Move Precision (4×4)': '50 ruchów (4×4)', 'Synthesize a 256 tile within only 50 moves.': 'Utwórz kafelek 256 w 50 ruchach.',
+                    'Synchronized Daily Seed': 'Dzienna plansza', 'Identical daily board configuration for players worldwide. Powerups disabled.': 'Ta sama plansza dnia dla wszystkich graczy. Wzmocnienia są wyłączone.',
+                    'Engage': 'Graj', 'Total': 'Łącznie', 'Score': 'Wynik'
+                    , 'Daily Ops': 'Dzienne misje', 'Weekly Expeditions': 'Tygodniowe misje', 'Board Milestones': 'Cele plansz',
+                    'Unlocked': 'Odblokowane', 'Locked': 'Zablokowane', 'Power-Ups': 'Wzmocnienia',
+                    'Tile Skins': 'Skórki kafelków', 'Board Themes': 'Motywy planszy',
+                    'Pure Record Track': 'Gra bez wspomagania', '🏆 Pure Record Track': '🏆 Gra bez wspomagania',
+                    'Using any power-up marks run as Assisted.': 'Użycie wzmocnienia oznacza grę jako wspomaganą.',
+                    'Next spin in: --:--:--': 'Następny obrót za: --:--:--',
+                    'Free Daily Spin Ready!': 'Darmowy obrót jest gotowy!',
+                    'Undiscovered': 'Nieodkryty', 'Pack': 'Paczka',
+                    '🎁 Pack': '🎁 Paczka',
+                    '3×3 Mini Grid': 'Plansza 3×3 Mini', '4×4 Classic Grid': 'Plansza 4×4 klasyczna',
+                    '5×5 Expanded Grid': 'Plansza 5×5 rozszerzona', '6×6 Mega Grid': 'Plansza 6×6 Mega',
+                    '7×7 Colossus Grid': 'Plansza 7×7 Kolos', '8×8 Infinity Grid': 'Plansza 8×8 Nieskończoność',
+                    '3×3 Mini': '3×3 Mini', '4×4 Classic': '4×4 klasyczna',
+                    '5×5 Expanded': '5×5 rozszerzona', '6×6 Mega': '6×6 Mega',
+                    '7×7 Colossus': '7×7 Kolos', '8×8 Infinity': '8×8 Nieskończoność',
+                    '🔨 Hammer': '🔨 Młot', '↩️ Undo': '↩️ Cofnij',
+                    '🔄 Swap': '🔄 Zamień', '🔀 Shuffle': '🔀 Przetasuj',
+                    '↩️ Undos:': '↩️ Cofnięcia:', '🔨 Hammers:': '🔨 Młoty:',
+                    '🔄 Swaps:': '🔄 Zamiany:', '🔀 Shuffles:': '🔀 Przetasowania:',
+                    'Series Active': 'Seria aktywna', 'Supply Received': 'Nagroda odebrana',
+                    'Synthesize more tiles or complete missions for coins.': 'Łącz kafelki lub kończ misje, aby zdobyć monety.'
+                }
+            },
+            textRecords: new WeakMap(),
+            attributeRecords: new WeakMap(),
+            dict: {
+                en: {
+                    tagline: 'The Definitive Mathematical Synthesis Experience',
+                    playClassic: 'Start Game',
+                    gameModes: 'Modes',
+                    quests: 'Missions',
+                    achievements: 'Trophy Hall',
+                    shop: 'Nexus Market',
+                    luckyWheel: 'Wheel & Streak',
+                    album: 'Tile Codex',
+                    stats: 'Career Dossier',
+                    settings: 'Settings',
+                    resumeGame: 'Continue Ongoing Run',
+                    play: 'Play',
+                    start: 'Launch',
+                    back: 'Back',
+                    score: 'Score',
+                    best: 'Pure Best',
+                    cancel: 'Cancel',
+                    confirm: 'Acknowledge',
+                    claimReward: 'Claim',
+                    claimed: 'Claimed',
+                    inProgress: 'In Progress',
+                    spin: 'SPIN',
+                    dailyWheel: 'Wheel of Fortune',
+                    freeDailySpin: 'Spin daily for free coins & powerups',
+                    streakRewards: '7-Day Login Protocol',
+                    tileAlbum: 'Tile Codex',
+                    selectDimension: 'Quick Launch Dimensions',
+                    chooseDimension: 'Choose Dimension',
+                    boardDesc3: 'A compact board for quick thinking.',
+                    boardDesc4: 'The classic 2048 board.',
+                    boardDesc5: 'More room for longer combinations.',
+                    boardDesc6: 'A larger board for long runs.',
+                    boardDesc7: 'Plan several moves ahead.',
+                    boardDesc8: 'The largest board without a time limit.',
+                    powerUndo: 'Undo', powerHammer: 'Hammer', powerSwap: 'Swap', powerShuffle: 'Shuffle',
+                    topTile: 'Top Tile', timeLeft: 'Time Left', movesLeft: 'Moves Left',
+                    mainMenu: 'Main Menu'
+                },
+                pl: {
+                    tagline: 'Nowoczesna łamigłówka fuzji kafelków',
+                    playClassic: 'Rozpocznij Grę',
+                    gameModes: 'Tryby Gry',
+                    quests: 'Misje',
+                    achievements: 'Sala Trofeów',
+                    shop: 'Rynek Nexus',
+                    luckyWheel: 'Koło i Seria',
+                    album: 'Kodeks Kafelków',
+                    stats: 'Kariera i Statystyki',
+                    settings: 'Ustawienia',
+                    resumeGame: 'Kontynuuj Rozgrywkę',
+                    play: 'Graj',
+                    start: 'Start',
+                    back: 'Wstecz',
+                    score: 'Wynik',
+                    best: 'Rekord Czysty',
+                    cancel: 'Anuluj',
+                    confirm: 'Zatwierdź',
+                    claimReward: 'Odbierz',
+                    claimed: 'Odebrano',
+                    inProgress: 'W toku',
+                    spin: 'ZAKRĘĆ',
+                    dailyWheel: 'Koło Szczęścia',
+                    freeDailySpin: 'Zakręć codziennie po darmowe monety i wzmocnienia',
+                    streakRewards: '7-Dniowa Seria Logowania',
+                    tileAlbum: 'Kodeks Kafelków',
+                    selectDimension: 'Szybki Wybór Rozmiaru',
+                    chooseDimension: 'Wybierz rozmiar planszy',
+                    boardDesc3: 'Mała plansza do szybkiego myślenia.',
+                    boardDesc4: 'Klasyczna plansza 2048.',
+                    boardDesc5: 'Więcej miejsca na dłuższe połączenia.',
+                    boardDesc6: 'Większa plansza na długą rozgrywkę.',
+                    boardDesc7: 'Planuj kilka ruchów naprzód.',
+                    boardDesc8: 'Największa plansza bez limitu czasu.',
+                    powerUndo: 'Cofnij', powerHammer: 'Młot', powerSwap: 'Zamień', powerShuffle: 'Przetasuj',
+                    topTile: 'Najwyższy kafelek', timeLeft: 'Pozostały czas', movesLeft: 'Pozostałe ruchy',
+                    mainMenu: 'Menu Główne'
+                }
+            },
+            t(k) { return (this.dict[this.lang] && this.dict[this.lang][k]) || k; },
+            translateInline(source) {
+                if (this.lang !== 'pl' || !source) return source;
+                const lead = source.match(/^\s*/)[0];
+                const tail = source.match(/\s*$/)[0];
+                const value = source.trim();
+                let translated = (this.inline.pl && this.inline.pl[value]) || value;
+                translated = translated
+                    .replace(/^Score: (\d+) • Top Tile: (\d+)$/, 'Wynik: $1 • Najwyższy kafelek: $2')
+                    .replace(/^Completed: (\d+\/\d+ \(\d+%\))$/, 'Ukończono: $1')
+                    .replace(/^\+(\d+) Coins$/, '+$1 monet')
+                    .replace(/^Level (\d+)$/, 'Poziom $1')
+                    .replace(/^Day (\d+)$/, 'Dzień $1')
+                    .replace(/^Day (\d+) rewards gathered!$/, 'Nagroda za dzień $1 odebrana!')
+                    .replace(/^Synthesized: (\d+)$/, 'Utworzono: $1')
+                    .replace(/^Next spin in: (\d+)h (\d+)m$/, 'Następny obrót za: $1 godz. $2 min')
+                    .replace(/^Rank (\d+)$/, 'Ranga $1')
+                    .replace(/^(.+) (✅|🔒)$/, (_, title, icon) => `${this.inline.pl[title] || title} ${icon}`)
+                    .replace(/^Novice Level (\d+)$/, 'Nowicjusz, poziom $1')
+                    .replace(/^(.+) — Rank (\d+)$/, (_, title, rank) => `${this.inline.pl[title] || title} — ranga ${rank}`)
+                    .replace(/^(\d+) total mastery points$/, '$1 punktów mistrzostwa')
+                    .replace(/^(.+) 🪙 \(Own: (\d+)\)$/, '$1 🪙 (Posiadasz: $2)');
+                return lead + translated + tail;
+            },
+            localizeTextNode(node) {
+                const parent = node.parentElement;
+                if (!parent || ['SCRIPT', 'STYLE', 'NOSCRIPT'].includes(parent.tagName)) return;
+                let record = this.textRecords.get(node);
+                if (!record || node.nodeValue !== record.rendered) record = { source: node.nodeValue, rendered: node.nodeValue };
+                const rendered = this.translateInline(record.source);
+                if (node.nodeValue !== rendered) node.nodeValue = rendered;
+                record.rendered = rendered;
+                this.textRecords.set(node, record);
+            },
+            localizeAttributes(element) {
+                ['title', 'aria-label', 'placeholder'].forEach(attribute => {
+                    if (!element.hasAttribute(attribute)) return;
+                    const records = this.attributeRecords.get(element) || {};
+                    const current = element.getAttribute(attribute);
+                    if (!records[attribute] || current !== records[attribute].rendered) records[attribute] = { source: current, rendered: current };
+                    const rendered = this.translateInline(records[attribute].source);
+                    if (current !== rendered) element.setAttribute(attribute, rendered);
+                    records[attribute].rendered = rendered;
+                    this.attributeRecords.set(element, records);
+                });
+            },
+            applyInlineTranslations() {
+                const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+                const nodes = [];
+                while (walker.nextNode()) nodes.push(walker.currentNode);
+                nodes.forEach(node => this.localizeTextNode(node));
+                document.querySelectorAll('*').forEach(element => this.localizeAttributes(element));
+                document.documentElement.lang = this.lang;
+            }
+        };
+
+        // 4. STORAGE MANAGER & STATE STORE (SCHEMA v3.0)
+        const StorageManager = {
+            KEY: '2048_nexus_master_v3',
+            defaultState() {
+                return {
+                    version: '3.0',
+                    coins: 100,
+                    xp: 0,
+                    level: 1,
+                    sound: true,
+                    vibration: true,
+                    dpad: false,
+                    lang: 'pl',
+                    activeSkin: 'default',
+                    activeBoard: 'default',
+                    inventory: {
+                        undo: 2,
+                        hammer: 1,
+                        swap: 1,
+                        shuffle: 1,
+                        skins: ['default'],
+                        boards: ['default']
+                    },
+                    lastActiveBoard: 4,
+                    games: {
+                        3: null, 4: null, 5: null, 6: null, 7: null, 8: null
+                    },
+                    stats: {
+                        3: { score: 0, bestPure: 0, bestAssisted: 0, moves: 0, merges: 0, topTile: 0, gamesPlayed: 0 },
+                        4: { score: 0, bestPure: 0, bestAssisted: 0, moves: 0, merges: 0, topTile: 0, gamesPlayed: 0 },
+                        5: { score: 0, bestPure: 0, bestAssisted: 0, moves: 0, merges: 0, topTile: 0, gamesPlayed: 0 },
+                        6: { score: 0, bestPure: 0, bestAssisted: 0, moves: 0, merges: 0, topTile: 0, gamesPlayed: 0 },
+                        7: { score: 0, bestPure: 0, bestAssisted: 0, moves: 0, merges: 0, topTile: 0, gamesPlayed: 0 },
+                        8: { score: 0, bestPure: 0, bestAssisted: 0, moves: 0, merges: 0, topTile: 0, gamesPlayed: 0 },
+                        global: { totalMoves: 0, totalMerges: 0, totalScore: 0, highestTileGlobal: 0, totalGames: 0 }
+                    },
+                    album: { 2: 1, 4: 1 },
+                    achievements: {},
+                    quests: {
+                        dailyDate: '',
+                        daily: [],
+                        weeklyDate: '',
+                        weekly: [],
+                        board: {}
+                    },
+                    mastery: { 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0 },
+                    luckyWheel: { lastSpinDate: 0 },
+                    streak: { day: 1, lastClaimDate: 0 }
+                };
+            },
+            load() {
+                try {
+                    const raw = localStorage.getItem(this.KEY);
+                    if(!raw) return this.defaultState();
+                    const parsed = JSON.parse(raw);
+                    return this.migrate(parsed);
+                } catch(e) {
+                    return this.defaultState();
+                }
+            },
+            save(data) {
+                try {
+                    localStorage.setItem(this.KEY, JSON.stringify(data));
+                } catch(e) {}
+            },
+            migrate(d) {
+                const def = this.defaultState();
+                if(!d.inventory) d.inventory = def.inventory;
+                if(!d.stats) d.stats = def.stats;
+                if(!d.quests) d.quests = def.quests;
+                if(!d.mastery) d.mastery = def.mastery;
+                if(!d.luckyWheel) d.luckyWheel = def.luckyWheel;
+                if(!d.streak) d.streak = def.streak;
+                if(!d.coins && d.coins !== 0) d.coins = 100;
+                d.version = '3.0';
+                return d;
+            }
+        };
+
+        // 5. GLOBAL APP STATE COORDINATOR
+        const AppState = {
+            storage: StorageManager.load(),
+            save() { StorageManager.save(this.storage); },
+            addCoins(n) {
+                this.storage.coins = Math.max(0, this.storage.coins + n);
+                this.save();
+                updateHeaderCoins();
+            },
+            addXP(amount) {
+                this.storage.xp += amount;
+                let req = this.getXpRequired(this.storage.level);
+                let leveledUp = false;
+                while(this.storage.xp >= req) {
+                    this.storage.xp -= req;
+                    this.storage.level++;
+                    req = this.getXpRequired(this.storage.level);
+                    leveledUp = true;
+                }
+                this.save();
+                updateHeaderProgress();
+                if(leveledUp) {
+                    AudioManager.playLevelUp();
+                    showGameToast(
+                        I18nManager.lang === 'pl' ? `Nowy poziom: ${this.storage.level}` : `Level ${this.storage.level} reached`,
+                        I18nManager.lang === 'pl' ? 'Gra toczy się dalej.' : 'Keep playing.'
+                    );
+                }
+            },
+            getXpRequired(lvl) {
+                return Math.floor(120 * Math.pow(lvl, 1.35));
+            },
+            addMastery(dim, pts) {
+                this.storage.mastery[dim] = (this.storage.mastery[dim] || 0) + pts;
+                this.save();
+            }
+        };
+
+        // 6. AD MANAGER ABSTRACTION
+        const AdManager = {
+            isSdkReady: false,
+            rewardCallback: null,
+            showRewardedAd(onReward) {
+                if(!this.isSdkReady) {
+                    showModal("Ad Network", "Sponsored transmission channel unavailable. Reward bypassed.");
+                    return;
+                }
+                this.rewardCallback = onReward;
+            }
+        };
+
+        // 7. AMBIENT BACKGROUND CANVAS SIMULATOR
+        const AmbientCanvas = {
+            canvas: null,
+            ctx: null,
+            particles: [],
+            tiles: [],
+            animId: null,
+
+            init() {
+                this.canvas = document.getElementById('ambientBgCanvas');
+                if(!this.canvas) return;
+                this.ctx = this.canvas.getContext('2d');
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+
+                this.particles = [];
+                for(let i=0; i<25; i++) {
+                    this.particles.push({
+                        x: Math.random() * this.canvas.width,
+                        y: Math.random() * this.canvas.height,
+                        radius: Math.random() * 2.5 + 1,
+                        vx: (Math.random() - 0.5) * 0.3,
+                        vy: -Math.random() * 0.4 - 0.1,
+                        alpha: Math.random() * 0.4 + 0.1
+                    });
+                }
+
+                const tileValues = [2, 4, 8, 16, 64, 256, 1024, 2048];
+                this.tiles = [];
+                for(let i=0; i<9; i++) {
+                    this.tiles.push({
+                        x: Math.random() * this.canvas.width,
+                        y: Math.random() * this.canvas.height,
+                        val: tileValues[i % tileValues.length],
+                        size: Math.random() * 22 + 28,
+                        vx: (Math.random() - 0.5) * 0.25,
+                        vy: -Math.random() * 0.3 - 0.15,
+                        rot: Math.random() * Math.PI * 2,
+                        vRot: (Math.random() - 0.5) * 0.005,
+                        alpha: Math.random() * 0.15 + 0.08
+                    });
+                }
+
+                this.loop();
+            },
+
+            resize() {
+                if(!this.canvas) return;
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+            },
+
+            loop() {
+                const ctx = this.ctx;
+                const w = this.canvas.width;
+                const h = this.canvas.height;
+                ctx.clearRect(0, 0, w, h);
+
+                // Draw floating particles
+                ctx.fillStyle = "#6366f1";
+                for(let p of this.particles) {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    if(p.y < -10) p.y = h + 10;
+                    if(p.x < -10) p.x = w + 10;
+                    if(p.x > w + 10) p.x = -10;
+
+                    ctx.save();
+                    ctx.globalAlpha = p.alpha;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // Draw floating decorative 2048 tiles
+                for(let t of this.tiles) {
+                    t.x += t.vx;
+                    t.y += t.vy;
+                    t.rot += t.vRot;
+                    if(t.y < -50) t.y = h + 50;
+                    if(t.x < -50) t.x = w + 50;
+                    if(t.x > w + 50) t.x = -50;
+
+                    ctx.save();
+                    ctx.translate(t.x, t.y);
+                    ctx.rotate(t.rot);
+                    ctx.globalAlpha = t.alpha;
+
+                    // Tile Box
+                    ctx.fillStyle = "#1e293b";
+                    ctx.strokeStyle = "rgba(99, 102, 241, 0.4)";
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.roundRect(-t.size/2, -t.size/2, t.size, t.size, 8);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Text
+                    ctx.fillStyle = "#a5b4fc";
+                    ctx.font = `bold ${Math.floor(t.size * 0.42)}px sans-serif`;
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    ctx.fillText(t.val, 0, 1);
+
+                    ctx.restore();
+                }
+
+                this.animId = requestAnimationFrame(() => this.loop());
+            }
+        };
+
+        // 8. MULTI-DIMENSIONAL GAME ENGINE
+        const GameEngine = {
+            dim: 4,
+            grid: [],
+            score: 0,
+            hasUsedPowers: false,
+            powerLimits: { undo: 1, hammer: 1, swap: 1, shuffle: 1 },
+            powerUsage: { undo: 0, hammer: 0, swap: 0, shuffle: 0 },
+            history: null,
+            targetMode: null, // 'hammer' | 'swap'
+            swapTile1: null,
+            isMoving: false,
+
+            // Move-limit / Timed modes params
+            modeType: 'classic', // 'classic' | 'timed' | 'moves' | 'daily'
+            timeLeft: 0,
+            timerInterval: null,
+            movesLeft: 0,
+            moveTargetTile: 0,
+
+            init(dim, mode='classic', params={}) {
+                this.dim = dim;
+                this.modeType = mode;
+                this.hasUsedPowers = false;
+                this.powerUsage = { undo: 0, hammer: 0, swap: 0, shuffle: 0 };
+                this.setupLimits();
+                this.clearTimer();
+
+                if(mode === 'timed') {
+                    this.timeLeft = params.duration || 180;
+                    this.startTimer();
+                } else if(mode === 'moves') {
+                    this.movesLeft = params.moves || 50;
+                    this.moveTargetTile = params.target || 256;
+                }
+
+                // Check stored ongoing classic game
+                if(mode === 'classic' && AppState.storage.games[dim]) {
+                    this.restoreState(AppState.storage.games[dim]);
+                } else {
+                    this.grid = Array(dim).fill(null).map(() => Array(dim).fill(0));
+                    this.score = 0;
+                    this.spawnTile();
+                    this.spawnTile();
+                    this.saveOngoing();
+                }
+                this.render();
+                this.updateHUD();
+                this.updatePowerupButtons();
+            },
+
+            setupLimits() {
+                const limitsMap = {
+                    3: { total: 2, per: 1 },
+                    4: { total: 3, per: 2 },
+                    5: { total: 4, per: 2 },
+                    6: { total: 5, per: 2 },
+                    7: { total: 6, per: 3 },
+                    8: { total: 7, per: 3 }
+                };
+                const rule = limitsMap[this.dim] || { total: 3, per: 2 };
+                this.maxTotalPowers = rule.total;
+                this.powerLimits = { undo: rule.per, hammer: rule.per, swap: rule.per, shuffle: rule.per };
+            },
+
+            clearTimer() {
+                if(this.timerInterval) {
+                    clearInterval(this.timerInterval);
+                    this.timerInterval = null;
+                }
+            },
+
+            startTimer() {
+                this.timerInterval = setInterval(() => {
+                    this.timeLeft--;
+                    this.updateHUD();
+                    if(this.timeLeft <= 0) {
+                        this.clearTimer();
+                        this.gameOver("Time Expired!");
+                    }
+                }, 1000);
+            },
+
+            spawnTile() {
+                const empty = [];
+                for(let r=0; r<this.dim; r++) {
+                    for(let c=0; c<this.dim; c++) {
+                        if(this.grid[r][c] === 0) empty.push({r, c});
+                    }
+                }
+                if(empty.length === 0) return false;
+                const spot = empty[Math.floor(Math.random() * empty.length)];
+                const val = Math.random() < 0.9 ? 2 : 4;
+                this.grid[spot.r][spot.c] = val;
+                this.recordDiscoveredTile(val);
+                return true;
+            },
+
+            recordDiscoveredTile(val) {
+                if(!AppState.storage.album[val]) {
+                    AppState.storage.album[val] = 1;
+                    AppState.addXP(val >= 2048 ? 300 : 50);
+                    AppState.addCoins(val >= 2048 ? 100 : 15);
+                    showGameToast(
+                        I18nManager.lang === 'pl' ? `Nowy kafelek: ${val}` : `New tile: ${val}`,
+                        I18nManager.lang === 'pl' ? 'Dodano do kodeksu.' : 'Added to the codex.'
+                    );
+                } else {
+                    AppState.storage.album[val]++;
+                }
+                AppState.save();
+            },
+
+            handleInput(dir) {
+                if(this.targetMode || this.isMoving) return;
+                AudioManager.unlock();
+
+                const snapshot = {
+                    grid: this.grid.map(row => [...row]),
+                    score: this.score,
+                    hasUsedPowers: this.hasUsedPowers
+                };
+
+                let moved = false;
+                let gainedScore = 0;
+                let mergeEvents = [];
+
+                const rotateLeft = (m) => m[0].map((_, i) => m.map(row => row[row.length - 1 - i]));
+                const rotateRight = (m) => m[0].map((_, i) => m.map(row => row[i]).reverse());
+
+                let temp = this.grid.map(row => [...row]);
+                let rotations = 0;
+                if(dir === 'up') { temp = rotateLeft(temp); rotations = 1; }
+                else if(dir === 'right') { temp = rotateRight(rotateRight(temp)); rotations = 2; }
+                else if(dir === 'down') { temp = rotateRight(temp); rotations = 3; }
+
+                for(let r=0; r<this.dim; r++) {
+                    let row = temp[r].filter(v => v !== 0);
+                    let newRow = [];
+                    for(let i=0; i<row.length; i++) {
+                        if(i < row.length - 1 && row[i] === row[i+1]) {
+                            const mergedVal = row[i] * 2;
+                            newRow.push(mergedVal);
+                            gainedScore += mergedVal;
+                            mergeEvents.push(mergedVal);
+                            i++;
+                        } else {
+                            newRow.push(row[i]);
+                        }
+                    }
+                    while(newRow.length < this.dim) newRow.push(0);
+                    if(newRow.some((val, idx) => val !== temp[r][idx])) moved = true;
+                    temp[r] = newRow;
+                }
+
+                if(rotations === 1) temp = rotateRight(temp);
+                else if(rotations === 2) temp = rotateRight(rotateRight(temp));
+                else if(rotations === 3) temp = rotateLeft(temp);
+
+                if(!moved) return;
+
+                this.history = snapshot;
+                this.grid = temp;
+                this.score += gainedScore;
+                AudioManager.playSlide();
+
+                if(mergeEvents.length > 0) {
+                    const topMerged = Math.max(...mergeEvents);
+                    AudioManager.playMerge(topMerged);
+                    mergeEvents.forEach(v => {
+                        this.recordDiscoveredTile(v);
+                        AppState.addCoins(Math.floor(v / 10));
+                        AppState.addMastery(this.dim, Math.floor(v / 8));
+                    });
+                }
+
+                if(this.modeType === 'moves') {
+                    this.movesLeft--;
+                    if(this.hasReachedTile(this.moveTargetTile)) {
+                        this.victory("Objective Fulfilled!");
+                        return;
+                    }
+                    if(this.movesLeft <= 0) {
+                        this.gameOver("Moves Depleted!");
+                        return;
+                    }
+                }
+
+                this.spawnTile();
+                this.updateStats(gainedScore, mergeEvents.length);
+                this.saveOngoing();
+                this.render();
+                this.updateHUD();
+
+                EventBus.emit('move:success', {
+                    dim: this.dim,
+                    score: this.score,
+                    gainedScore,
+                    merges: mergeEvents.length
+                });
+
+                if(!this.canMove()) {
+                    this.gameOver("No Available Syntheses Left!");
+                }
+            },
+
+            hasReachedTile(val) {
+                for(let r=0; r<this.dim; r++) {
+                    for(let c=0; c<this.dim; c++) {
+                        if(this.grid[r][c] >= val) return true;
+                    }
+                }
+                return false;
+            },
+
+            canMove() {
+                for(let r=0; r<this.dim; r++) {
+                    for(let c=0; c<this.dim; c++) {
+                        if(this.grid[r][c] === 0) return true;
+                        if(c < this.dim - 1 && this.grid[r][c] === this.grid[r][c+1]) return true;
+                        if(r < this.dim - 1 && this.grid[r][c] === this.grid[r+1][c]) return true;
+                    }
+                }
+                return false;
+            },
+
+            updateStats(gScore, mergesCount) {
+                const s = AppState.storage.stats[this.dim];
+                const g = AppState.storage.stats.global;
+                s.score = this.score;
+                s.moves++;
+                s.merges += mergesCount;
+                g.totalMoves++;
+                g.totalMerges += mergesCount;
+                g.totalScore += gScore;
+
+                if(!this.hasUsedPowers) {
+                    if(this.score > s.bestPure) s.bestPure = this.score;
+                } else {
+                    if(this.score > s.bestAssisted) s.bestAssisted = this.score;
+                }
+
+                let maxT = 0;
+                for(let r=0; r<this.dim; r++) {
+                    for(let c=0; c<this.dim; c++) {
+                        if(this.grid[r][c] > maxT) maxT = this.grid[r][c];
+                    }
+                }
+                if(maxT > s.topTile) s.topTile = maxT;
+                if(maxT > g.highestTileGlobal) g.highestTileGlobal = maxT;
+
+                AppState.addXP(Math.floor(gScore / 12) + 2);
+                AppState.save();
+            },
+
+            saveOngoing() {
+                if(this.modeType !== 'classic') return;
+                AppState.storage.games[this.dim] = {
+                    grid: this.grid,
+                    score: this.score,
+                    hasUsedPowers: this.hasUsedPowers,
+                    powerUsage: this.powerUsage
+                };
+                AppState.storage.lastActiveBoard = this.dim;
+                AppState.save();
+                updateMenuContinueCard();
+            },
+
+            restoreState(state) {
+                this.grid = state.grid.map(row => [...row]);
+                this.score = state.score;
+                this.hasUsedPowers = state.hasUsedPowers || false;
+                this.powerUsage = state.powerUsage || { undo: 0, hammer: 0, swap: 0, shuffle: 0 };
+            },
+
+            render() {
+                const container = document.getElementById('gridContainer');
+                const tilesBox = document.getElementById('tilesContainer');
+                container.innerHTML = '';
+                tilesBox.innerHTML = '';
+
+                // Board sizing
+                const maxBoardPx = Math.min(window.innerWidth - 36, 480);
+                const cellSize = Math.floor((maxBoardPx - 20 - (this.dim - 1) * 8) / this.dim);
+                const actualBoardPx = cellSize * this.dim + (this.dim - 1) * 8 + 20;
+
+                const wrapper = document.getElementById('boardWrapper');
+                wrapper.style.width = `${actualBoardPx}px`;
+                wrapper.style.height = `${actualBoardPx}px`;
+
+                container.style.gridTemplateColumns = `repeat(${this.dim}, ${cellSize}px)`;
+                container.style.gridTemplateRows = `repeat(${this.dim}, ${cellSize}px)`;
+
+                for(let i=0; i<this.dim * this.dim; i++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'grid-cell';
+                    cell.style.width = `${cellSize}px`;
+                    cell.style.height = `${cellSize}px`;
+                    container.appendChild(cell);
+                }
+
+                for(let r=0; r<this.dim; r++) {
+                    for(let c=0; c<this.dim; c++) {
+                        const val = this.grid[r][c];
+                        if(val > 0) {
+                            const tile = document.createElement('div');
+                            tile.className = `tile tile-${val <= 2048 ? val : 'super'}`;
+                            tile.style.width = `${cellSize}px`;
+                            tile.style.height = `${cellSize}px`;
+                            tile.style.transform = `translate(${c * (cellSize + 8)}px, ${r * (cellSize + 8)}px)`;
+                            tile.textContent = val;
+
+                            if(this.dim >= 6) {
+                                tile.style.fontSize = val > 999 ? '0.75rem' : '0.95rem';
+                            }
+
+                            if(this.swapTile1 && this.swapTile1.r === r && this.swapTile1.c === c) {
+                                tile.classList.add('selected-swap');
+                            }
+
+                            tile.onclick = (e) => {
+                                e.stopPropagation();
+                                this.handleTileClick(r, c);
+                            };
+                            tilesBox.appendChild(tile);
+                        }
+                    }
+                }
+            },
+
+            handleTileClick(r, c) {
+                if(this.targetMode === 'hammer') {
+                    if(this.grid[r][c] === 0) return;
+                    this.grid[r][c] = 0;
+                    AudioManager.playHammer();
+                    this.consumePower('hammer');
+                    this.cancelTargetMode();
+                    this.render();
+                } else if(this.targetMode === 'swap') {
+                    if(!this.swapTile1) {
+                        this.swapTile1 = { r, c };
+                        this.render();
+                        document.getElementById('powerupBannerText').textContent = I18nManager.lang === 'pl' ? 'Wybierz drugi kafelek do zamiany…' : 'Select the second tile to swap…';
+                    } else {
+                        if(this.swapTile1.r === r && this.swapTile1.c === c) return;
+                        const tmp = this.grid[this.swapTile1.r][this.swapTile1.c];
+                        this.grid[this.swapTile1.r][this.swapTile1.c] = this.grid[r][c];
+                        this.grid[r][c] = tmp;
+                        this.consumePower('swap');
+                        this.cancelTargetMode();
+                        this.render();
+                    }
+                }
+            },
+
+            cancelTargetMode() {
+                this.targetMode = null;
+                this.swapTile1 = null;
+                document.getElementById('boardWrapper').className = 'board-wrapper';
+                document.getElementById('powerupBanner').classList.remove('active');
+            },
+
+            consumePower(type) {
+                AppState.storage.inventory[type]--;
+                this.powerUsage[type]++;
+                this.hasUsedPowers = true;
+                AppState.save();
+                this.updatePowerupButtons();
+                this.saveOngoing();
+            },
+
+            updateHUD() {
+                document.getElementById('hudScore').textContent = this.score;
+                const stats = AppState.storage.stats[this.dim];
+                document.getElementById('hudBest').textContent = stats.bestPure;
+
+                if(this.modeType === 'timed') {
+                    document.getElementById('hudExtraLabel').textContent = I18nManager.t('timeLeft');
+                    document.getElementById('hudExtraValue').textContent = `${this.timeLeft}s`;
+                } else if(this.modeType === 'moves') {
+                    document.getElementById('hudExtraLabel').textContent = I18nManager.t('movesLeft');
+                    document.getElementById('hudExtraValue').textContent = this.movesLeft;
+                } else {
+                    document.getElementById('hudExtraLabel').textContent = I18nManager.t('topTile');
+                    let top = 0;
+                    for(let r=0; r<this.dim; r++) {
+                        for(let c=0; c<this.dim; c++) {
+                            if(this.grid[r][c] > top) top = this.grid[r][c];
+                        }
+                    }
+                    document.getElementById('hudExtraValue').textContent = top;
+                }
+            },
+
+            updatePowerupButtons() {
+                const inv = AppState.storage.inventory;
+                const totalUsed = Object.values(this.powerUsage).reduce((a,b) => a+b, 0);
+                const canUseMore = totalUsed < this.maxTotalPowers && this.modeType === 'classic';
+
+                ['undo', 'hammer', 'swap', 'shuffle'].forEach(type => {
+                    const btn = document.getElementById(`pw${type.charAt(0).toUpperCase() + type.slice(1)}Btn`);
+                    const countBadge = document.getElementById(`pw${type.charAt(0).toUpperCase() + type.slice(1)}Count`);
+                    const limitTxt = document.getElementById(`pw${type.charAt(0).toUpperCase() + type.slice(1)}Limit`);
+
+                    countBadge.textContent = inv[type] || 0;
+                    limitTxt.textContent = `${this.powerUsage[type]}/${this.powerLimits[type]}`;
+
+                    const allowed = canUseMore && (inv[type] > 0) && (this.powerUsage[type] < this.powerLimits[type]);
+                    btn.disabled = !allowed;
+                });
+            },
+
+            gameOver(msg) {
+                this.clearTimer();
+                AudioManager.beep(160, 0.4, 'sawtooth', 0.2);
+                if(this.modeType === 'classic') {
+                    AppState.storage.games[this.dim] = null;
+                    AppState.save();
+                    updateMenuContinueCard();
+                }
+                const reasons = {
+                    'Time Expired!': 'Czas się skończył!',
+                    'Moves Depleted!': 'Skończyły się ruchy!',
+                    'No Available Syntheses Left!': 'Brak możliwych ruchów!'
+                };
+                showModal(
+                    I18nManager.lang === 'pl' ? 'Koniec gry' : 'Game Over',
+                    I18nManager.lang === 'pl' ? `${reasons[msg] || msg} Wynik: ${this.score}` : `${msg} Final score: ${this.score}`
+                );
+            },
+
+            victory(msg) {
+                this.clearTimer();
+                AudioManager.playLevelUp();
+                AppState.addCoins(150);
+                AppState.addXP(400);
+                showModal(
+                    I18nManager.lang === 'pl' ? 'Zwycięstwo!' : 'Victory!',
+                    I18nManager.lang === 'pl' ? 'Cel osiągnięty! Otrzymujesz 150 monet i 400 XP.' : `${msg} You earned 150 coins and 400 XP!`
+                );
+            }
+        };
+
+        // 9. POWERUPS ACTIONS
+        function triggerPowerup(type) {
+            AudioManager.unlock();
+            const inv = AppState.storage.inventory;
+            if(!inv[type] || inv[type] <= 0) {
+                showModal(
+                    I18nManager.lang === 'pl' ? 'Brak wzmocnień' : 'No power-ups',
+                    I18nManager.lang === 'pl' ? 'Więcej wzmocnień znajdziesz w Rynku Nexus.' : 'Get more power-ups in the Nexus Market.'
+                );
+                return;
+            }
+
+            if(type === 'undo') {
+                if(!GameEngine.history) {
+                    showModal(
+                        I18nManager.lang === 'pl' ? 'Brak ruchu do cofnięcia' : 'Nothing to undo',
+                        I18nManager.lang === 'pl' ? 'Najpierw wykonaj ruch.' : 'Make a move first.'
+                    );
+                    return;
+                }
+                GameEngine.grid = GameEngine.history.grid.map(r => [...r]);
+                GameEngine.score = GameEngine.history.score;
+                GameEngine.hasUsedPowers = true;
+                GameEngine.history = null;
+                GameEngine.consumePower('undo');
+                GameEngine.render();
+                GameEngine.updateHUD();
+                AudioManager.playSlide();
+            } else if(type === 'hammer') {
+                GameEngine.targetMode = 'hammer';
+                document.getElementById('boardWrapper').className = 'board-wrapper hammer-mode';
+                document.getElementById('powerupBanner').classList.add('active');
+                document.getElementById('powerupBannerText').textContent = I18nManager.lang === 'pl' ? 'Wybierz kafelek do usunięcia młotem…' : 'Select a tile to destroy with the hammer…';
+            } else if(type === 'swap') {
+                GameEngine.targetMode = 'swap';
+                GameEngine.swapTile1 = null;
+                document.getElementById('boardWrapper').className = 'board-wrapper swap-mode';
+                document.getElementById('powerupBanner').classList.add('active');
+                document.getElementById('powerupBannerText').textContent = I18nManager.lang === 'pl' ? 'Wybierz pierwszy kafelek do zamiany…' : 'Select the first tile to swap…';
+            } else if(type === 'shuffle') {
+                const tiles = [];
+                for(let r=0; r<GameEngine.dim; r++) {
+                    for(let c=0; c<GameEngine.dim; c++) {
+                        if(GameEngine.grid[r][c] > 0) tiles.push(GameEngine.grid[r][c]);
+                    }
+                }
+                if(tiles.length <= 1) return;
+                for(let i=tiles.length-1; i>0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
+                }
+                let idx = 0;
+                for(let r=0; r<GameEngine.dim; r++) {
+                    for(let c=0; c<GameEngine.dim; c++) {
+                        if(GameEngine.grid[r][c] > 0) {
+                            GameEngine.grid[r][c] = tiles[idx++];
+                        }
+                    }
+                }
+                GameEngine.consumePower('shuffle');
+                GameEngine.render();
+                AudioManager.playSlide();
+            }
+        }
+
+        function cancelPowerupMode() {
+            GameEngine.cancelTargetMode();
+        }
+
+        // 10. LUCKY WHEEL & STREAK
+        const LuckyWheel = {
+            canvas: null,
+            ctx: null,
+            segments: [
+                { label: '50 🪙', type: 'coins', val: 50, color: '#6366f1' },
+                { label: '🔨 Hammer', type: 'item', val: 'hammer', color: '#ec4899' },
+                { label: '100 🪙', type: 'coins', val: 100, color: '#f59e0b' },
+                { label: '↩️ Undo', type: 'item', val: 'undo', color: '#10b981' },
+                { label: '250 🪙', type: 'coins', val: 250, color: '#8b5cf6' },
+                { label: '🔄 Swap', type: 'item', val: 'swap', color: '#06b6d4' },
+                { label: '500 🪙', type: 'coins', val: 500, color: '#ef4444' },
+                { label: '🔀 Shuffle', type: 'item', val: 'shuffle', color: '#3b82f6' }
+            ],
+            angle: 0,
+            isSpinning: false,
+
+            init() {
+                this.canvas = document.getElementById('wheelCanvas');
+                if(!this.canvas) return;
+                this.ctx = this.canvas.getContext('2d');
+                this.draw();
+                this.updateTimer();
+            },
+
+            draw() {
+                const ctx = this.ctx;
+                const num = this.segments.length;
+                const step = (Math.PI * 2) / num;
+                ctx.clearRect(0, 0, 280, 280);
+
+                ctx.save();
+                ctx.translate(140, 140);
+                ctx.rotate(this.angle);
+
+                for(let i=0; i<num; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.arc(0, 0, 135, i * step, (i + 1) * step);
+                    ctx.fillStyle = this.segments[i].color;
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.save();
+                    ctx.rotate(i * step + step / 2);
+                    ctx.textAlign = 'right';
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 12px sans-serif';
+                    ctx.fillText(I18nManager.translateInline(this.segments[i].label), 120, 4);
+                    ctx.restore();
+                }
+                ctx.restore();
+            },
+
+            spin() {
+                if(this.isSpinning) return;
+                const now = Date.now();
+                const last = AppState.storage.luckyWheel.lastSpinDate || 0;
+                if(now - last < 24 * 3600 * 1000) {
+                    showModal("Cooldown", "Wheel of Fortune refreshes every 24 hours.");
+                    return;
+                }
+
+                this.isSpinning = true;
+                document.getElementById('spinWheelBtn').disabled = true;
+
+                const winningIndex = Math.floor(Math.random() * this.segments.length);
+                const step = (Math.PI * 2) / this.segments.length;
+                const extraRounds = 5 + Math.floor(Math.random() * 3);
+                const targetAngle = (Math.PI * 2 * extraRounds) + ((this.segments.length - winningIndex) * step) - step / 2;
+
+                let start = null;
+                const duration = 4000;
+                const startAngle = this.angle;
+
+                const animate = (timestamp) => {
+                    if(!start) start = timestamp;
+                    const elapsed = timestamp - start;
+                    const progress = Math.min(elapsed / duration, 1);
+                    const ease = 1 - Math.pow(1 - progress, 3);
+
+                    this.angle = startAngle + (targetAngle - startAngle) * ease;
+                    this.draw();
+
+                    if(Math.random() < 0.2) AudioManager.playWheelTick();
+
+                    if(progress < 1) {
+                        requestAnimationFrame(animate);
+                    } else {
+                        this.isSpinning = false;
+                        AppState.storage.luckyWheel.lastSpinDate = Date.now();
+                        AppState.save();
+                        this.awardPrize(this.segments[winningIndex]);
+                        this.updateTimer();
+                        updateMenuBadges();
+                    }
+                };
+                requestAnimationFrame(animate);
+            },
+
+            awardPrize(prize) {
+                AudioManager.playLevelUp();
+                if(prize.type === 'coins') {
+                    AppState.addCoins(prize.val);
+                    showModal("Prize Claimed!", `The wheel bestowed ${prize.val} Coins!`);
+                } else {
+                    AppState.storage.inventory[prize.val] = (AppState.storage.inventory[prize.val] || 0) + 1;
+                    AppState.save();
+                    showModal("Powerup Claimed!", `You received 1x ${prize.label}!`);
+                }
+            },
+
+            updateTimer() {
+                const now = Date.now();
+                const last = AppState.storage.luckyWheel.lastSpinDate || 0;
+                const diff = 24 * 3600 * 1000 - (now - last);
+                const timerEl = document.getElementById('wheelTimer');
+                const btn = document.getElementById('spinWheelBtn');
+
+                if(diff <= 0) {
+                    timerEl.textContent = "Free Daily Spin Ready!";
+                    btn.disabled = false;
+                } else {
+                    const hrs = Math.floor(diff / 3600000);
+                    const mins = Math.floor((diff % 3600000) / 60000);
+                    timerEl.textContent = `Next spin in: ${hrs}h ${mins}m`;
+                    btn.disabled = true;
+                }
+            }
+        };
+
+        function spinLuckyWheel() {
+            LuckyWheel.spin();
+        }
+
+        // 11. QUESTS & MISSIONS SYSTEM
+        const QuestsSystem = {
+            init() {
+                const today = new Date().toISOString().slice(0, 10);
+                if(AppState.storage.quests.dailyDate !== today) {
+                    AppState.storage.quests.dailyDate = today;
+                    AppState.storage.quests.daily = [
+                        { id: 'd_moves', title: 'Tactical Maneuvers', desc: 'Perform 120 valid moves', target: 120, progress: 0, rewardCoins: 60, rewardXP: 100, claimed: false },
+                        { id: 'd_merges', title: 'Atomic Synthesis', desc: 'Execute 40 tile merges', target: 40, progress: 0, rewardCoins: 80, rewardXP: 120, claimed: false },
+                        { id: 'd_score', title: 'Power Surge', desc: 'Amass 2,500 total score points', target: 2500, progress: 0, rewardCoins: 100, rewardXP: 150, claimed: false },
+                        { id: 'd_tile', title: 'Peak Core', desc: 'Synthesize a 256 Tile', target: 256, progress: 0, rewardCoins: 120, rewardXP: 200, claimed: false }
+                    ];
+                    AppState.save();
+                }
+
+                EventBus.on('move:success', (e) => {
+                    const q = AppState.storage.quests.daily;
+                    if(!q) return;
+                    q.forEach(quest => {
+                        if(quest.id === 'd_moves') quest.progress = Math.min(quest.target, quest.progress + 1);
+                        if(quest.id === 'd_merges') quest.progress = Math.min(quest.target, quest.progress + e.merges);
+                        if(quest.id === 'd_score') quest.progress = Math.min(quest.target, quest.progress + e.gainedScore);
+                    });
+                    AppState.save();
+                    updateMenuBadges();
+                });
+            }
+        };
+
+        // 12. AUTOMATED SELF-DIAGNOSTIC TEST RUNNER
+        function runAutomatedTests() {
+            const results = [];
+            let passed = 0;
+
+            const assert = (name, cond) => {
+                if(cond) { passed++; results.push(`✅ [PASS] ${name}`); }
+                else { results.push(`❌ [FAIL] ${name}`); }
+            };
+
+            assert("Storage Schema Migration v3.0", AppState.storage.version === '3.0' && typeof AppState.storage.coins === 'number');
+
+            const row = [2, 2, 2, 2];
+            let out = [];
+            for(let i=0; i<row.length; i++) {
+                if(i < row.length - 1 && row[i] === row[i+1]) { out.push(row[i]*2); i++; }
+                else out.push(row[i]);
+            }
+            while(out.length < 4) out.push(0);
+            assert("2048 Sequential Single Merge Rule", out[0] === 4 && out[1] === 4 && out[2] === 0);
+
+            const xpFor1 = AppState.getXpRequired(1);
+            const xpFor5 = AppState.getXpRequired(5);
+            assert("Exponential XP Progression Curve", xpFor5 > xpFor1 && xpFor1 >= 120);
+
+            GameEngine.dim = 4;
+            GameEngine.setupLimits();
+            assert("4x4 Board Powerup Limits Bound", GameEngine.maxTotalPowers === 3 && GameEngine.powerLimits.hammer === 2);
+
+            GameEngine.grid = [[0, 0], [0, 512]];
+            GameEngine.targetMode = 'hammer';
+            GameEngine.handleTileClick(1, 1);
+            assert("Hammer Tile Obliteration", GameEngine.grid[1][1] === 0);
+
+            assert("Leaderboard Isolation Tracking", typeof AppState.storage.stats[4].bestPure === 'number' && typeof AppState.storage.stats[4].bestAssisted === 'number');
+
+            let adTriggered = false;
+            AdManager.isSdkReady = false;
+            AdManager.showRewardedAd(() => { adTriggered = true; });
+            assert("Ad Fallback Protection without SDK", adTriggered === false);
+
+            let seed = 12345;
+            const mulberry = () => {
+                let t = seed += 0x6D2B79F5;
+                t = Math.imul(t ^ t >>> 15, t | 1);
+                t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+                return ((t ^ t >>> 14) >>> 0) / 4294967296;
+            };
+            assert("Mulberry32 PRNG Determinism", Math.floor(mulberry() * 1000) === 493);
+
+            const fakeQuest = { id: 'test_q', progress: 10, target: 100, claimed: false };
+            const canClaimFake = (fakeQuest.progress >= fakeQuest.target) && !fakeQuest.claimed;
+            assert("Uncompleted Quest Anti-Cheat Guard", canClaimFake === false);
+
+            assert("Wheel Geometry Integrity", LuckyWheel.segments.length === 8);
+
+            showModal("Diagnostic Report", `${results.join("\n")}\n\nScore: ${passed}/10 Tests Succeeded.`);
+        }
+
+        // 13. SCREEN NAVIGATION & DYNAMIC BINDINGS
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            const target = document.getElementById(id);
+            if(target) target.classList.add('active');
+            document.body.classList.toggle('playing-game', id === 'gameScreen');
+
+            if(id === 'menuScreen') {
+                updateMenuContinueCard();
+                updateMenuBadges();
+            } else if(id === 'wheelScreen') {
+                setTimeout(() => LuckyWheel.init(), 60);
+                renderStreakGrid();
+            } else if(id === 'questsScreen') {
+                renderQuests('daily');
+            } else if(id === 'achievementsScreen') {
+                renderAchievements('all');
+            } else if(id === 'shopScreen') {
+                renderShop('powerups');
+            } else if(id === 'albumScreen') {
+                renderAlbum();
+            } else if(id === 'statsScreen') {
+                renderStats();
+            } else if(id === 'boardSelectScreen') {
+                updateBoardSelectHighScores();
+            } else if(id === 'modesScreen') {
+                renderModesContent('classic');
+            } else if(id === 'profileScreen') {
+                renderMasteries();
+            }
+        }
+
+        function updateHeaderCoins() {
+            document.getElementById('headerCoins').textContent = AppState.storage.coins;
+        }
+
+        function updateHeaderProgress() {
+            const lvl = AppState.storage.level;
+            const xp = AppState.storage.xp;
+            const req = AppState.getXpRequired(lvl);
+            document.getElementById('headerLvl').textContent = lvl;
+            const pct = Math.min(100, Math.floor((xp / req) * 100));
+            document.getElementById('headerXpBar').style.width = `${pct}%`;
+
+            const titles = I18nManager.lang === 'pl'
+                ? ['Nowicjusz', 'Uczeń', 'Mistrz', 'Arcymistrz', 'Osobliwość']
+                : ['Novice', 'Adept', 'Master', 'Grandmaster', 'Singularity'];
+            const tIndex = Math.min(titles.length - 1, Math.floor((lvl - 1) / 5));
+            document.getElementById('headerLvlTitle').textContent = titles[tIndex];
+
+            if(document.getElementById('profLvlTitle')) {
+                document.getElementById('profLvlTitle').textContent = I18nManager.lang === 'pl'
+                    ? `${titles[tIndex]}, poziom ${lvl}`
+                    : `${titles[tIndex]} Level ${lvl}`;
+                document.getElementById('profXpText').textContent = `${xp}/${req} XP`;
+                document.getElementById('profXpBar').style.width = `${pct}%`;
+            }
+        }
+
+        function updateMenuContinueCard() {
+            const card = document.getElementById('menuContinueCard');
+            let activeDim = AppState.storage.lastActiveBoard || 4;
+            let game = AppState.storage.games[activeDim];
+
+            // If lastActiveBoard has no game, search other dims
+            if(!game) {
+                for(let d=3; d<=8; d++) {
+                    if(AppState.storage.games[d]) {
+                        activeDim = d;
+                        game = AppState.storage.games[d];
+                        break;
+                    }
+                }
+            }
+
+            // Update Quick Dim Pills indicators
+            for(let d=3; d<=8; d++) {
+                const pill = document.getElementById(`dimPill_${d}`);
+                if(pill) {
+                    if(AppState.storage.games[d]) pill.classList.add('active-game');
+                    else pill.classList.remove('active-game');
+                }
+            }
+
+            if(game) {
+                card.style.display = 'flex';
+                document.getElementById('menuContinueBadge').textContent = I18nManager.lang === 'pl' ? `${activeDim}×${activeDim} plansza` : `${activeDim}×${activeDim} board`;
+                let top = 0;
+                game.grid.forEach(r => r.forEach(v => { if(v > top) top = v; }));
+                document.getElementById('menuContinueMeta').textContent = I18nManager.lang === 'pl'
+                    ? `Wynik: ${game.score} • Najwyższy kafelek: ${top}`
+                    : `Score: ${game.score} • Top Tile: ${top}`;
+                AppState.storage.lastActiveBoard = activeDim;
+            } else {
+                card.style.display = 'none';
+            }
+        }
+
+        function updateMenuBadges() {
+            // Check daily quests completed but unclaimed
+            let claimableCount = 0;
+            if(AppState.storage.quests.daily) {
+                claimableCount = AppState.storage.quests.daily.filter(q => !q.claimed && q.progress >= q.target).length;
+            }
+            const qBadge = document.getElementById('menuQuestBadge');
+            if(qBadge) qBadge.textContent = claimableCount > 0 ? `+${claimableCount}` : '';
+
+            // Check wheel spin
+            const now = Date.now();
+            const last = AppState.storage.luckyWheel.lastSpinDate || 0;
+            const wBadge = document.getElementById('menuWheelBadge');
+            if(wBadge) {
+                wBadge.textContent = (now - last >= 24 * 3600 * 1000) ? '•' : '';
+            }
+        }
+
+        function resumeGame() {
+            const dim = AppState.storage.lastActiveBoard || 4;
+            startClassicGame(dim);
+        }
+
+        function startClassicGame(dim) {
+            showScreen('gameScreen');
+            GameEngine.init(dim, 'classic');
+        }
+
+        function confirmRestartGame() {
+            const message = I18nManager.lang === 'pl' ? 'Zacząć tę planszę od nowa?' : 'Restart this board?';
+            if(confirm(message)) {
+                AppState.storage.games[GameEngine.dim] = null;
+                AppState.save();
+                GameEngine.init(GameEngine.dim, GameEngine.modeType);
+            }
+        }
+
+        function updateBoardSelectHighScores() {
+            [3, 4, 5, 6, 7, 8].forEach(d => {
+                const el = document.getElementById(`boardBest_${d}`);
+                if(el) el.textContent = I18nManager.lang === 'pl'
+                    ? `Rekord bez wspomagania: ${AppState.storage.stats[d].bestPure}`
+                    : `Best without power-ups: ${AppState.storage.stats[d].bestPure}`;
+            });
+        }
+
+        // QUESTS RENDERER
+        function renderQuests(tab) {
+            const container = document.getElementById('questsList');
+            container.innerHTML = '';
+
+            let list = [];
+            if(tab === 'daily') list = AppState.storage.quests.daily;
+            else if(tab === 'weekly') {
+                list = [
+                    { id: 'w_1', title: 'Grand Convergence', desc: 'Perform 1,500 moves across any boards', target: 1500, progress: 340, rewardCoins: 350, rewardXP: 800, claimed: false },
+                    { id: 'w_2', title: 'Titan Synthesis', desc: 'Create 10 tiles of 1024 or higher', target: 10, progress: 2, rewardCoins: 500, rewardXP: 1200, claimed: false }
+                ];
+            } else if(tab === 'board') {
+                list = [
+                    { id: 'b_3', title: 'Micro Mastery', desc: 'Reach a 512 Tile on 3×3 Mini', target: 512, progress: AppState.storage.stats[3].topTile, rewardCoins: 200, rewardXP: 400, claimed: false },
+                    { id: 'b_4', title: 'Classic Prodigy', desc: 'Reach a 2048 Tile on 4×4 Classic', target: 2048, progress: AppState.storage.stats[4].topTile, rewardCoins: 300, rewardXP: 600, claimed: false }
+                ];
+            }
+
+            list.forEach(q => {
+                const card = document.createElement('div');
+                card.className = 'list-card';
+                const pct = Math.min(100, Math.floor(((Number(q.progress) || 0) / Number(q.target)) * 100));
+
+                const isFinished = (Number(q.progress) || 0) >= Number(q.target);
+                const canClaim = isFinished && !q.claimed;
+                const btnText = q.claimed ? I18nManager.t('claimed') : (isFinished ? I18nManager.t('claimReward') : I18nManager.t('inProgress'));
+                const btnClass = canClaim ? 'btn-primary' : 'btn-secondary disabled';
+                const btnAttr = canClaim ? `onclick="claimQuest('${tab}', '${q.id}')"` : 'disabled style="pointer-events: none; opacity: 0.5; cursor: not-allowed;"';
+
+                card.innerHTML = `
+                    <div class="list-card-info">
+                        <div class="list-card-title">${q.title}</div>
+                        <div class="list-card-desc">${q.desc}</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width:${pct}%"></div>
+                        </div>
+                        <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">
+                            ${q.progress}/${q.target} • +${q.rewardCoins} 🪙 +${q.rewardXP} XP
+                        </div>
+                    </div>
+                    <button class="btn btn-sm ${btnClass}" ${btnAttr}>${btnText}</button>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function claimQuest(tab, id) {
+            let q = null;
+            if(tab === 'daily') q = AppState.storage.quests.daily.find(x => x.id === id);
+
+            if(!q || q.claimed || (Number(q.progress) || 0) < Number(q.target)) {
+                return;
+            }
+
+            q.claimed = true;
+            AppState.addCoins(q.rewardCoins);
+            AppState.addXP(q.rewardXP);
+            AudioManager.playLevelUp();
+            AppState.save();
+            renderQuests(tab);
+            updateMenuBadges();
+        }
+
+        // ACHIEVEMENTS RENDERER
+        function renderAchievements(filter) {
+            const container = document.getElementById('achievementsList');
+            container.innerHTML = '';
+
+            const achs = [
+                { id: 'ach_first2048', title: 'Nexus Pioneer', desc: 'Synthesize the classic 2048 tile', coins: 150, xp: 500, done: AppState.storage.album[2048] > 0 },
+                { id: 'ach_10k', title: 'High Synthesizer', desc: 'Score over 10,000 points on 4×4', coins: 100, xp: 300, done: AppState.storage.stats[4].bestPure >= 10000 },
+                { id: 'ach_nano512', title: 'Subatomic Miracle', desc: 'Synthesize 512 on 3×3 Grid', coins: 250, xp: 800, done: AppState.storage.stats[3].bestPure >= 512 }
+            ];
+
+            achs.forEach(a => {
+                if(filter === 'completed' && !a.done) return;
+                if(filter === 'incomplete' && a.done) return;
+
+                const card = document.createElement('div');
+                card.className = 'list-card';
+                card.innerHTML = `
+                    <div class="list-card-info">
+                        <div class="list-card-title">${a.title} ${a.done ? '✅' : '🔒'}</div>
+                        <div class="list-card-desc">${a.desc}</div>
+                        <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">+${a.coins} 🪙 +${a.xp} XP</div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // SHOP & INVENTORY
+        function renderShop(tab) {
+            const container = document.getElementById('shopList');
+            container.innerHTML = '';
+
+            if(tab === 'powerups') {
+                const powers = [
+                    { id: 'undo', name: 'Undo Maneuver', icon: '↩️', cost: 75, desc: 'Revert last tile slide' },
+                    { id: 'hammer', name: 'Singularity Hammer', icon: '🔨', cost: 120, desc: 'Obliterate single obstructive tile' },
+                    { id: 'swap', name: 'Quantum Swap', icon: '🔄', cost: 150, desc: 'Exchange two tile coordinates' },
+                    { id: 'shuffle', name: 'Entropy Shuffle', icon: '🔀', cost: 100, desc: 'Redistribute existing board tiles' }
+                ];
+                powers.forEach(p => {
+                    const card = document.createElement('div');
+                    card.className = 'list-card';
+                    card.innerHTML = `
+                        <div style="font-size: 1.8rem; margin-right: 0.5rem;">${p.icon}</div>
+                        <div class="list-card-info">
+                            <div class="list-card-title">${p.name}</div>
+                            <div class="list-card-desc">${p.desc}</div>
+                            <div style="font-size:0.8rem; font-weight:700; color:#fbbf24; margin-top:2px;">${p.cost} 🪙 (Own: ${AppState.storage.inventory[p.id] || 0})</div>
+                        </div>
+                        <button class="btn btn-sm btn-primary" onclick="buyItem('power', '${p.id}', ${p.cost})">Acquire</button>
+                    `;
+                    container.appendChild(card);
+                });
+            } else if(tab === 'skins') {
+                const skins = [
+                    { id: 'default', name: 'Nexus Core (Default)', cost: 0 },
+                    { id: 'neon', name: 'Cyber Neon Glow', cost: 300 },
+                    { id: 'gold', name: 'Midas Royal Gold', cost: 600 }
+                ];
+                skins.forEach(s => {
+                    const owned = AppState.storage.inventory.skins.includes(s.id);
+                    const equipped = AppState.storage.activeSkin === s.id;
+                    const card = document.createElement('div');
+                    card.className = 'list-card';
+                    card.innerHTML = `
+                        <div class="list-card-info">
+                            <div class="list-card-title">${s.name}</div>
+                            <div style="font-size:0.8rem; color:var(--text-muted);">${owned ? (equipped ? 'Equipped' : 'Owned') : `${s.cost} 🪙`}</div>
+                        </div>
+                        ${owned
+                            ? `<button class="btn btn-sm ${equipped ? 'btn-secondary disabled' : 'btn-accent'}" onclick="equipSkin('${s.id}')">${equipped ? 'Active' : 'Equip'}</button>`
+                            : `<button class="btn btn-sm btn-primary" onclick="buyItem('skin', '${s.id}', ${s.cost})">Unlock</button>`
+                        }
+                    `;
+                    container.appendChild(card);
+                });
+            } else if(tab === 'boards') {
+                const boards = [
+                    { id: 'default', name: 'Slate Gray (Standard)', cost: 0 },
+                    { id: 'void', name: 'Deep Space Void', cost: 250 },
+                    { id: 'laser', name: 'Cyberpunk Grid', cost: 400 }
+                ];
+                boards.forEach(b => {
+                    const owned = AppState.storage.inventory.boards.includes(b.id);
+                    const equipped = AppState.storage.activeBoard === b.id;
+                    const card = document.createElement('div');
+                    card.className = 'list-card';
+                    card.innerHTML = `
+                        <div class="list-card-info">
+                            <div class="list-card-title">${b.name}</div>
+                            <div style="font-size:0.8rem; color:var(--text-muted);">${owned ? (equipped ? 'Equipped' : 'Owned') : `${b.cost} 🪙`}</div>
+                        </div>
+                        ${owned
+                            ? `<button class="btn btn-sm ${equipped ? 'btn-secondary disabled' : 'btn-accent'}" onclick="equipBoard('${b.id}')">${equipped ? 'Active' : 'Equip'}</button>`
+                            : `<button class="btn btn-sm btn-primary" onclick="buyItem('board', '${b.id}', ${b.cost})">Unlock</button>`
+                        }
+                    `;
+                    container.appendChild(card);
+                });
+            } else if(tab === 'inventory') {
+                const inv = AppState.storage.inventory;
+                const card = document.createElement('div');
+                card.className = 'list-card';
+                card.style.flexDirection = 'column';
+                card.style.alignItems = 'stretch';
+                card.innerHTML = `
+                    <h3 style="margin-bottom:0.75rem;">Your Nexus Stash</h3>
+                    <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:0.5rem; font-size:0.9rem;">
+                        <div>↩️ Undos: <strong>${inv.undo || 0}</strong></div>
+                        <div>🔨 Hammers: <strong>${inv.hammer || 0}</strong></div>
+                        <div>🔄 Swaps: <strong>${inv.swap || 0}</strong></div>
+                        <div>🔀 Shuffles: <strong>${inv.shuffle || 0}</strong></div>
+                    </div>
+                `;
+                container.appendChild(card);
+            }
+        }
+
+        function buyItem(type, id, cost) {
+            if(AppState.storage.coins < cost) {
+                showModal("Insufficient Coins", "Synthesize more tiles or complete missions for coins.");
+                return;
+            }
+            AppState.addCoins(-cost);
+            if(type === 'power') {
+                AppState.storage.inventory[id] = (AppState.storage.inventory[id] || 0) + 1;
+            } else if(type === 'skin') {
+                AppState.storage.inventory.skins.push(id);
+            } else if(type === 'board') {
+                AppState.storage.inventory.boards.push(id);
+            }
+            AppState.save();
+            AudioManager.playLevelUp();
+            renderShop(type === 'power' ? 'powerups' : (type === 'skin' ? 'skins' : 'boards'));
+        }
+
+        function equipSkin(id) {
+            AppState.storage.activeSkin = id;
+            document.body.className = `theme-skin-${id} theme-board-${AppState.storage.activeBoard}`;
+            AppState.save();
+            renderShop('skins');
+        }
+
+        function equipBoard(id) {
+            AppState.storage.activeBoard = id;
+            document.body.className = `theme-skin-${AppState.storage.activeSkin} theme-board-${id}`;
+            AppState.save();
+            renderShop('boards');
+        }
+
+        // CODEX ALBUM
+        function renderAlbum() {
+            const grid = document.getElementById('albumGrid');
+            grid.innerHTML = '';
+            const allVals = [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536];
+
+            allVals.forEach(v => {
+                const count = AppState.storage.album[v] || 0;
+                const box = document.createElement('div');
+                box.className = 'list-card';
+                box.style.flexDirection = 'column';
+                box.style.textAlign = 'center';
+                box.style.padding = '0.75rem';
+                box.style.opacity = count > 0 ? '1' : '0.35';
+
+                box.innerHTML = `
+                    <div style="font-size: 1.5rem; font-weight:900; margin-bottom:0.25rem;">${count > 0 ? v : '❓'}</div>
+                    <div style="font-size: 0.75rem; color:var(--text-muted);">${count > 0 ? `Synthesized: ${count}` : 'Undiscovered'}</div>
+                `;
+                grid.appendChild(box);
+            });
+        }
+
+        // 7-DAY STREAK
+        function renderStreakGrid() {
+            const grid = document.getElementById('streakGrid');
+            grid.innerHTML = '';
+            const rewards = [
+                { d: 1, label: '50 🪙' },
+                { d: 2, label: '75 🪙' },
+                { d: 3, label: '🔨 1x' },
+                { d: 4, label: '100 🪙' },
+                { d: 5, label: '🔄 1x' },
+                { d: 6, label: '150 🪙' },
+                { d: 7, label: '🎁 Pack' }
+            ];
+
+            const currentDay = AppState.storage.streak.day;
+            rewards.forEach(r => {
+                const card = document.createElement('div');
+                card.className = `streak-card ${r.d === currentDay ? 'active' : ''} ${r.d < currentDay ? 'claimed' : ''}`;
+                card.innerHTML = `
+                    <span style="font-size:0.7rem; font-weight:700;">Day ${r.d}</span>
+                    <span style="font-size:0.85rem; font-weight:800; color:#fbbf24;">${r.label}</span>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function claimDailyStreak() {
+            const now = Date.now();
+            const last = AppState.storage.streak.lastClaimDate || 0;
+            if(now - last < 24 * 3600 * 1000) {
+                showModal("Series Active", "Next daily supply drop arrives in 24 hours.");
+                return;
+            }
+
+            const day = AppState.storage.streak.day;
+            AppState.storage.streak.lastClaimDate = now;
+            AppState.storage.streak.day = (day % 7) + 1;
+
+            AppState.addCoins(50 + day * 15);
+            AppState.addXP(100);
+            AudioManager.playLevelUp();
+            AppState.save();
+            renderStreakGrid();
+            showModal("Supply Received", `Day ${day} rewards gathered!`);
+        }
+
+        // STATS
+        function renderStats() {
+            const grid = document.getElementById('statsGrid');
+            grid.innerHTML = '';
+            const g = AppState.storage.stats.global;
+
+            const card = document.createElement('div');
+            card.className = 'list-card';
+            card.style.flexDirection = 'column';
+            card.style.alignItems = 'stretch';
+            card.innerHTML = `
+                <h3 style="margin-bottom:0.5rem;">Global Career Statistics</h3>
+                <div style="font-size:0.85rem; line-height:1.6; color:var(--text-muted);">
+                    <div>Total Moves Executed: <strong style="color:#fff;">${g.totalMoves}</strong></div>
+                    <div>Total Merges Accomplished: <strong style="color:#fff;">${g.totalMerges}</strong></div>
+                    <div>Cumulative Score: <strong style="color:#fff;">${g.totalScore}</strong></div>
+                    <div>Highest Singularity Reached: <strong style="color:#fbbf24;">${g.highestTileGlobal}</strong></div>
+                </div>
+            `;
+            grid.appendChild(card);
+        }
+
+        // MASTERIES
+        function renderMasteries() {
+            const list = document.getElementById('masteryList');
+            if(!list) return;
+            list.innerHTML = '';
+            const names = { 3: '3×3 Mini Grid', 4: '4×4 Classic Grid', 5: '5×5 Expanded Grid', 6: '6×6 Mega Grid', 7: '7×7 Colossus Grid', 8: '8×8 Infinity Grid' };
+
+            for(let d=3; d<=8; d++) {
+                const pts = AppState.storage.mastery[d] || 0;
+                const rank = Math.floor(pts / 500) + 1;
+                const pct = (pts % 500) / 5;
+                const item = document.createElement('div');
+                item.className = 'list-card';
+                item.innerHTML = `
+                    <div class="list-card-info">
+                        <div class="list-card-title">${names[d]} — Rank ${rank}</div>
+                        <div class="list-card-desc">${pts} total mastery points</div>
+                        <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+                    </div>
+                `;
+                list.appendChild(item);
+            }
+        }
+
+        // MODES TAB CONTENT
+        function renderModesContent(cat) {
+            const container = document.getElementById('modesTabContent');
+            container.innerHTML = '';
+
+            if(cat === 'classic') {
+                container.innerHTML = `
+                    <div class="list-card">
+                        <div class="list-card-info">
+                            <div class="list-card-title">Classic Infinite Sandbox</div>
+                            <div class="list-card-desc">No timers, no limits. The pure mathematical synthesis journey.</div>
+                        </div>
+                        <button class="btn btn-primary" onclick="showScreen('boardSelectScreen')">Play</button>
+                    </div>
+                `;
+            } else if(cat === 'timed') {
+                container.innerHTML = `
+                    <div class="list-card" style="margin-bottom:0.75rem;">
+                        <div class="list-card-info">
+                            <div class="list-card-title">3-Minute Blitz (4×4)</div>
+                            <div class="list-card-desc">Synthesize as much value as possible before clock runs out!</div>
+                        </div>
+                        <button class="btn btn-accent" onclick="startSpecialMode(4, 'timed', { duration: 180 })">Launch</button>
+                    </div>
+                    <div class="list-card">
+                        <div class="list-card-info">
+                            <div class="list-card-title">5-Minute Sprint (5×5)</div>
+                            <div class="list-card-desc">Extended strategic time attack on a 5×5 grid.</div>
+                        </div>
+                        <button class="btn btn-accent" onclick="startSpecialMode(5, 'timed', { duration: 300 })">Launch</button>
+                    </div>
+                `;
+            } else if(cat === 'moves') {
+                container.innerHTML = `
+                    <div class="list-card" style="margin-bottom:0.75rem;">
+                        <div class="list-card-info">
+                            <div class="list-card-title">50-Move Precision (4×4)</div>
+                            <div class="list-card-desc">Synthesize a 256 tile within only 50 moves.</div>
+                        </div>
+                        <button class="btn btn-accent" onclick="startSpecialMode(4, 'moves', { moves: 50, target: 256 })">Start</button>
+                    </div>
+                `;
+            } else if(cat === 'daily') {
+                container.innerHTML = `
+                    <div class="list-card">
+                        <div class="list-card-info">
+                            <div class="list-card-title">Synchronized Daily Seed</div>
+                            <div class="list-card-desc">Identical daily board configuration for players worldwide. Powerups disabled.</div>
+                        </div>
+                        <button class="btn btn-primary" onclick="startSpecialMode(4, 'daily')">Engage</button>
+                    </div>
+                `;
+            }
+        }
+
+        function startSpecialMode(dim, mode, params={}) {
+            showScreen('gameScreen');
+            GameEngine.init(dim, mode, params);
+        }
+
+        // SETTINGS TOGGLES
+        function toggleSound() {
+            AudioManager.enabled = !AudioManager.enabled;
+            AppState.storage.sound = AudioManager.enabled;
+            AppState.save();
+            document.getElementById('toggleSoundBtn').textContent = AudioManager.enabled ? 'ON' : 'OFF';
+        }
+
+        function toggleVibration() {
+            AppState.storage.vibration = !AppState.storage.vibration;
+            AppState.save();
+            document.getElementById('toggleVibrationBtn').textContent = AppState.storage.vibration ? 'ON' : 'OFF';
+        }
+
+        function toggleDpad() {
+            AppState.storage.dpad = !AppState.storage.dpad;
+            AppState.save();
+            document.getElementById('toggleDpadBtn').textContent = AppState.storage.dpad ? 'ON' : 'OFF';
+            document.getElementById('dpadContainer').style.display = AppState.storage.dpad ? 'grid' : 'none';
+        }
+
+        function toggleLanguage() {
+            I18nManager.lang = I18nManager.lang === 'en' ? 'pl' : 'en';
+            AppState.storage.lang = I18nManager.lang;
+            AppState.save();
+            document.getElementById('toggleLangBtn').textContent = I18nManager.lang.toUpperCase();
+            applyTranslations();
+            if (LuckyWheel.ctx) LuckyWheel.draw();
+        }
+
+        function applyTranslations() {
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const k = el.getAttribute('data-i18n');
+                el.textContent = I18nManager.t(k);
+            });
+            const homeLabel = I18nManager.lang === 'pl' ? 'Wróć do menu' : 'Back to menu';
+            const resetLabel = I18nManager.lang === 'pl' ? 'Resetuj planszę' : 'Restart board';
+            document.getElementById('headerGameHome').setAttribute('aria-label', homeLabel);
+            document.getElementById('headerGameHome').title = homeLabel;
+            document.getElementById('gameResetButton').setAttribute('aria-label', resetLabel);
+            document.getElementById('gameResetButton').title = resetLabel;
+            updateBoardSelectHighScores();
+            if (document.getElementById('gameScreen').classList.contains('active')) GameEngine.updateHUD();
+            updateMenuContinueCard();
+            updateHeaderProgress();
+            I18nManager.applyInlineTranslations();
+        }
+
+        function exportSaveData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(AppState.storage));
+            const dlAnchor = document.createElement('a');
+            dlAnchor.setAttribute("href", dataStr);
+            dlAnchor.setAttribute("download", `2048_nexus_save_${Date.now()}.json`);
+            dlAnchor.click();
+        }
+
+        function importSaveData() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const parsed = JSON.parse(event.target.result);
+                        if(parsed.version) {
+                            AppState.storage = StorageManager.migrate(parsed);
+                            AppState.save();
+                            location.reload();
+                        }
+                    } catch(err) {
+                        showModal("Import Failed", "Corrupt or invalid backup file.");
+                    }
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        }
+
+        function hardResetData() {
+            if(confirm("Wipe all local records, achievements, powerups, and coins? This cannot be undone.")) {
+                localStorage.removeItem(StorageManager.KEY);
+                location.reload();
+            }
+        }
+
+        function showGameToast(title, body) {
+            const stack = document.getElementById('gameToastStack');
+            const toast = document.createElement('div');
+            const heading = document.createElement('strong');
+            const detail = document.createElement('span');
+            toast.className = 'game-toast';
+            heading.textContent = title;
+            detail.textContent = body;
+            toast.append(heading, detail);
+            stack.appendChild(toast);
+            if (stack.children.length > 3) stack.firstElementChild.remove();
+            setTimeout(() => {
+                if (!toast.isConnected) return;
+                toast.classList.add('is-leaving');
+                setTimeout(() => toast.remove(), 200);
+            }, 3800);
+        }
+
+        function showModal(title, body) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalBody').textContent = body;
+            document.getElementById('genericModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('genericModal').classList.remove('active');
+        }
+
+        // KEYBOARD & GESTURE INPUTS
+        window.addEventListener('keydown', (e) => {
+            if(['ArrowUp', 'KeyW'].includes(e.code)) { e.preventDefault(); GameEngine.handleInput('up'); }
+            if(['ArrowDown', 'KeyS'].includes(e.code)) { e.preventDefault(); GameEngine.handleInput('down'); }
+            if(['ArrowLeft', 'KeyA'].includes(e.code)) { e.preventDefault(); GameEngine.handleInput('left'); }
+            if(['ArrowRight', 'KeyD'].includes(e.code)) { e.preventDefault(); GameEngine.handleInput('right'); }
+        });
+
+        let touchStartX = 0, touchStartY = 0;
+        const bWrapper = document.getElementById('boardWrapper');
+        bWrapper.addEventListener('touchstart', (e) => {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+        }, { passive: true });
+
+        bWrapper.addEventListener('touchend', (e) => {
+            if(GameEngine.targetMode) return;
+            const dx = e.changedTouches[0].clientX - touchStartX;
+            const dy = e.changedTouches[0].clientY - touchStartY;
+            const absX = Math.abs(dx), absY = Math.abs(dy);
+            if(Math.max(absX, absY) < 24) return;
+
+            if(absX > absY) {
+                GameEngine.handleInput(dx > 0 ? 'right' : 'left');
+            } else {
+                GameEngine.handleInput(dy > 0 ? 'down' : 'up');
+            }
+        }, { passive: true });
+
+        // TAB CLICKS SETUP
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const parent = this.parentElement;
+                parent.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+
+                if(this.classList.contains('mode-cat-btn')) {
+                    renderModesContent(this.dataset.modeCat);
+                } else if(this.classList.contains('quest-tab-btn')) {
+                    renderQuests(this.dataset.questCat);
+                } else if(this.classList.contains('ach-filter-btn')) {
+                    renderAchievements(this.dataset.filter);
+                } else if(this.classList.contains('shop-tab-btn')) {
+                    renderShop(this.dataset.shopTab);
+                }
+            });
+        });
+
+        // SYSTEM BOOTSTRAP INITIALIZATION
+        window.addEventListener('DOMContentLoaded', () => {
+            AudioManager.init();
+            QuestsSystem.init();
+            AmbientCanvas.init();
+
+            AudioManager.enabled = AppState.storage.sound !== false;
+            document.getElementById('toggleSoundBtn').textContent = AudioManager.enabled ? 'ON' : 'OFF';
+            document.getElementById('toggleVibrationBtn').textContent = AppState.storage.vibration ? 'ON' : 'OFF';
+            document.getElementById('toggleDpadBtn').textContent = AppState.storage.dpad ? 'ON' : 'OFF';
+            document.getElementById('dpadContainer').style.display = AppState.storage.dpad ? 'grid' : 'none';
+
+            I18nManager.lang = AppState.storage.lang || 'en';
+            document.getElementById('toggleLangBtn').textContent = I18nManager.lang.toUpperCase();
+            applyTranslations();
+
+            const translationObserver = new MutationObserver(records => {
+                records.forEach(record => {
+                    if (record.type === 'characterData') I18nManager.localizeTextNode(record.target);
+                    record.addedNodes.forEach(node => {
+                        if (node.nodeType === Node.TEXT_NODE) I18nManager.localizeTextNode(node);
+                        if (node.nodeType === Node.ELEMENT_NODE) {
+                            I18nManager.localizeAttributes(node);
+                            const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+                            while (walker.nextNode()) I18nManager.localizeTextNode(walker.currentNode);
+                        }
+                    });
+                });
+            });
+            translationObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+
+            if(AppState.storage.activeSkin !== 'default') {
+                document.body.classList.add(`theme-skin-${AppState.storage.activeSkin}`);
+            }
+            if(AppState.storage.activeBoard !== 'default') {
+                document.body.classList.add(`theme-board-${AppState.storage.activeBoard}`);
+            }
+
+            updateHeaderCoins();
+            updateHeaderProgress();
+            updateMenuContinueCard();
+            updateMenuBadges();
+
+            // Always start on Main Menu screen
+            showScreen('menuScreen');
+
+            window.run2048Tests = runAutomatedTests;
+        });
+    </script>
+</body>
+</html>

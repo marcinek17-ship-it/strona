@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#f8f1df">
+  <meta name="description" content="Kółko i krzyżyk — szybka gra dla jednej lub dwóch osób.">
+  <title>Kółko i krzyżyk</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="ambientBackground" class="ambient-background" aria-hidden="true"></div>
+  <main class="app">
+    <section id="languageScreen" class="screen menu-screen language-screen" aria-labelledby="languageTitle">
+      <div class="logo" aria-hidden="true">
+        <span class="logo-x">×</span><span class="logo-o">○</span>
+      </div>
+      <h2 id="languageTitle">Wybierz język / Choose language</h2>
+      <div class="menu-buttons language-buttons">
+        <button class="primary" data-language="pl">Polski</button>
+        <button class="secondary" data-language="en">English</button>
+      </div>
+    </section>
+
+    <section id="menuScreen" class="screen menu-screen hidden" aria-labelledby="gameTitle">
+      <div class="logo" aria-hidden="true">
+        <span class="logo-x">×</span><span class="logo-o">○</span>
+      </div>
+      <h1 id="gameTitle">Kółko i krzyżyk</h1>
+
+      <div class="menu-buttons">
+        <button id="onlineButton" class="secondary coming-soon" disabled aria-disabled="true">
+          <span id="onlineLabel">MULTIPLAYER</span>
+          <small id="onlineDetail">GRA ONLINE</small>
+          <span id="comingSoonBadge" class="soon-badge">Wkrótce</span>
+        </button>
+        <button id="openPvpButton" class="secondary">
+          <span id="twoPlayersLabel">GRA LOKALNA</span>
+          <small id="localDetail">NA TYM SAMYM URZĄDZENIU</small>
+        </button>
+        <button id="openAiButton" class="primary">
+          <span id="playComputerLabel">TRENING</span>
+          <small id="trainingDetail">GRA PRZECIWKO BOTOWI</small>
+        </button>
+      </div>
+    </section>
+
+    <section id="boardSizeScreen" class="screen menu-screen hidden" aria-labelledby="boardSizeTitle">
+      <button id="boardSizeBackButton" class="icon-button back-button" aria-label="Wróć do menu">‹</button>
+      <h2 id="boardSizeTitle">Wybierz planszę</h2>
+
+      <div class="menu-buttons size-buttons">
+        <button class="board-choice size-three" data-board-size="3">
+          <strong>3 × 3</strong>
+        </button>
+        <button class="board-choice size-five" data-board-size="5">
+          <strong>5 × 5</strong>
+        </button>
+        <button class="board-choice size-seven" data-board-size="7">
+          <strong>7 × 7</strong>
+        </button>
+      </div>
+    </section>
+
+    <section id="difficultyScreen" class="screen menu-screen hidden" aria-labelledby="difficultyTitle">
+      <button id="difficultyBackButton" class="icon-button back-button" aria-label="Wróć do wyboru planszy">‹</button>
+      <h2 id="difficultyTitle">Wybierz poziom</h2>
+
+      <div class="menu-buttons difficulty-buttons">
+        <button class="difficulty easy" data-difficulty="easy">
+          <span id="easyLabel">Łatwy</span>
+        </button>
+        <button class="difficulty medium" data-difficulty="medium">
+          <span id="mediumLabel">Średni</span>
+        </button>
+        <button class="difficulty hard" data-difficulty="hard">
+          <span id="hardLabel">Trudny</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="gameScreen" class="screen game-screen hidden" aria-labelledby="statusText">
+      <header class="topbar">
+        <button id="menuButton" class="icon-button" aria-label="Wróć do menu">‹</button>
+        <div class="round-info">
+          <strong id="statusText" aria-live="polite">Twój ruch</strong>
+        </div>
+        <button id="soundButton" class="icon-button sound-button" aria-label="Wyłącz dźwięk">♪</button>
+      </header>
+
+      <div class="scoreboard" aria-label="Wynik meczu">
+        <div id="scoreXCard" class="score-card x-card active">
+          <span id="xName">TY</span>
+          <strong id="scoreX">0</strong>
+          <small id="xMarkLabel">KRZYŻYK</small>
+        </div>
+        <div class="draw-card">
+          <span id="drawsLabel">REMISY</span>
+          <strong id="scoreDraw">0</strong>
+        </div>
+        <div id="scoreOCard" class="score-card o-card">
+          <span id="oName">KOMPUTER</span>
+          <strong id="scoreO">0</strong>
+          <small id="oMarkLabel">KÓŁKO</small>
+        </div>
+      </div>
+
+      <div id="boardWrap" class="board-wrap">
+        <canvas id="gameCanvas" width="720" height="720" tabindex="0" role="application" aria-label="Plansza kółko i krzyżyk. Użyj myszy, dotyku lub strzałek i Enter."></canvas>
+      </div>
+
+      <p id="winRule" class="win-rule">Ułóż 3 w rzędzie</p>
+
+      <div class="game-actions">
+        <button id="restartButton" class="secondary compact">Nowa runda</button>
+        <button id="resetScoreButton" class="text-button">Wyzeruj wynik</button>
+      </div>
+    </section>
+  </main>
+
+  <button id="languageToggle" class="language-switch hidden" aria-label="Switch to English">EN</button>
+
+  <script src="game.js"></script>
+</body>
+</html>

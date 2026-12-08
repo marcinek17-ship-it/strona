@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kolorowe Bloki</title>
+  <link rel="stylesheet" href="game.css">
+</head>
+<body>
+  <main class="game">
+    <header class="heading"><h1>Kolorowe <span>Bloki</span></h1><button id="menu-button" class="icon-button" type="button" aria-label="Menu">☰</button></header>
+    <div class="scorecards"><div class="scorecard"><small>WYNIK</small><strong id="score">0</strong></div><div class="scorecard best"><small>REKORD</small><strong id="best">0</strong></div></div>
+    <div id="message" class="message" role="status" aria-live="polite"></div>
+    <div id="board" class="board" role="grid" aria-label="Plansza 8 na 8"></div>
+    <div class="tray-label"><span>TWOJE KLOCKI</span><span id="tray-counter">3 / 3</span></div>
+    <div id="tray" class="tray" aria-label="Dostępne klocki"></div>
+  </main>
+  <div id="drag-ghost" class="drag-ghost" hidden></div>
+  <div id="overlay" class="overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><span id="dialog-kicker" class="eyebrow">KOLOROWE BLOKI</span><h2 id="dialog-title"></h2><p id="dialog-text"></p><div id="dialog-score" class="dialog-score" hidden></div><div class="dialog-actions"><button id="primary-button" class="primary-button" type="button"></button><button id="secondary-button" class="secondary-button" type="button" hidden></button></div></div></div>
+  <script src="game.js"></script>
+</body>
+</html>

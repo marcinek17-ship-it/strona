@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#07111f">
+  <meta name="description" content="Ping Pong — dynamiczny pojedynek z botem w widoku zza stołu.">
+  <title>Ping Pong</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="arena-glow" aria-hidden="true"></div>
+
+  <main class="app">
+    <section id="menuScreen" class="screen menu-screen" aria-labelledby="gameTitle">
+      <div class="logo" aria-hidden="true">
+        <span class="paddle-mark left"></span>
+        <span class="ball-mark"></span>
+        <span class="paddle-mark right"></span>
+      </div>
+      <p class="eyebrow">MINI GRA</p>
+      <h1 id="gameTitle">Ping Pong</h1>
+
+      <div class="menu-buttons">
+        <button id="playBotButton" class="primary">
+          <span>GRAJ Z BOTEM</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="difficultyScreen" class="screen menu-screen hidden" aria-labelledby="difficultyTitle">
+      <button id="difficultyBackButton" class="icon-button back-button" aria-label="Wróć do menu">‹</button>
+      <p class="eyebrow">GRA Z BOTEM</p>
+      <h2 id="difficultyTitle">Wybierz poziom</h2>
+
+      <div class="menu-buttons difficulty-buttons">
+        <button class="difficulty easy" data-difficulty="easy">ŁATWY</button>
+        <button class="difficulty medium" data-difficulty="medium">ŚREDNI</button>
+        <button class="difficulty hard" data-difficulty="hard">TRUDNY</button>
+      </div>
+    </section>
+
+    <section id="gameScreen" class="screen game-screen hidden" aria-labelledby="statusText">
+      <header class="topbar">
+        <button id="menuButton" class="icon-button" aria-label="Wróć do menu">‹</button>
+        <div class="round-info">
+          <span id="difficultyLabel">POZIOM ŚREDNI</span>
+          <strong id="statusText" aria-live="polite">Przygotuj się</strong>
+        </div>
+        <button id="soundButton" class="icon-button sound-button" aria-label="Wyłącz dźwięk">♪</button>
+      </header>
+
+      <div class="scoreboard" aria-label="Wynik meczu">
+        <div class="score-card player-score">
+          <span>TY</span>
+          <strong id="playerScore">0</strong>
+        </div>
+        <div class="score-divider">
+          <span>DO 5</span>
+          <b>:</b>
+        </div>
+        <div class="score-card bot-score">
+          <span>BOT</span>
+          <strong id="botScore">0</strong>
+        </div>
+      </div>
+
+      <div class="game-wrap">
+        <canvas id="gameCanvas" width="900" height="1100" tabindex="0" role="application" aria-label="Stół do ping-ponga. Poruszaj paletką myszką, palcem lub klawiszami A i D."></canvas>
+        <div id="messageOverlay" class="message-overlay hidden">
+          <strong id="messageTitle">Wygrana!</strong>
+          <span id="messageText">5 : 3</span>
+          <button id="playAgainButton" class="primary compact">ZAGRAJ PONOWNIE</button>
+          <button id="overlayMenuButton" class="text-button">WRÓĆ DO MENU</button>
+        </div>
+      </div>
+
+      <p class="controls">Mysz / dotyk / A D — sterowanie paletką</p>
+      <button id="restartButton" class="text-button restart-button">ZACZNIJ MECZ OD NOWA</button>
+    </section>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>

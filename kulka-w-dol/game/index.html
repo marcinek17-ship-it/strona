@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kulka w Dół</title>
+  <style>
+    *{box-sizing:border-box}html,body{height:100%;margin:0}body{display:grid;place-items:center;overflow:hidden;background:#142b31;color:#f8f6ea;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}button{font:inherit;cursor:pointer}
+    .game{position:relative;width:min(100vw,calc(100dvh * 420 / 760),540px);aspect-ratio:420/760;max-height:100dvh;overflow:hidden;background:#153940;touch-action:none;user-select:none;-webkit-user-select:none}canvas{display:block;width:100%;height:100%;touch-action:none}
+    .hud{position:absolute;inset:0 0 auto;z-index:1;display:flex;align-items:flex-start;justify-content:space-between;padding:14px 14px;pointer-events:none}.level{display:grid;gap:1px;padding:8px 11px;border:1px solid #ffffff50;border-radius:11px;background:#102e38d9;box-shadow:0 4px 12px #0b263355}.level small{color:#c7e9e3;font-size:.62rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase}.level strong{font-size:1.15rem;line-height:1;font-variant-numeric:tabular-nums}.controls{position:absolute;top:15px;right:14px;z-index:3;display:flex;gap:6px}.control{width:37px;height:34px;padding:0;border:1px solid #ffffff74;border-radius:9px;color:#fff;background:#102e38e6;font-size:.75rem;font-weight:900}
+    .overlay{position:absolute;inset:0;z-index:2;display:grid;place-items:center;padding:18px;background:linear-gradient(#0b252c66,#0b252caa)}.overlay[hidden]{display:none}.panel{width:min(100%,315px);padding:26px 23px;text-align:center;border:2px solid #ffffffa8;border-radius:20px;background:#173943f2;box-shadow:0 12px 0 #09283288,0 22px 45px #06182088}.panel h1{margin:0 0 11px;font-size:clamp(1.7rem,8vw,2.4rem);line-height:1.05;letter-spacing:-.05em}.panel p{margin:0 0 14px;color:#d9ece7;font-size:.91rem;line-height:1.42}.level-picker{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 auto 16px;color:#d9ece7;font-size:.82rem;font-weight:800}.level-picker select{max-width:95px;padding:5px 8px;border:1px solid #ffffff80;border-radius:8px;color:#fff;background:#204e57;font:inherit}.play{min-width:170px;padding:11px 22px;border:0;border-bottom:5px solid #ad5b36;border-radius:12px;background:#f5bc63;color:#263133;font-size:1.08rem;font-weight:900}.play:hover{background:#ffcf80}.play:active{transform:translateY(3px);border-bottom-width:2px}.hint{display:block;margin-top:12px;color:#c5e1dd;font-size:.73rem}
+    @media(max-width:440px){.panel{padding:21px 16px}.game{width:100vw}}
+  </style>
+</head>
+<body>
+  <main class="game" id="game" aria-label="Kulka w Dół">
+    <canvas id="scene" width="420" height="760" aria-label="Kulka na torze przeszkód"></canvas>
+    <div class="hud"><div class="level"><small id="level-label">Poziom</small><strong id="level-number">1</strong></div></div>
+    <div class="controls"><button class="control" id="language" type="button" aria-label="Switch to English">EN</button><button class="control" id="sound" type="button" aria-label="Wyłącz dźwięk" aria-pressed="true">🔊</button></div>
+    <div class="overlay" id="overlay"><div class="panel"><h1 id="title">Kulka w Dół</h1><p id="message">Spadaj po rampach, skacz nad kolcami i uważaj na ruchome oraz kruche odcinki toru.</p><label class="level-picker"><span id="picker-label">Poziom</span><select id="level-picker" aria-label="Wybierz poziom"><option value="1">1</option></select></label><button class="play" id="play" type="button">Graj</button><small class="hint" id="hint">Spacja, kliknięcie lub dotyk = skok</small></div></div>
+  </main>
+  <script src="levels.js" defer></script><script src="game.js" defer></script>
+</body>
+</html>

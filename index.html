@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Darmowe gry przeglądarkowe stworzone niezależnie. Zagraj od razu, bez instalowania.">
+  <title>Gierki — zagraj w przeglądarce</title>
+  <style>
+    :root { --page-bg:#121413; --header-bg:#ecebe7; --ink:#f3f0e8; --muted:#b3b1a9; --header-ink:#1b211e; --header-muted:#48524d; --header-control-bg:#f8f8f5; --header-control-ink:#1b211e; --header-control-placeholder:#66706a; --cyan:#d4a24f; --line:rgba(231,226,211,.14); --header-line:rgba(24,30,26,.18); }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body { display:flex; flex-direction:column; min-height:100vh; margin:0; min-width:320px; color:var(--ink); background:var(--page-bg); font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    a { color:inherit; text-decoration:none; }
+    .shell { width:calc(100% - 32px); margin-inline:auto; }
+    main { flex:1; }
+    .site-header { border-bottom:1px solid var(--header-line); color:var(--header-ink); background:var(--header-bg); }
+    .header-inner { width:min(1700px,calc(100% - 32px)); min-height:76px; margin:auto; display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,600px) minmax(0,1fr); align-items:center; gap:18px; }
+    .brand { display:flex; align-items:center; gap:12px; font-weight:900; letter-spacing:-.04em; font-size:1.3rem; }
+    .logo { display:grid; place-items:center; width:38px; height:38px; border-radius:12px; color:#1c1912; background:linear-gradient(135deg,var(--cyan),#9aa9a6); box-shadow:0 8px 28px rgba(212,162,79,.2); }
+    .browse-controls { display:flex; align-items:center; gap:9px; min-width:0; }
+    .search { display:flex; flex:1; align-items:center; gap:10px; min-width:0; height:42px; padding:0 14px; border:1px solid var(--header-line); border-radius:11px; background:var(--header-control-bg); color:var(--header-control-placeholder); }
+    .search:focus-within { border-color:var(--cyan); box-shadow:0 0 0 2px rgba(212,162,79,.16); }
+    .search input { width:100%; min-width:0; border:0; outline:0; color:var(--header-control-ink); background:transparent; font:inherit; font-size:.94rem; }
+    .search input::placeholder { color:var(--header-control-placeholder); }
+    .color-controls { display:flex; align-items:center; justify-self:end; gap:12px; white-space:nowrap; }
+    .color-control { display:flex; align-items:center; gap:6px; color:var(--header-muted); font-size:.8rem; font-weight:700; cursor:pointer; }
+    .color-control input { width:32px; height:32px; padding:2px; border:1px solid var(--header-line); border-radius:7px; background:transparent; cursor:pointer; }
+    .color-control input::-webkit-color-swatch-wrapper { padding:0; }
+    .color-control input::-webkit-color-swatch { border:0; border-radius:4px; }
+    .color-control input::-moz-color-swatch { border:0; border-radius:4px; }
+    section { padding:22px 0 64px; }
+    h2 { margin:0; letter-spacing:-.04em; font-size:clamp(1.65rem,3vw,2.25rem); }
+    .empty-state { margin:18px 0; color:var(--muted); }
+    .game-card { position:relative; min-width:0; padding:0; background:transparent; transition:transform .18s; }
+    .game-card[hidden] { display:none; }
+    .game-card:hover { transform:translateY(-3px); }
+    .thumbnail { aspect-ratio:4/3; display:flex; align-items:center; justify-content:center; overflow:hidden; border-radius:11px; background:radial-gradient(circle at 50% 10%,#4c58bc,#171448 65%); }
+    .game-card:hover .thumbnail { outline:2px solid var(--cyan); outline-offset:2px; }
+    .catalog-grid { display:grid; width:min(100%,1800px); grid-template-columns:repeat(8,minmax(0,1fr)); grid-auto-rows:clamp(145px,11vw,220px); grid-auto-flow:dense; gap:14px; padding:2px; }
+    .catalog-grid .game-card { display:block; min-width:0; height:100%; border-radius:11px; box-shadow:0 7px 18px rgba(0,0,0,.2); }
+    .catalog-grid .game-card[hidden] { display:none; }
+    .catalog-grid .thumbnail { width:100%; height:100%; aspect-ratio:auto; }
+    .catalog-grid .featured-game { grid-column:span 2; grid-row:span 2; }
+    .catalog-grid .medium-game { grid-column:span 2; }
+    .catalog-grid .featured-game .thumbnail > div { transform:scale(1.9); }
+    .catalog-grid .medium-game .thumbnail > div { transform:scale(1.45); }
+    .catalog-grid .featured-game[data-category="sim"] .thumbnail { background:radial-gradient(circle at 50% 20%,#577780,#1a2e36 72%); }
+    .catalog-grid .featured-game[data-category="arcade"] .thumbnail { background:radial-gradient(circle at 50% 20%,#6560b7,#1b1b50 72%); }
+    .catalog-grid .medium-game[data-category="logic"] .thumbnail { background:radial-gradient(circle at 50% 30%,#5368a6,#182345 75%); }
+    .mini-stack { display:grid; gap:3px; align-items:end; width:120px; }
+    .mini-stack span { display:block; height:18px; border-radius:5px; margin:auto; box-shadow:0 4px 0 rgba(0,0,0,.15); }
+    .mini-stack span:nth-child(1) { width:44px; background:#a78bfa; }.mini-stack span:nth-child(2) { width:66px; background:#f6c657; }.mini-stack span:nth-child(3) { width:91px; background:#60d6f5; }.mini-stack span:nth-child(4) { width:116px; background:#36b890; }
+    .nexus-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; width:122px; padding:9px; border-radius:13px; background:rgba(7,12,31,.52); }.nexus-grid span { display:grid; place-items:center; aspect-ratio:1; border-radius:6px; background:#24345c; color:#edf1ff; font-size:.71rem; font-weight:900; }.nexus-grid span:nth-child(2) { background:#5368d8; }.nexus-grid span:nth-child(6) { background:#d49c3e; }.nexus-grid span:nth-child(11) { background:#9149cc; }.nexus-grid span:nth-child(16) { background:#e05c7e; }
+    .warehouse-mini { position:relative; width:142px; height:100px; overflow:hidden; border-radius:12px; background:linear-gradient(145deg,#54717c,#1d2d36 56%,#0d171d); box-shadow:0 12px 22px rgba(0,0,0,.27); }.warehouse-mini::before { content:""; position:absolute; left:13px; right:13px; bottom:15px; height:35px; background:repeating-linear-gradient(90deg,#b48a4d 0 23px,#6e4f2d 24px 27px); border-radius:3px; box-shadow:0 -8px #98723f; }.warehouse-mini::after { content:"WAREHOUSE"; position:absolute; top:15px; left:15px; color:#f4dfae; font-size:.65rem; font-weight:900; letter-spacing:.09em; }
+    .tic-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:132px;padding:9px;border-radius:14px;background:#10182e;box-shadow:0 14px 28px #05081366 }.tic-grid span { display:grid;place-items:center;aspect-ratio:1;border-radius:6px;background:#222d4b;color:#6cf4ff;font-size:1.8rem;font-weight:900;line-height:1 }.tic-grid span:nth-child(even) { color:#ffcd57 }
+    .bird-mini{position:relative;width:140px;height:120px}.bird-mini::before,.bird-mini::after{content:"";position:absolute;right:5px;width:42px;height:40px;border-radius:6px;background:linear-gradient(90deg,#246f75,#71bcaa 30%,#246f75)}.bird-mini::before{top:0}.bird-mini::after{bottom:0}.bird-mini span{position:absolute;left:15px;top:44px;width:37px;height:31px;border-radius:50%;background:#ffcb53;box-shadow:inset -5px -5px #ef9b41}.bird-mini span::before{content:"";position:absolute;right:6px;top:6px;width:7px;height:7px;border-radius:50%;background:#163743}.bird-mini span::after{content:"";position:absolute;right:-11px;top:14px;border:7px solid transparent;border-left:13px solid #f0823d}
+    .down-mini{position:relative;width:140px;height:120px}.down-mini i{position:absolute;height:6px;border-radius:6px;background:#e3d7aa;box-shadow:0 3px #183843}.down-mini i:nth-child(1){top:27px;left:8px;width:91px}.down-mini i:nth-child(2){top:59px;right:4px;width:97px}.down-mini i:nth-child(3){top:91px;left:8px;width:91px}.down-mini b{position:absolute;left:28px;top:6px;width:23px;height:23px;border:2px solid #9a5c36;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff5b4,#ffc451 62%,#dc8b3c)}.down-mini em{position:absolute;left:60px;top:14px;color:#fa805f;font-style:normal;font-size:1.1rem}
+    .orbit-mini{position:relative;width:140px;height:140px;display:grid;place-items:center}.orbit-mini::before{content:"";width:110px;height:110px;border:2px solid #8fc5e4;border-radius:50%;box-shadow:0 0 0 15px #ffffff08}.orbit-mini::after{content:"";position:absolute;width:60px;height:60px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff,#d5dce9 60%,#9fb0ca);box-shadow:0 8px 26px #0006}.orbit-mini span{position:absolute;top:10px;left:70px;width:22px;height:22px;z-index:1;border-radius:6px 6px 12px 12px;background:#ff7468;transform:rotate(35deg);box-shadow:0 0 16px #ff7468aa}
+    .game-card h3 { position:absolute; inset:auto 0 0; margin:0; padding:26px 12px 11px; border-radius:0 0 11px 11px; color:#fff; background:linear-gradient(transparent,rgba(0,0,0,.82)); font-size:1rem; line-height:1.3; letter-spacing:-.01em; opacity:0; transform:translateY(6px); transition:opacity .18s,transform .18s; pointer-events:none; }
+    .game-card:hover h3,.game-card:focus-visible h3 { opacity:1; transform:none; }
+    @media (hover:none) { .game-card h3 { opacity:1; transform:none; } }
+    footer { border-top:1px solid var(--line); padding:34px 0 22px; color:var(--muted); font-size:.88rem; }
+    .footer-grid { display:grid; grid-template-columns:2fr 1fr 1fr; gap:35px; padding-bottom:30px; }
+    .footer-grid h2 { margin:0 0 10px; color:var(--ink); font-size:1rem; letter-spacing:0; }
+    .footer-grid p { max-width:380px; margin:0; line-height:1.6; }
+    .footer-list { display:grid; gap:7px; margin:0 0 11px; padding:0; list-style:none; }
+    footer a:hover { color:var(--cyan); text-decoration:underline; }
+    footer a:focus-visible { outline:2px solid var(--cyan); outline-offset:3px; }
+    .footer-note { font-size:.76rem; }
+    .footer-bottom { border-top:1px solid var(--line); padding-top:16px; font-size:.78rem; }
+    @media (max-width:1500px) { .catalog-grid { grid-template-columns:repeat(6,minmax(0,1fr)); grid-auto-rows:clamp(145px,14vw,220px); } }
+    @media (max-width:1100px) { .header-inner { grid-template-columns:1fr auto; gap:9px 14px; padding:12px 0; } .browse-controls { grid-column:1/-1; grid-row:2; } .color-controls { grid-column:2; grid-row:1; } .catalog-grid { grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:clamp(145px,23vw,220px); gap:12px; } }
+    @media (max-width:760px) { .shell { width:calc(100% - 28px); } section { padding-bottom:56px; } .footer-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:25px; } .footer-grid > :first-child { grid-column:1/-1; } }
+    @media (max-width:600px) { .catalog-grid { grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:calc((100vw - 40px)/2); } .catalog-grid .featured-game .thumbnail > div { transform:scale(1.8); } }
+    @media (max-width:540px) { .footer-grid { grid-template-columns:1fr; } .footer-grid > :first-child { grid-column:auto; } }
+    @media (max-width:420px) { .color-controls { gap:6px; } .color-control { font-size:.72rem; } .color-control input { width:28px; height:28px; } }
+    .blocks-card .thumbnail img{display:block;width:100%;height:100%;object-fit:cover}
+    .blocks-card h3{z-index:2}
+    .bird-card .thumbnail img,.tic-card .thumbnail img{display:block;width:100%;height:100%;object-fit:cover}
+    .artwork-card .thumbnail img{display:block;width:100%;height:100%;object-fit:cover}
+    .artwork-card h3{z-index:2}
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Gierki — strona główna"><span class="logo">▶</span>Gierki</a>
+      <div class="browse-controls">
+        <label class="search"><span aria-hidden="true">⌕</span><input id="game-search" type="search" placeholder="Szukaj gry..." aria-label="Szukaj gry" autocomplete="off"></label>
+      </div>
+      <div class="color-controls" aria-label="Kolory strony">
+        <label class="color-control">Góra <input id="header-color" type="color" value="#ecebe7" aria-label="Kolor górnego paska"></label>
+        <label class="color-control">Tło <input id="page-color" type="color" value="#121413" aria-label="Kolor tła strony"></label>
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <section id="games" aria-label="Wszystkie gry">
+      <div class="catalog-grid" id="game-rail" aria-label="Wszystkie gry">
+        <a class="game-card artwork-card" data-category="logic" href="games/fruit-fusion/index.html" aria-label="Zagraj w Fruit Fusion">
+          <div class="thumbnail"><img src="assets/fruit-fusion-thumbnail.svg" alt="" loading="lazy"></div>
+          <h3>Fruit Fusion</h3>
+        </a>
+        <a class="game-card artwork-card" data-category="arcade" href="games/core-breaker/index.html" aria-label="Zagraj w Core Breaker">
+          <div class="thumbnail"><img src="assets/core-breaker-thumbnail.svg" alt="" loading="lazy"></div>
+          <h3>Core Breaker</h3>
+        </a>
+        <a class="game-card artwork-card" data-category="arcade" href="games/tower-stack/index.html" aria-label="Zagraj w Tower Stack">
+          <div class="thumbnail"><img src="assets/tower-stack-thumbnail.svg" alt="" loading="lazy"></div>
+          <h3>Tower Stack</h3>
+        </a>
+        <a class="game-card artwork-card" data-category="logic" href="games/minesweeper-pro/index.html" aria-label="Zagraj w Minesweeper">
+          <div class="thumbnail"><img src="assets/minesweeper-thumbnail.svg" alt="" loading="lazy"></div>
+          <h3>Minesweeper</h3>
+        </a>
+        <a class="game-card artwork-card" data-category="board" href="games/ludo/index.html" aria-label="Zagraj w Ludo">
+          <div class="thumbnail"><img src="assets/ludo-thumbnail.svg" alt="" loading="lazy"></div>
+          <h3>Ludo</h3>
+        </a>
+        <a class="game-card featured-game" data-category="sim" href="games/warehouse-company/index.html" aria-label="Zagraj w Warehouse Company">
+          <div class="thumbnail"><div class="warehouse-mini"></div></div>
+          <h3>Warehouse Company</h3>
+        </a>
+        <a class="game-card medium-game artwork-card" data-category="logic" href="games/2048-nexus/index.html" aria-label="Zagraj w 2048 Nexus">
+          <div class="thumbnail"><img src="assets/2048-nexus-thumbnail.svg" alt="" loading="lazy"></div>
+          <h3>2048 Nexus</h3>
+        </a>
+        <a class="game-card featured-game blocks-card" data-category="logic" href="games/kolorowe-bloki/index.html" aria-label="Zagraj w Kolorowe Bloki">
+          <div class="thumbnail"><img src="assets/kolorowe-bloki-thumbnail.svg" alt="" loading="lazy"></div>
+          <h3>Kolorowe Bloki</h3>
+        </a>
+        <a class="game-card tic-card" data-category="logic" href="games/kolko-i-krzyzyk/index.html" aria-label="Zagraj w Kółko i krzyżyk">
+          <div class="thumbnail"><img src="assets/kolko-i-krzyzyk-thumbnail.svg" alt="" loading="lazy"></div>
+          <h3>Kółko i krzyżyk</h3>
+        </a>
+        <a class="game-card bird-card" data-category="arcade" href="games/ptasi-lot/index.html" aria-label="Zagraj w Ptasi Lot">
+          <div class="thumbnail"><img src="assets/ptasi-lot-thumbnail.svg" alt="" loading="lazy"></div>
+          <h3>Ptasi Lot</h3>
+        </a>
+        <a class="game-card" data-category="arcade" href="games/kulka-w-dol/index.html" aria-label="Zagraj w Kulka w Dół">
+          <div class="thumbnail" style="background:linear-gradient(160deg,#1c5560,#1d4a52 60%,#15333e)"><div class="down-mini" aria-hidden="true"><i></i><i></i><i></i><b></b><em>▲</em></div></div>
+          <h3>Kulka w Dół</h3>
+        </a>
+        <a class="game-card" data-category="arcade" href="games/orbit-hop/index.html" aria-label="Zagraj w Orbit Hop">
+          <div class="thumbnail" style="background:radial-gradient(circle at 50% 45%,#34415d,#161b26 70%)"><div class="orbit-mini" aria-hidden="true"><span></span></div></div>
+          <h3>Orbit Hop</h3>
+        </a>
+      </div>
+      <p class="empty-state" id="empty-state" hidden role="status">Nie znaleziono gier.</p>
+    </section>
+  </main>
+  <footer>
+    <div class="shell footer-grid">
+      <div><h2>Gierki</h2><p>Gry przeglądarkowe tworzone niezależnie. Otwórz grę i graj bez instalowania.</p></div>
+      <div><h2>Informacje</h2><ul class="footer-list"><li><a href="o-stronie.html">O stronie</a></li><li><a href="polityka-prywatnosci.html">Polityka prywatności</a></li><li><a href="regulamin.html">Warunki korzystania</a></li></ul></div>
+      <div><h2>Kontakt</h2><p>Pytania i zgłoszenia dotyczące gier: <a href="kontakt.html">przejdź do strony kontaktowej</a>.</p></div>
+    </div>
+    <div class="shell footer-bottom">© 2026 Gierki. Wszystkie gry są tworzone niezależnie.</div>
+  </footer>
+  <script>
+    const games = document.querySelectorAll('#game-rail .game-card[data-category]');
+    const search = document.getElementById('game-search');
+    const emptyState = document.getElementById('empty-state');
+    function updateGames() {
+      const query = search.value.trim().toLocaleLowerCase('pl');
+      let visible = 0;
+      games.forEach(game => {
+        const matchesSearch = game.querySelector('h3').textContent.toLocaleLowerCase('pl').includes(query);
+        game.hidden = !matchesSearch;
+        if (!game.hidden) visible++;
+      });
+      emptyState.hidden = visible !== 0;
+    }
+    search.addEventListener('input', updateGames);
+    const colorSettings = [
+      { input:document.getElementById('header-color'), variable:'--header-bg', key:'gierki-header-color-v2' },
+      { input:document.getElementById('page-color'), variable:'--page-bg', key:'gierki-page-color' }
+    ];
+    function applyColor(variable, value) {
+      const root = document.documentElement;
+      root.style.setProperty(variable, value);
+      const rgb = [1, 3, 5].map(index => parseInt(value.slice(index, index + 2), 16));
+      const light = (rgb[0] * 299 + rgb[1] * 587 + rgb[2] * 114) / 1000 > 150;
+      if (variable === '--page-bg') {
+        root.style.setProperty('--ink', light ? '#1b211e' : '#f3f0e8');
+        root.style.setProperty('--muted', light ? '#48524d' : '#b3b1a9');
+        root.style.setProperty('--line', light ? 'rgba(24,30,26,.18)' : 'rgba(231,226,211,.14)');
+      } else {
+        root.style.setProperty('--header-ink', light ? '#1b211e' : '#f3f0e8');
+        root.style.setProperty('--header-muted', light ? '#48524d' : '#b3b1a9');
+        root.style.setProperty('--header-line', light ? 'rgba(24,30,26,.18)' : 'rgba(231,226,211,.14)');
+        root.style.setProperty('--header-control-bg', light ? '#f8f8f5' : '#101411');
+        root.style.setProperty('--header-control-ink', light ? '#1b211e' : '#f3f0e8');
+        root.style.setProperty('--header-control-placeholder', light ? '#66706a' : '#92958d');
+      }
+    }
+    colorSettings.forEach(({input, variable, key}) => {
+      try {
+        const saved = localStorage.getItem(key);
+        if (saved && /^#[0-9a-f]{6}$/i.test(saved)) input.value = saved;
+      } catch (_) { /* Kolory nadal działają, jeśli zapis w przeglądarce jest wyłączony. */ }
+      applyColor(variable, input.value);
+      input.addEventListener('input', () => {
+        applyColor(variable, input.value);
+        try { localStorage.setItem(key, input.value); } catch (_) { /* Brak zapisu nie blokuje zmiany koloru. */ }
+      });
+    });
+    updateGames();
+  </script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" fill="none">
+  <defs>
+    <radialGradient id="bg" cx=".4" cy=".15" r="1"><stop stop-color="#405b99"/><stop offset=".6" stop-color="#1a294e"/><stop offset="1" stop-color="#10172e"/></radialGradient>
+    <linearGradient id="panel" x2="1" y2="1"><stop stop-color="#3b5281"/><stop offset="1" stop-color="#1c2a4d"/></linearGradient>
+    <linearGradient id="cyan" x2=".8" y2="1"><stop stop-color="#c0fbff"/><stop offset=".45" stop-color="#6cf4ff"/><stop offset="1" stop-color="#27adce"/></linearGradient>
+    <linearGradient id="gold" x2=".7" y2="1"><stop stop-color="#fff1ae"/><stop offset=".5" stop-color="#ffcd57"/><stop offset="1" stop-color="#e89535"/></linearGradient>
+    <filter id="shadow" x="-45%" y="-45%" width="200%" height="220%"><feDropShadow dx="0" dy="9" stdDeviation="6" flood-color="#060c21" flood-opacity=".7"/></filter>
+    <g id="cross" stroke="url(#cyan)" stroke-width="15" stroke-linecap="round"><path d="m-15-15 30 30m0-30-30 30"/></g>
+    <circle id="ring" r="21" stroke="url(#gold)" stroke-width="12"/>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h400v320H0z"/>
+  <circle cx="55" cy="278" r="100" fill="#46d9ef" opacity=".055"/>
+  <g transform="translate(205 111) rotate(-9)" filter="url(#shadow)">
+    <rect x="-132" y="-143" width="264" height="264" rx="20" fill="#101a34" stroke="#7f9bc1" stroke-width="3"/>
+    <g fill="url(#panel)" stroke="#6885ad" stroke-opacity=".25">
+      <rect x="-120" y="-131" width="76" height="76" rx="10"/><rect x="-38" y="-131" width="76" height="76" rx="10"/><rect x="44" y="-131" width="76" height="76" rx="10"/>
+      <rect x="-120" y="-49" width="76" height="76" rx="10"/><rect x="-38" y="-49" width="76" height="76" rx="10"/><rect x="44" y="-49" width="76" height="76" rx="10"/>
+      <rect x="-120" y="33" width="76" height="76" rx="10"/><rect x="-38" y="33" width="76" height="76" rx="10"/><rect x="44" y="33" width="76" height="76" rx="10"/>
+    </g>
+    <use href="#cross" x="-82" y="-93"/><use href="#ring" x="0" y="-93"/>
+    <use href="#ring" x="-82" y="-11"/><use href="#cross" x="0" y="-11"/>
+    <use href="#cross" x="82" y="71"/><use href="#ring" x="0" y="71"/>
+    <path d="m-102-113 204 204" stroke="#a8faff" stroke-width="7" stroke-linecap="round" opacity=".6"/>
+  </g>
+  <g filter="url(#shadow)" transform="translate(99 238) rotate(-15)">
+    <path d="m-31-31 62 62m0-62-62 62" stroke="#19839f" stroke-width="26" stroke-linecap="round" transform="translate(0 6)"/>
+    <path d="m-31-31 62 62m0-62-62 62" stroke="url(#cyan)" stroke-width="26" stroke-linecap="round"/>
+    <path d="m-31-34 61 61m1-61-18 18" stroke="#e1ffff" stroke-opacity=".7" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g filter="url(#shadow)" transform="translate(296 239) rotate(12)">
+    <ellipse cy="7" rx="39" ry="41" stroke="#b67129" stroke-width="22"/>
+    <ellipse rx="39" ry="41" stroke="url(#gold)" stroke-width="22"/>
+    <path d="M-36-16a39 41 0 0 1 57-19" stroke="#fff6c9" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>

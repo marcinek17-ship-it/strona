@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Core Breaker — Knife & Laser Arcade</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="theme-bronze">
+  <div id="game-shell">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Decorative Arena Frame Overlay -->
+    <div class="arena-frame" aria-hidden="true">
+      <span class="corner tl"></span>
+      <span class="corner tr"></span>
+      <span class="corner bl"></span>
+      <span class="corner br"></span>
+    </div>
+
+    <!-- Top HUD -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-left">
+        <button id="btn-home" class="icon-btn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>
+        </button>
+        <div class="stat-pill stage-pill">
+          <span id="hud-stage-label" class="pill-label">POZIOM</span>
+          <span id="hud-stage-val" class="pill-val">1/25</span>
+        </div>
+        <span id="hud-tier-badge" class="tier-mini-badge">TIER I</span>
+      </div>
+
+      <div class="hud-center">
+        <div id="hud-boss-tag" class="boss-tag hidden">BOSS</div>
+        <div id="hud-score-val" class="score-big">0</div>
+      </div>
+
+      <div class="hud-right">
+        <div class="stat-pill shard-pill">
+          <span class="shard-gem">◆</span>
+          <span id="hud-shards-val" class="pill-val">0</span>
+        </div>
+        <button id="btn-sound" class="icon-btn" aria-label="Sound"><span id="sound-icon">🔊</span></button>
+        <button id="btn-lang-hud" class="lang-btn">PL</button>
+      </div>
+    </header>
+
+    <!-- Left Ammo Rack -->
+    <div id="ammo-rack" class="ammo-rack hidden" aria-hidden="true"></div>
+
+    <!-- Version Tag (bottom-right) -->
+    <div class="ver-tag" aria-hidden="true">v2.1</div>
+
+    <!-- Boss Warning Banner -->
+    <div id="boss-banner" class="boss-banner hidden">
+      <div class="boss-banner-kicker" id="boss-banner-kicker">UWAGA — BOSS!</div>
+      <div class="boss-banner-name" id="boss-banner-name">Żelazny Bastion</div>
+      <div class="boss-banner-hint" id="boss-banner-hint">Omijaj stalowy pancerz!</div>
+    </div>
+
+    <!-- Stage / Checkpoint Toast -->
+    <div id="stage-toast" class="stage-toast hidden">
+      <span id="stage-toast-text">RDZEŃ ROZBITY!</span>
+    </div>
+
+    <!-- Main Menu -->
+    <div id="overlay-menu" class="overlay hidden">
+      <div class="menu-top-bar">
+        <div class="stat-pill shard-pill">
+          <span class="shard-gem">◆</span>
+          <span id="menu-shards-val" class="pill-val">0</span>
+        </div>
+        <div class="menu-top-actions">
+          <button id="btn-sound-menu" class="icon-btn" aria-label="Sound"><span id="sound-icon-menu">🔊</span></button>
+          <button id="btn-lang-menu" class="lang-btn">PL</button>
+        </div>
+      </div>
+
+      <div class="menu-hero">
+        <div class="title-glow">CORE BREAKER</div>
+
+        <div class="menu-preview-wrap framed-panel">
+          <canvas id="menu-weapon-preview" width="140" height="140"></canvas>
+          <div id="menu-equipped-name" class="equipped-label">Klasyczny Nóż</div>
+        </div>
+
+        <div class="mode-cards">
+          <!-- Campaign Mode (5 Tiers + NG+) -->
+          <div class="mode-box campaign-box framed-panel">
+            <div class="mode-head">
+              <span id="lbl-mode-campaign" class="mode-title">KAMPANIA (TIERY)</span>
+              <span class="win-pill">🏆 <span id="menu-wins-val">0</span></span>
+            </div>
+
+            <div class="tier-selector-bar">
+              <button id="btn-tier-prev" class="tier-nav-btn" aria-label="Previous Tier">◀</button>
+              <div class="tier-info-center">
+                <div id="tier-name-val" class="tier-name">TIER I — BRONZE</div>
+                <div id="tier-mechanic-tag" class="tier-mech">25 poziomów • Boss co 5</div>
+              </div>
+              <button id="btn-tier-next" class="tier-nav-btn" aria-label="Next Tier">▶</button>
+            </div>
+
+            <div id="campaign-cp-info" class="mode-sub">Checkpoint: Poziom 1 / 25</div>
+            <button id="btn-play-campaign" class="btn btn-play">GRAJ KAMPANIĘ</button>
+          </div>
+
+          <!-- Records Mode (Endless) -->
+          <div class="mode-box records-box framed-panel">
+            <div class="mode-head">
+              <span id="lbl-mode-records" class="mode-title">REKORDY (ENDLESS)</span>
+              <span class="rec-pill"><span id="lbl-best-score">REKORD</span>: <strong id="menu-best-score">0</strong></span>
+            </div>
+            <div id="records-sub-info" class="mode-sub">Start od 1 fali • Najwyższa fala: <strong id="menu-best-wave">1</strong></div>
+            <button id="btn-play-records" class="btn btn-records">BIJ REKORD</button>
+          </div>
+        </div>
+
+        <button id="btn-armory" class="btn btn-secondary">
+          <span id="btn-armory-text">ZBROJOWNIA</span>
+          <span id="armory-badge" class="badge hidden">NEW</span>
+        </button>
+
+        <div id="menu-controls-hint" class="controls-hint">
+          Kliknij, dotknij ekranu lub naciśnij SPACJĘ, aby rzucić
+        </div>
+      </div>
+    </div>
+
+    <!-- Armory -->
+    <div id="overlay-armory" class="overlay hidden">
+      <div class="card armory-card framed-panel">
+        <div class="armory-header">
+          <div>
+            <h2 id="armory-title" class="card-title">Zbrojownia</h2>
+            <p id="armory-sub" class="card-sub">Odblokuj ostrza i lasery za kryształy z obu trybów.</p>
+          </div>
+          <div class="armory-header-right">
+            <div class="stat-pill shard-pill">
+              <span class="shard-gem">◆</span>
+              <span id="armory-shards-val" class="pill-val">0</span>
+            </div>
+            <button id="btn-armory-close" class="icon-btn" aria-label="Close">✕</button>
+          </div>
+        </div>
+
+        <div class="armory-tabs">
+          <button class="tab-btn active" data-filter="all" id="tab-all">Wszystkie</button>
+          <button class="tab-btn" data-filter="blade" id="tab-blade">Ostrza</button>
+          <button class="tab-btn" data-filter="laser" id="tab-laser">Lasery</button>
+        </div>
+
+        <div id="armory-grid" class="armory-grid"></div>
+      </div>
+    </div>
+
+    <!-- Game Over -->
+    <div id="overlay-gameover" class="overlay hidden">
+      <div class="card gameover-card framed-panel">
+        <div id="go-reason" class="go-reason">TRAFIONO PRZESZKODĘ</div>
+        <h2 id="go-title" class="go-title">KONIEC GRY</h2>
+        <div id="go-cp-notice" class="cp-notice hidden">Wracasz od checkpointu: Poziom 6</div>
+
+        <div class="go-stats">
+          <div class="go-stat-box">
+            <span id="go-lbl-score" class="go-lbl">WYNIK</span>
+            <span id="go-val-score" class="go-val">0</span>
+          </div>
+          <div class="go-stat-box">
+            <span id="go-lbl-stage" class="go-lbl">POZIOM</span>
+            <span id="go-val-stage" class="go-val">1</span>
+          </div>
+          <div class="go-stat-box">
+            <span id="go-lbl-shards" class="go-lbl">ZDOBYTE ◆</span>
+            <span id="go-val-shards" class="go-val accent-shard">+0</span>
+          </div>
+        </div>
+
+        <div id="go-new-best" class="new-best-pill hidden">NOWY REKORD!</div>
+
+        <div class="go-actions">
+          <button id="btn-revive" class="btn btn-revive">
+            <span id="btn-revive-text">KONTYNUUJ (1 RAZ)</span>
+            <span class="revive-cost">◆ <span id="revive-cost-val">20</span></span>
+          </button>
+          <button id="btn-retry" class="btn btn-play">ZAGRAJ PONOWNIE</button>
+          <div class="go-secondary-row">
+            <button id="btn-go-armory" class="btn btn-secondary">ZBROJOWNIA</button>
+            <button id="btn-go-menu" class="btn btn-ghost">MENU</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tier Victory Overlay -->
+    <div id="overlay-victory" class="overlay hidden">
+      <div class="card victory-card framed-panel">
+        <div id="vic-kicker" class="vic-kicker">TIER UKOŃCZONY!</div>
+        <h2 id="vic-title" class="vic-title">ZWYCIĘSTWO!</h2>
+        <p id="vic-desc" class="card-sub">Zdobywasz +1 WIN! Checkpoint wraca na Poziom 1 tego Tieru.</p>
+
+        <div class="vic-reward-pill" id="vic-reward-pill">+1 WIN • PREMIA: +100 ◆</div>
+        <div id="vic-unlock-pill" class="unlock-pill hidden">ODBLOKOWANO KOLEJNY TIER!</div>
+
+        <div class="go-stats">
+          <div class="go-stat-box">
+            <span id="vic-lbl-wins" class="go-lbl">WYGRANE</span>
+            <span id="vic-val-wins" class="go-val">1</span>
+          </div>
+          <div class="go-stat-box">
+            <span id="vic-lbl-score" class="go-lbl">WYNIK</span>
+            <span id="vic-val-score" class="go-val">0</span>
+          </div>
+          <div class="go-stat-box">
+            <span id="vic-lbl-shards" class="go-lbl">ZDOBYTE ◆</span>
+            <span id="vic-val-shards" class="go-val accent-shard">+0</span>
+          </div>
+        </div>
+
+        <div class="go-actions">
+          <button id="btn-vic-next-tier" class="btn btn-play">GRAJ NASTĘPNY TIER</button>
+          <div class="go-secondary-row">
+            <button id="btn-vic-armory" class="btn btn-secondary">ZBROJOWNIA</button>
+            <button id="btn-vic-menu" class="btn btn-ghost">MENU</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Startup Language Modal -->
+    <div id="overlay-lang" class="overlay overlay-top">
+      <div class="card lang-card framed-panel">
+        <div class="logo-badge">CORE BREAKER</div>
+        <h2 class="card-title">Wybierz język / Choose Language</h2>
+        <p class="card-sub">Możesz zmienić język w dowolnym momencie / Change anytime</p>
+        <div class="lang-grid">
+          <button class="btn btn-primary lang-pick" data-lang="pl"><span class="flag-tag">PL</span> Polski</button>
+          <button class="btn btn-primary lang-pick" data-lang="en"><span class="flag-tag">EN</span> English</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="src/i18n.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/weapons.js"></script>
+  <script src="src/levels.js"></script>
+  <script src="src/engine.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>
