@@ -118,9 +118,19 @@ const RENDERER = (() => {
 
   function drawBlackHole(ctx,bh,palette,time){
     ctx.save();ctx.translate(bh.x,bh.y);
-    ctx.beginPath();ctx.arc(0,0,bh.pullRadius,0,Math.PI*2);ctx.strokeStyle='rgba(182,140,255,.23)';ctx.lineWidth=1.4;ctx.setLineDash([5,8]);ctx.stroke();ctx.setLineDash([]);
-    for(let i=0;i<3;i++){ctx.save();ctx.rotate(time*.65+i*2.1);ctx.scale(1,.58);ctx.beginPath();ctx.arc(0,0,bh.coreRadius+7+i*4,.2,4.2);ctx.lineWidth=2;ctx.strokeStyle=['#a991ff','#eea269','#6c8fe0'][i];ctx.stroke();ctx.restore();}
-    ctx.beginPath();ctx.arc(0,0,bh.coreRadius,0,Math.PI*2);ctx.fillStyle='#05050d';ctx.fill();ctx.strokeStyle='#ff8ba4';ctx.lineWidth=2;ctx.stroke();ctx.restore();
+    // Soft gravity field, no rings or orbital guides.
+    const field=ctx.createRadialGradient(0,0,bh.coreRadius,0,0,bh.pullRadius);
+    field.addColorStop(0,'rgba(134,82,199,.23)');
+    field.addColorStop(.28,'rgba(116,73,170,.10)');
+    field.addColorStop(1,'rgba(100,60,155,0)');
+    ctx.fillStyle=field;ctx.fillRect(-bh.pullRadius,-bh.pullRadius,bh.pullRadius*2,bh.pullRadius*2);
+    const r=bh.coreRadius,halo=ctx.createRadialGradient(0,0,r*.65,0,0,r*2.15);
+    halo.addColorStop(0,'rgba(7,4,15,0)');halo.addColorStop(.28,'rgba(216,130,255,.55)');halo.addColorStop(.55,'rgba(131,74,201,.24)');halo.addColorStop(1,'rgba(131,74,201,0)');
+    ctx.fillStyle=halo;ctx.fillRect(-r*2.2,-r*2.2,r*4.4,r*4.4);
+    const core=ctx.createRadialGradient(-r*.25,-r*.25,0,0,0,r);
+    core.addColorStop(0,'#000005');core.addColorStop(.82,'#05030b');core.addColorStop(1,'#291438');
+    ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fillStyle=core;ctx.fill();
+    ctx.restore();
   }
   function drawCrystal(ctx, crystal, time) {
     if (crystal.collected) return;
@@ -231,7 +241,7 @@ const RENDERER = (() => {
   }
 
   return {
-    preview(ctx,skin,width,height){drawHull(ctx,width/2,height/2,-Math.PI/2,skin,2,0);},
+    preview(ctx,skin,width,height){drawHull(ctx,width/2,height/2,-Math.PI/2,skin,Math.min(width,height)/34,0);},
     render(ctx, width, height, camera, worldData, ship, shipSkin, trail, particles, score, invulnerableTimer, time, guide=true, debug={}) {
       const palette = getActivePalette(score);
 

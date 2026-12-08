@@ -1,29 +1,46 @@
 /* Seeded procedural world; candidate routes are checked with shared physics. */
 const WORLD = (() => {
   function create(seed=1,mode='classic',options={}){
-    let state=Number(seed)>>>0,planets=[],crystals=[],blackHoles=[],time=0,attempts=0,retries=0,fallbacks=0,repairs=0,failedRepairs=0;
+    let state=Number(seed)>>>0,planets=[],crystals=[],blackHoles=[],time=0,attempts=0,retries=0,fallbacks=0,repairs=0,failedRepairs=0,normalStreak=0,holeStreak=0;
     const settings=MODES[mode]||MODES.classic;
     const rand=()=>{state=(state+0x6D2B79F5)>>>0;let t=state;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296;};
     const range=(a,b)=>a+(b-a)*rand();
+    // Draw once per segment: retries must not bias the mix toward easy planets.
+    function chooseType(index,prev){
+      if(index===0)return 'normal';
+      if(options.nextType)return options.nextType;
+      const early=mode==='classic'?1:0;
+      if(index<=early+1)return 'normal';
+      const progress=Math.min(1,index/(mode==='classic'?20:14));
+      const weights={normal:Math.max(.16,.52-progress*.32),magma:.24,moving:.25,guarded:.24};
+      if(index<3+early)weights.moving=0;
+      if(index<5+early)weights.guarded=0;
+      if(index>=5&&normalStreak>=2)weights.normal=0;
+      if(prev&&prev.type!=='normal')weights[prev.type]*=.22;
+      const entries=Object.entries(weights);let roll=rand()*entries.reduce((a,e)=>a+e[1],0);
+      for(const [type,weight] of entries){roll-=weight;if(roll<0)return type;}
+      return 'normal';
+    }
     function make(index,prev,force){
-      const d=Math.min(1,index/35*settings.difficulty),r=index===0?38:range(42-d*10,42-d*4),roll=rand()/settings.hazards;
-      let type=index>=3&&roll<.22+d*.12?'magma':index>=5&&roll<.44+d*.14?'moving':index>=9&&roll<.60+d*.15?'guarded':'normal';
-      if(index===0)type='normal';else if(force)type=force;
+      const d=Math.min(1,index/35*settings.difficulty),r=index===0?38:range(Math.max(28,38-d*10),42-d*2);
+      const type=index===0?'normal':force||'normal';
       let x=prev?range(-165,165):0;
       if(prev&&Math.abs(x-prev.baseX)<55)x=PHYSICS.clamp(x+(x>=prev.baseX?65:-65),-165,165);
       const p={id:index+1,index,x,baseX:x,y:prev?prev.y-range(165,225):0,radius:r,orbitRadius:r+15,type,
         orbitDir:index===0?1:rand()<.5?1:-1,orbitSpeed:Math.min(CONFIG.maxOrbitSpeed,CONFIG.baseOrbitSpeed+d*.85+range(-.15,.2))*settings.speed,
-        visited:index===0,magmaTimer:0,magmaGrace:0,collapsed:false,moveAmp:type==='moving'?range(42,70):0,
-        moveFreq:type==='moving'?range(1.2,1.9):0,movePhase:range(0,6.283),hasGuard:type==='guarded',guardPhase:range(0,6.283),
+        visited:index===0,magmaTimer:0,magmaGrace:0,collapsed:false,moveAmp:type==='moving'?range(38,76):0,
+        moveFreq:type==='moving'?range(.95,1.9):0,movePhase:range(0,6.283),hasGuard:type==='guarded',guardPhase:range(0,6.283),
         guardSpeed:(rand()<.5?1:-1)*range(1.5,2.2),guardRadius:7.5,textureSeed:Math.floor(rand()*100000)};
       if(p.hasGuard){p.guardSpeed=p.orbitDir*p.orbitSpeed*.85;}
       p.guardAngle=p.guardPhase;p.x=PHYSICS.xAt(p,time);return p;
     }
     function append(prev){
       const index=prev.index+1;let p,h,route;
-      for(let i=0;i<7;i++){
-        attempts++;p=make(index,prev,options.nextType);
-        h=(options.hole||index>=4&&rand()<(.32+Math.min(1,index/35)*.12)*settings.hazards)?{
+      const preferred=chooseType(index,prev),holeStart=mode==='classic'?4:3;
+      const wantHole=!!options.hole||index>=holeStart&&(holeStreak>=3||rand()<Math.min(.70,(.35+Math.min(1,index/18)*.20)*settings.hazards));
+      for(let i=0;i<9;i++){
+        attempts++;p=make(index,prev,preferred);
+        h=(wantHole&&i<7)?{
           x:(prev.baseX+p.baseX)/2+((prev.baseX+p.baseX)>0?-1:1)*range(85,130),
           y:(prev.y+p.y)/2+range(-22,22),coreRadius:CONFIG.blackHoleCoreRadius,pullRadius:CONFIG.blackHolePullRadius}:null;
         const near=blackHoles.filter(o=>Math.abs(o.y-prev.y)<400);
@@ -43,6 +60,7 @@ const WORLD = (() => {
         }
       }
       p.route=route;planets.push(p);if(h)blackHoles.push(h);
+      normalStreak=p.type==='normal'?normalStreak+1:0;holeStreak=h?0:holeStreak+1;
       if(options.crystal||rand()<.55){const mid=route&&route.mid;crystals.push({x:mid?mid.x:(p.baseX+prev.baseX)/2,y:mid?mid.y:(p.y+prev.y)/2,targetIndex:p.index,radius:9,collected:false,bobPhase:range(0,6.283)});}
       delete options.nextType;delete options.hole;delete options.crystal;
       return p;

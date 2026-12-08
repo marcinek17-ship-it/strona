@@ -18,22 +18,36 @@ const OrbitHop=(()=>{
  function modeButtons(parent){const group=add('div',null,'modes',parent);for(const m of Object.keys(MODES)){const b=btn(m,()=>{data.mode=m;write();renderScreen();},group,data.mode===m?'chosen':'');b.setAttribute('aria-pressed',String(data.mode===m));}}
  function soundButton(parent){btn('sound',()=>{data.muted=!data.muted;AUDIO.setMuted(data.muted);write();renderScreen();},parent).textContent=t('sound')+': '+t(data.muted?'off':'on');}
  function renderScreen(){
-   translate();panel.replaceChildren();$('screen').classList.toggle('hidden',screen==='playing');$('hud').classList.toggle('hidden',screen!=='playing');
+   translate();panel.replaceChildren();panel.className='panel screen-'+screen;$('screen').classList.toggle('hidden',screen==='playing');$('hud').classList.toggle('hidden',screen!=='playing');
    if(screen!=='playing')$('hint').classList.add('hidden');
    $('debugStats').classList.toggle('hidden',!debug||screen!=='playing');
    if(screen==='playing'){hud();return;}
    if(screen==='menu'){
-     add('div',t('tag'),'tag');add('h1','ORBIT HOP');modeButtons(panel);add('p',t(data.mode+'Desc'),'sub');
-     stats([['best',data.records[data.mode]],['crystals',data.crystals]]);
-     btn('play',()=>start(),panel,'primary');const a=actions();btn('hangar',()=>go('hangar'),a);btn('settings',()=>{fromSettings='menu';go('settings');},a);btn('help',()=>go('help'),a);
+     const top=add('div',null,'menu-top');
+     const brand=add('div',null,'brand',top);add('div',t('tag'),'tag',brand);add('h1','ORBIT HOP','',brand);
+     const balance=add('div',null,'balance',top);add('small',t('crystals'),'',balance);add('b','◆ '+data.crystals,'gold',balance);
+     const hero=add('div',null,'menu-hero');
+     const shipPreview=add('canvas',null,'hero-ship',hero);shipPreview.width=220;shipPreview.height=115;shipPreview.setAttribute('aria-label',skin().name);RENDERER.preview(shipPreview.getContext('2d'),skin(),220,115);
+     const heroInfo=add('div',null,'hero-info',hero);add('small',t('ship'),'',heroInfo);add('strong',skin().name,'',heroInfo);add('small',t('best')+' · '+t(data.mode),'hero-best',heroInfo);add('b',data.records[data.mode],'',heroInfo);
+     add('h2',t('chooseMode'),'section-label');
+     const modes=add('div',null,'mode-cards');
+     const symbols={classic:'∞',rush:'◷',hardcore:'✦'};
+     for(const m of Object.keys(MODES)){
+       const b=btn(m,()=>{data.mode=m;write();renderScreen();},modes,'mode-card '+(m===data.mode?'chosen':''));
+       b.textContent='';b.setAttribute('aria-label',t(m));b.setAttribute('aria-pressed',String(m===data.mode));
+       const symbol=add('span',symbols[m],'mode-symbol mode-'+m,b);symbol.setAttribute('aria-hidden','true');
+       add('strong',t(m),'',b);add('small',t(m+'Short'),'',b);
+     }
+     add('p',t(data.mode+'Desc'),'sub mode-description');
+     btn('play',()=>start(),panel,'primary play-main');const a=actions();a.className='actions menu-nav';btn('hangar',()=>go('hangar'),a);btn('settings',()=>{fromSettings='menu';go('settings');},a);btn('help',()=>go('help'),a);
      if(debug)btn('debug',()=>go('debug'),actions());
    }else if(screen==='hangar'){
-     add('h2',t('hangar'));add('p',t('cosmetic')+' · ◆ '+data.crystals,'sub');
+     const header=add('div',null,'hangar-header');const title=add('div',null,'',header);add('div',t('fleet'),'tag',title);add('h2',t('hangar'),'',title);const balance=add('div',null,'balance',header);add('small',t('crystals'),'',balance);add('b','◆ '+data.crystals,'gold',balance);add('p',t('cosmetic'),'sub');
      const grid=add('div',null,'hangar');
      for(const s of SHIPS){
        const own=data.unlockedShips.includes(s.id),selected=s.id===data.selectedShip,card=add('article',null,'ship-card'+(selected?' chosen':''),grid);
-       const preview=add('canvas',null,'',card);preview.width=180;preview.height=70;preview.setAttribute('aria-label',s.name);RENDERER.preview(preview.getContext('2d'),s,180,70);
-       add('strong',s.name,'',card);add('small',selected?t('selected'):own?t('owned'):t('locked')+' · ◆ '+s.cost,'',card);
+       const preview=add('canvas',null,'',card);preview.width=180;preview.height=96;preview.setAttribute('aria-label',s.name);RENDERER.preview(preview.getContext('2d'),s,180,96);
+       const info=add('div',null,'ship-info',card);add('strong',s.name,'',info);add('small',selected?t('selected'):own?t('owned'):t('locked'),selected?'selected-label':'',info);add('div','◆ '+s.cost,'ship-price gold',card);
        btn(selected?'selected':own?'choose':'buy',()=>{if(STORAGE.select(data,s.id)){write();AUDIO.playCrystal();renderScreen();}},card,'',selected||(!own&&data.crystals<s.cost));
        if(!own&&data.crystals<s.cost)add('small',t('notEnough'),'',card);
      }

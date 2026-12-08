@@ -134,7 +134,7 @@ const SHIPS = [
 ];
 const MODES = {
   classic:{speed:1, difficulty:1, hazards:1, guide:true, time:0, revive:true},
-  rush:{speed:1, difficulty:1, hazards:1, guide:true, time:60, revive:false},
+  rush:{speed:1.08, difficulty:1.25, hazards:1.12, guide:true, time:60, revive:false},
   hardcore:{speed:1.24, difficulty:1.65, hazards:1.35, guide:false, time:0, revive:false}
 };
 const STEP = 1/120;
