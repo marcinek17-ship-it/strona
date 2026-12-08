@@ -1,227 +1,72 @@
-/**
- * GENERATOR ŚWIATA, PLANET, KRYSZTAŁÓW I PRZESZKÓD
- */
+/* Seeded procedural world; candidate routes are checked with shared physics. */
 const WORLD = (() => {
-  let planets = [];
-  let crystals = [];
-  let blackHoles = [];
-  let nextPlanetId = 1;
-
-  function randomRange(min, max) {
-    return min + Math.random() * (max - min);
+  function create(seed=1,mode='classic',options={}){
+    let state=Number(seed)>>>0,planets=[],crystals=[],blackHoles=[],time=0,attempts=0,retries=0,fallbacks=0;
+    const settings=MODES[mode]||MODES.classic;
+    const rand=()=>{state=(state+0x6D2B79F5)>>>0;let t=state;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296;};
+    const range=(a,b)=>a+(b-a)*rand();
+    function make(index,prev,force){
+      const d=Math.min(1,index/35*settings.difficulty),r=index===0?38:range(42-d*10,42-d*4),roll=rand()/settings.hazards;
+      let type=index>=3&&roll<.22+d*.12?'magma':index>=5&&roll<.44+d*.14?'moving':index>=9&&roll<.60+d*.15?'guarded':'normal';
+      if(index===0)type='normal';else if(force)type=force;
+      let x=prev?range(-165,165):0;
+      if(prev&&Math.abs(x-prev.baseX)<55)x=PHYSICS.clamp(x+(x>=prev.baseX?65:-65),-165,165);
+      const p={id:index+1,index,x,baseX:x,y:prev?prev.y-range(165,225):0,radius:r,orbitRadius:r+15,type,
+        orbitDir:index===0?1:rand()<.5?1:-1,orbitSpeed:Math.min(CONFIG.maxOrbitSpeed,CONFIG.baseOrbitSpeed+d*.85+range(-.15,.2))*settings.speed,
+        visited:index===0,magmaTimer:0,magmaGrace:0,collapsed:false,moveAmp:type==='moving'?range(42,70):0,
+        moveFreq:type==='moving'?range(1.2,1.9):0,movePhase:range(0,6.283),hasGuard:type==='guarded',guardPhase:range(0,6.283),
+        guardSpeed:(rand()<.5?1:-1)*range(1.5,2.2),guardRadius:7.5,textureSeed:Math.floor(rand()*100000)};
+      p.guardAngle=p.guardPhase;p.x=PHYSICS.xAt(p,time);return p;
+    }
+    function append(prev){
+      const index=prev.index+1;let p,h,route;
+      for(let i=0;i<7;i++){
+        attempts++;p=make(index,prev,options.nextType);
+        h=(options.hole||index>=4&&rand()<(.32+Math.min(1,index/35)*.12)*settings.hazards)?{
+          x:(prev.baseX+p.baseX)/2+((prev.baseX+p.baseX)>0?-1:1)*range(85,130),
+          y:(prev.y+p.y)/2+range(-22,22),coreRadius:CONFIG.blackHoleCoreRadius,pullRadius:CONFIG.blackHolePullRadius}:null;
+        const near=blackHoles.filter(o=>Math.abs(o.y-prev.y)<400);
+        route=PHYSICS.validate(prev,p,h?[...near,h]:near,time,null,planets.slice(-2));
+        if(route&&route.successes>=2)break;
+        retries++;route=null;
+      }
+      if(!route){
+        fallbacks++;h=null;p=make(index,prev,'normal');p.baseX=p.x=PHYSICS.clamp(prev.baseX+(prev.baseX>0?-65:65),-165,165);p.y=prev.y-170;
+        route=PHYSICS.validate(prev,p,blackHoles.filter(o=>Math.abs(o.y-prev.y)<400),time,null,planets.slice(-2));
+        if(!route){
+          // Remove conflicting local gravity and retry a compact safe layout.
+          blackHoles=blackHoles.filter(o=>Math.abs(o.y-prev.y)>=400);
+          p.baseX=p.x=prev.baseX;p.y=prev.y-165;
+          route=PHYSICS.validate(prev,p,[],time,null,planets.slice(-2));
+        }
+      }
+      p.route=route;planets.push(p);if(h)blackHoles.push(h);
+      if(options.crystal||rand()<.55){const mid=route&&route.mid;crystals.push({x:mid?mid.x:(p.baseX+prev.baseX)/2,y:mid?mid.y:(p.y+prev.y)/2,radius:9,collected:false,bobPhase:range(0,6.283)});}
+      delete options.nextType;delete options.hole;delete options.crystal;
+      return p;
+    }
+    planets.push(make(0,null));
+    function ensureAhead(y){let top=planets[planets.length-1],n=0;while(top.y>y&&n++<64)top=append(top);}
+    function update(dt,t,active){
+      time=t;
+      for(const p of planets){
+        p.x=PHYSICS.xAt(p,t);p.guardAngle=PHYSICS.guardAt(p,t);
+        if(p.type==='magma'&&p.id===active&&!p.collapsed){
+          if(p.magmaGrace>0)p.magmaGrace=Math.max(0,p.magmaGrace-dt);else p.magmaTimer+=dt;
+          if(p.magmaTimer>=CONFIG.magmaDuration)p.collapsed=true;
+        }
+      }
+    }
+    function cleanupBelow(y,keep){
+      planets=planets.filter(p=>p.y<y||p.id===keep);
+      crystals=crystals.filter(c=>!c.collected&&c.y<y);
+      blackHoles=blackHoles.filter(h=>h.y<y);
+    }
+    function revive(p,angle){p.collapsed=false;p.magmaTimer=0;p.magmaGrace=.7;if(p.hasGuard){p.guardPhase=angle+Math.PI-p.guardSpeed*time;p.guardAngle=angle+Math.PI;}}
+    return {seed,mode,options,ensureAhead,update,cleanupBelow,preparePlanetForRevive:revive,
+      getPlanets:()=>planets,getCrystals:()=>crystals,getBlackHoles:()=>blackHoles,
+      getLowestPlanetY:()=>Math.max(...planets.map(p=>p.y)),
+      stats:()=>({seed,attempts,retries,fallbacks,planets:planets.length,crystals:crystals.length,holes:blackHoles.length})};
   }
-
-  function createPlanet(index, prevPlanet) {
-    if (index === 0) {
-      return {
-        id: nextPlanetId++,
-        index: 0,
-        x: 0,
-        y: 0,
-        baseX: 0,
-        radius: 38,
-        orbitRadius: 38 + CONFIG.orbitPadding,
-        type: 'normal',       // 'normal' | 'magma' | 'moving' | 'guarded'
-        orbitDir: 1,
-        orbitSpeed: CONFIG.baseOrbitSpeed,
-        visited: true,
-        magmaTimer: 0,
-        magmaGrace: 0,
-        collapsed: false,
-        moveAmp: 0,
-        moveFreq: 0,
-        movePhase: 0,
-        hasGuard: false,
-        guardAngle: 0,
-        guardSpeed: 0,
-        guardRadius: 7
-      };
-    }
-
-    const difficulty = Math.min(1, index / 35);
-    const stepY = randomRange(CONFIG.minStepY, CONFIG.maxStepY);
-    const y = prevPlanet.y - stepY;
-
-    // Wybór pozycji X w bezpiecznym korytarzu, unikając pionowej linii nad poprzednią planetą
-    let x = randomRange(-CONFIG.corridorHalfWidth, CONFIG.corridorHalfWidth);
-    if (Math.abs(x - prevPlanet.baseX) < 55) {
-      x += x >= prevPlanet.baseX ? 65 : -65;
-      x = Math.max(-CONFIG.corridorHalfWidth, Math.min(CONFIG.corridorHalfWidth, x));
-    }
-
-    const radius = randomRange(
-      CONFIG.maxPlanetRadius - difficulty * 10,
-      CONFIG.maxPlanetRadius - difficulty * 4
-    );
-
-    // Dobór typu planety zależnie od wysokości
-    let type = 'normal';
-    const roll = Math.random();
-    if (index >= 3 && roll < 0.22 + difficulty * 0.12) {
-      type = 'magma';
-    } else if (index >= 5 && roll < 0.44 + difficulty * 0.14) {
-      type = 'moving';
-    } else if (index >= 9 && roll < 0.60 + difficulty * 0.15) {
-      type = 'guarded';
-    }
-
-    const orbitSpeed = Math.min(
-      CONFIG.maxOrbitSpeed,
-      CONFIG.baseOrbitSpeed + difficulty * 0.85 + randomRange(-0.15, 0.2)
-    );
-
-    const planet = {
-      id: nextPlanetId++,
-      index,
-      x,
-      y,
-      baseX: x,
-      radius,
-      orbitRadius: radius + CONFIG.orbitPadding,
-      type,
-      orbitDir: Math.random() < 0.5 ? 1 : -1,
-      orbitSpeed,
-      visited: false,
-      magmaTimer: 0,
-      magmaGrace: 0,
-      collapsed: false,
-      moveAmp: type === 'moving' ? randomRange(42, 78) : 0,
-      moveFreq: type === 'moving' ? randomRange(1.2, 1.9) : 0,
-      movePhase: randomRange(0, Math.PI * 2),
-      hasGuard: type === 'guarded',
-      guardAngle: randomRange(0, Math.PI * 2),
-      guardSpeed: (Math.random() < 0.5 ? 1 : -1) * randomRange(1.5, 2.2),
-      guardRadius: 7.5
-    };
-
-    // Kryształ na trasie między planetami (ok. 55% szans)
-    if (Math.random() < 0.55) {
-      const t = randomRange(0.38, 0.62);
-      const cx = prevPlanet.baseX + (planet.baseX - prevPlanet.baseX) * t + randomRange(-24, 24);
-      const cy = prevPlanet.y + (planet.y - prevPlanet.y) * t;
-      crystals.push({
-        x: cx,
-        y: cy,
-        radius: 9,
-        collected: false,
-        bobPhase: randomRange(0, Math.PI * 2)
-      });
-    }
-
-    // Czarna dziura z boku trasy (od 4. planety, ok. 32% szans)
-    if (index >= 4 && Math.random() < 0.32 + difficulty * 0.12) {
-      const midX = (prevPlanet.baseX + planet.baseX) * 0.5;
-      const midY = (prevPlanet.y + planet.y) * 0.5;
-      const side = midX > 0 ? -1 : 1;
-      const bhX = midX + side * randomRange(85, 130);
-      const bhY = midY + randomRange(-22, 22);
-
-      blackHoles.push({
-        x: bhX,
-        y: bhY,
-        coreRadius: CONFIG.blackHoleCoreRadius,
-        pullRadius: CONFIG.blackHolePullRadius
-      });
-    }
-
-    return planet;
-  }
-
-  return {
-    reset() {
-      planets = [];
-      crystals = [];
-      blackHoles = [];
-      nextPlanetId = 1;
-
-      let prev = null;
-      for (let i = 0; i < 14; i++) {
-        const p = createPlanet(i, prev);
-        planets.push(p);
-        prev = p;
-      }
-    },
-
-    ensureAhead(targetY) {
-      let topPlanet = planets[planets.length - 1];
-      while (topPlanet && topPlanet.y > targetY) {
-        const next = createPlanet(topPlanet.index + 1, topPlanet);
-        planets.push(next);
-        topPlanet = next;
-      }
-    },
-
-    cleanupBelow(minY) {
-      if (planets.length > 18) {
-        planets = planets.filter((p) => p.y < minY || p.visited);
-        if (planets.length > 22) {
-          planets.splice(0, planets.length - 22);
-        }
-      }
-      crystals = crystals.filter((c) => !c.collected && c.y < minY);
-      blackHoles = blackHoles.filter((bh) => bh.y < minY);
-    },
-
-    update(dt, time, activePlanetId) {
-      for (const p of planets) {
-        if (p.collapsed) continue;
-
-        if (p.type === 'moving') {
-          p.x = p.baseX + Math.sin(time * p.moveFreq + p.movePhase) * p.moveAmp;
-        }
-
-        if (p.hasGuard) {
-          p.guardAngle += p.guardSpeed * dt;
-        }
-
-        if (p.type === 'magma' && p.id === activePlanetId) {
-          if (p.magmaGrace > 0) {
-            p.magmaGrace = Math.max(0, p.magmaGrace - dt);
-          } else {
-            p.magmaTimer += dt;
-            if (p.magmaTimer >= CONFIG.magmaDuration) {
-              p.collapsed = true;
-            }
-          }
-        }
-      }
-    },
-
-    /**
-     * Przygotowuje planetę do bezpiecznego wskrzeszenia po reklamie "Graj dalej"
-     */
-    preparePlanetForRevive(planet, safeShipAngle) {
-      if (!planet) return;
-      planet.collapsed = false;
-      planet.magmaTimer = 0;
-      planet.magmaGrace = 0.7; // 0.7s bezpiecznej pauzy przed odliczaniem magmy
-
-      // Odsuń strażnika po przeciwnej stronie orbity niż statek
-      if (planet.hasGuard) {
-        planet.guardAngle = safeShipAngle + Math.PI;
-      }
-    },
-
-    getPlanets() {
-      return planets;
-    },
-
-    getCrystals() {
-      return crystals;
-    },
-
-    getBlackHoles() {
-      return blackHoles;
-    },
-
-    getLowestPlanetY() {
-      let lowest = -Infinity;
-      for (const p of planets) {
-        if (!p.collapsed && p.y > lowest) {
-          lowest = p.y;
-        }
-      }
-      return lowest === -Infinity ? 0 : lowest;
-    }
-  };
+  return {create};
 })();

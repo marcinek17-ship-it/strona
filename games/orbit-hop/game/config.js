@@ -34,7 +34,7 @@ const CONFIG = {
  * USTAWIENIA MONETYZACJI / REKLAM
  */
 const AD_CONFIG = {
-  testMode: true,             // true = symuluje 2s reklamę podglądową; false = wywołuje prawdziwe SDK
+  testMode: false,             // true = symuluje 2s reklamę podglądową; false = wywołuje prawdziwe SDK
   maxRevivesPerRun: 1,        // maks. liczba wskrzeszeń "Graj dalej" na jedną rundę
   interstitialMinRounds: 6,   // po ilu zakończonych rundach pokazać reklamę pełnoekranową
   interstitialMinSeconds: 90  // minimalny odstęp czasu (w sekundach) między reklamami
@@ -126,5 +126,15 @@ const SHIPS = [
     cost: 70,
     color: '#ff6b6b',
     trailColor: 'rgba(255, 107, 107, 0.38)'
-  }
+  },
+  {id:'nova',name:'NOVA',cost:100,color:'#68dfff',trailColor:'rgba(104,223,255,.55)'},
+  {id:'phantom',name:'PHANTOM',cost:150,color:'#b694ff',trailColor:'rgba(182,148,255,.55)'},
+  {id:'eclipse',name:'ECLIPSE',cost:225,color:'#ffad72',trailColor:'rgba(255,173,114,.55)'},
+  {id:'nebula',name:'NEBULA',cost:350,color:'#ff83c8',trailColor:'rgba(255,131,200,.55)'}
 ];
+const MODES = {
+  classic:{speed:1, difficulty:1, hazards:1, guide:true, time:0, revive:true},
+  rush:{speed:1, difficulty:1, hazards:1, guide:true, time:60, revive:false},
+  hardcore:{speed:1.24, difficulty:1.65, hazards:1.35, guide:false, time:0, revive:false}
+};
+const STEP = 1/120;
