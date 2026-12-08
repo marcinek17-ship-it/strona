@@ -1,7 +1,7 @@
 /* Seeded procedural world; candidate routes are checked with shared physics. */
 const WORLD = (() => {
   function create(seed=1,mode='classic',options={}){
-    let state=Number(seed)>>>0,planets=[],crystals=[],blackHoles=[],time=0,attempts=0,retries=0,fallbacks=0;
+    let state=Number(seed)>>>0,planets=[],crystals=[],blackHoles=[],time=0,attempts=0,retries=0,fallbacks=0,repairs=0,failedRepairs=0;
     const settings=MODES[mode]||MODES.classic;
     const rand=()=>{state=(state+0x6D2B79F5)>>>0;let t=state;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296;};
     const range=(a,b)=>a+(b-a)*rand();
@@ -16,6 +16,7 @@ const WORLD = (() => {
         visited:index===0,magmaTimer:0,magmaGrace:0,collapsed:false,moveAmp:type==='moving'?range(42,70):0,
         moveFreq:type==='moving'?range(1.2,1.9):0,movePhase:range(0,6.283),hasGuard:type==='guarded',guardPhase:range(0,6.283),
         guardSpeed:(rand()<.5?1:-1)*range(1.5,2.2),guardRadius:7.5,textureSeed:Math.floor(rand()*100000)};
+      if(p.hasGuard){p.guardSpeed=p.orbitDir*p.orbitSpeed*.85;}
       p.guardAngle=p.guardPhase;p.x=PHYSICS.xAt(p,time);return p;
     }
     function append(prev){
@@ -62,11 +63,47 @@ const WORLD = (() => {
       crystals=crystals.filter(c=>!c.collected&&c.y<y);
       blackHoles=blackHoles.filter(h=>h.y<y);
     }
+    function ensureEscape(ship,t){
+      const from=ship.planet;if(!from||from.collapsed)return null;
+      const to=planets.find(p=>p.index===from.index+1&&!p.collapsed);if(!to)return null;
+      const entry={angle:ship.angle},check=()=>PHYSICS.validate(from,to,blackHoles,t,entry,planets);
+      let route=check();if(route)return route;
+      // Preserve current geometry whenever possible. A guarded landing chooses the
+      // direction of the asteroid, so relative motion remains readable.
+      const saved={...from},target={...to},originalHoles=blackHoles.slice();
+      if(from.hasGuard){
+        const direction=Math.sign(from.guardSpeed)||1;
+        from.orbitDir=direction;
+        from.guardSpeed=direction*from.orbitSpeed*.92;
+        from.guardPhase=PHYSICS.guardAt(saved,t)-from.guardSpeed*t;
+        route=check();
+        if(!route){
+          // Only an otherwise trapped arrival gets a safe angular gap.
+          from.guardPhase=ship.angle+Math.PI-from.guardSpeed*t;route=check();
+        }
+      }
+      if(!route&&from.type==='magma'&&from.magmaTimer>0){from.magmaGrace=Math.max(from.magmaGrace,.45);route=check();}
+      if(!route){
+        // Move only holes close to the upcoming transfer; never touch past ones.
+        blackHoles=blackHoles.map(h=>h.y<from.y&&h.y>to.y?{...h,x:h.x<0?-290:290}:h);
+        route=check();
+      }
+      if(!route){
+        // Local emergency layout: the next world segment is made reachable,
+        // keeping its index, radius and identity intact.
+        for(const offset of [0,45,-45,85,-85]){
+          Object.assign(to,{type:'normal',hasGuard:false,moveAmp:0,moveFreq:0,movePhase:0,baseX:PHYSICS.clamp(PHYSICS.xAt(from,t)+offset,-165,165),y:from.y-165});
+          to.x=to.baseX;route=check();if(route)break;
+        }
+      }
+      if(route){repairs++;to.route=route;from.guardAngle=PHYSICS.guardAt(from,t);ship.heading=ship.angle+Math.PI/2*from.orbitDir;return route;}
+      Object.assign(from,saved);Object.assign(to,target);blackHoles=originalHoles;failedRepairs++;return null;
+    }
     function revive(p,angle){p.collapsed=false;p.magmaTimer=0;p.magmaGrace=.7;if(p.hasGuard){p.guardPhase=angle+Math.PI-p.guardSpeed*time;p.guardAngle=angle+Math.PI;}}
     return {seed,mode,options,ensureAhead,update,cleanupBelow,preparePlanetForRevive:revive,
-      getPlanets:()=>planets,getCrystals:()=>crystals,getBlackHoles:()=>blackHoles,
+      ensureEscape,getPlanets:()=>planets,getCrystals:()=>crystals,getBlackHoles:()=>blackHoles,
       getLowestPlanetY:()=>Math.max(...planets.map(p=>p.y)),
-      stats:()=>({seed,attempts,retries,fallbacks,planets:planets.length,crystals:crystals.length,holes:blackHoles.length})};
+      stats:()=>({seed,attempts,retries,fallbacks,repairs,failedRepairs,planets:planets.length,crystals:crystals.length,holes:blackHoles.length})};
   }
   return {create};
 })();

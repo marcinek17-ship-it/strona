@@ -60,7 +60,7 @@ const PHYSICS = (() => {
     if(dead)return {dead:true,travel};
     if(land){
       const dx=s.x-xAt(land,t+dt),dy=s.y-land.y,angle=Math.atan2(dy,dx);
-      const dir=dx*s.vy-dy*s.vx>=0?1:-1;
+      const dir=land.hasGuard?Math.sign(land.guardSpeed)||1:dx*s.vy-dy*s.vx>=0?1:-1;
       // Guard safety also checked at the snapped orbital position.
       const gx=xAt(land,t+dt)+Math.cos(guardAt(land,t+dt))*land.orbitRadius;
       const gy=land.y+Math.sin(guardAt(land,t+dt))*land.orbitRadius;
@@ -73,7 +73,7 @@ const PHYSICS = (() => {
     // Sample actual orbital motion and launch with the same integrator as gameplay.
     const a={...from,collapsed:false},b={...to,collapsed:false};
     const planets=[a,b,...others.filter(p=>p.id!==a.id&&p.id!==b.id).map(p=>({...p}))];
-    const duration=a.type==='magma'?Math.max(0,CONFIG.magmaDuration-a.magmaTimer+a.magmaGrace):TAU/a.orbitSpeed;
+    const duration=a.type==='magma'?Math.max(0,CONFIG.magmaDuration-a.magmaTimer+a.magmaGrace):(entry?3:1)*TAU/a.orbitSpeed;
     const starts=entry?[entry.angle]:[0,Math.PI/2,Math.PI,Math.PI*1.5];
     let best=null,successes=0;
     for(const angle of starts){

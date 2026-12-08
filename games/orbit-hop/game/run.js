@@ -10,6 +10,7 @@ const RUN=(()=>{
     function land(p){run.lastSafe=p;const old=run.score;run.score=Math.max(old,p.index);p.visited=true;
       run.cooldown=.15;run.events.push({type:'land',x:ship.x,y:ship.y,score:run.score});
       world.ensureAhead(p.y-1100);world.cleanupBelow(p.y+720,p.id);
+      if(ship.planet===p)world.ensureEscape(ship,run.time);
     }
     function step(dt=STEP){
       if(run.phase!=='playing')return;
@@ -37,7 +38,7 @@ const RUN=(()=>{
     function revive(){
       if(run.phase!=='over'||!rules.revive||run.revives>=1||!run.lastSafe)return false;
       run.revives++;const p=run.lastSafe;
-      world.preparePlanetForRevive(p,-Math.PI/2);PHYSICS.place(ship,p,-Math.PI/2,run.time);
+      world.preparePlanetForRevive(p,-Math.PI/2);PHYSICS.place(ship,p,-Math.PI/2,run.time);world.ensureEscape(ship,run.time);
       run.phase='playing';run.shield=1.1;run.cooldown=.15;run.events.push({type:'revive',x:ship.x,y:ship.y});return true;
     }
     function jump(index){
