@@ -5,9 +5,10 @@
 const AUDIO = (() => {
   let ctx = null;
   let muted = false;
+  let suspended = false;
 
   function ensureContext() {
-    if (muted) return null;
+    if (muted || suspended) return null;
     try {
       if (!ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -59,7 +60,7 @@ const AUDIO = (() => {
       muted = Boolean(value);
       if (muted && ctx && ctx.state === 'running') {
         ctx.suspend().catch(() => {});
-      } else if (!muted && ctx && ctx.state === 'suspended') {
+      } else if (!muted && !suspended && ctx && ctx.state === 'suspended') {
         ctx.resume().catch(() => {});
       }
     },
@@ -70,6 +71,7 @@ const AUDIO = (() => {
 
     // Wstrzymanie dźwięku na czas wyświetlania reklamy
     suspendForAd() {
+      suspended = true;
       if (ctx && ctx.state === 'running') {
         ctx.suspend().catch(() => {});
       }
@@ -77,6 +79,7 @@ const AUDIO = (() => {
 
     // Wznowienie dźwięku po zamknięciu reklamy
     resumeAfterAd() {
+      suspended = false;
       if (!muted && ctx && ctx.state === 'suspended') {
         ctx.resume().catch(() => {});
       }
@@ -101,7 +104,7 @@ const AUDIO = (() => {
 
     playRevive() {
       playTone(330, 660, 0.22, 'triangle', 0.14);
-      setTimeout(() => playTone(520, 880, 0.24, 'sine', 0.12), 90);
+      playTone(520, 880, 0.24, 'sine', 0.06);
     },
 
     playClick() {

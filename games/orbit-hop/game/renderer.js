@@ -38,32 +38,22 @@ const RENDERER = (() => {
     };
   }
 
-  function drawBackground(ctx, width, height, camX, camY, palette) {
-    ctx.fillStyle = palette.bg;
-    ctx.fillRect(0, 0, width, height);
-
-    // Subtelne, ostre punkty odniesienia w tle (paralaksa)
-    const grid = 140;
-    const startCol = Math.floor((camX * 0.25 - width * 0.6) / grid);
-    const endCol = Math.ceil((camX * 0.25 + width * 0.6) / grid);
-    const startRow = Math.floor((camY * 0.25 - height * 0.6) / grid);
-    const endRow = Math.ceil((camY * 0.25 + height * 0.6) / grid);
-
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-    for (let r = startRow; r <= endRow; r++) {
-      for (let c = startCol; c <= endCol; c++) {
-        const hash = Math.sin(c * 127.1 + r * 311.7) * 43758.5453;
-        const frac = hash - Math.floor(hash);
-        if (frac > 0.45) {
-          const sx = c * grid + frac * 60 - camX * 0.25 + width * 0.5;
-          const sy = r * grid + ((frac * 97) % 60) - camY * 0.25 + height * 0.5;
-          const size = frac > 0.85 ? 2.5 : 1.5;
-          ctx.fillRect(sx, sy, size, size);
+  function drawBackground(ctx,width,height,camX,camY,palette){
+    ctx.fillStyle=palette.bg;ctx.fillRect(0,0,width,height);
+    const fog=ctx.createRadialGradient(width*.35,height*.35,0,width*.35,height*.35,Math.max(width,height)*.8);
+    fog.addColorStop(0,'rgba(88,130,190,.18)');fog.addColorStop(1,'rgba(3,8,20,.46)');ctx.fillStyle=fog;ctx.fillRect(0,0,width,height);
+    for(const layer of [0.13,.32]){
+      const grid=layer<.2?94:153,x=camX*layer,y=camY*layer;
+      for(let i=Math.floor((x-width/2)/grid);i<=Math.ceil((x+width/2)/grid);i++){
+        for(let j=Math.floor((y-height/2)/grid);j<=Math.ceil((y+height/2)/grid);j++){
+          const hash=Math.sin(i*127.1+j*311.7+layer)*43758.5453,f=hash-Math.floor(hash);
+          if(f<.25)continue;const sx=i*grid+f*grid-x+width/2,sy=j*grid+(f*97%1)*grid-y+height/2;
+          ctx.fillStyle=layer<.2?'rgba(181,212,246,.23)':'rgba(220,240,255,.55)';
+          ctx.beginPath();ctx.arc(sx,sy,f>.92?1.8:layer<.2?.7:1.05,0,Math.PI*2);ctx.fill();
         }
       }
     }
   }
-
   function drawPlanet(ctx, planet, palette, isCurrent) {
     if (planet.collapsed) return;
 
@@ -92,30 +82,9 @@ const RENDERER = (() => {
     ctx.stroke();
     ctx.restore();
 
-    // Korpus planety (flat cel-shading)
-    const bodyColor = planet.type === 'magma' ? palette.accent : palette.planet;
-    const shadowColor = planet.type === 'magma' ? '#b33939' : palette.planetShadow;
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(planet.x, planet.y, planet.radius, 0, Math.PI * 2);
-    ctx.fillStyle = bodyColor;
-    ctx.fill();
-
-    // Ostry cień sierpowy
-    ctx.clip();
-    ctx.beginPath();
-    ctx.arc(
-      planet.x + planet.radius * 0.32,
-      planet.y + planet.radius * 0.28,
-      planet.radius,
-      0,
-      Math.PI * 2
-    );
-    ctx.fillStyle = shadowColor;
-    ctx.fill();
-    ctx.restore();
-
+    // Cached procedural planetary textures, independent of collision shape.
+    const texture=planetTexture(planet,palette);
+    ctx.drawImage(texture,planet.x-planet.radius-4,planet.y-planet.radius-4,planet.radius*2+8,planet.radius*2+8);
     // Odliczanie na planecie magmowej
     if (planet.type === 'magma') {
       const ratio = Math.max(0, 1 - planet.magmaTimer / CONFIG.magmaDuration);
@@ -140,37 +109,26 @@ const RENDERER = (() => {
       const gy = planet.y + Math.sin(planet.guardAngle) * planet.orbitRadius;
 
       ctx.save();
-      ctx.beginPath();
-      ctx.arc(gx, gy, planet.guardRadius, 0, Math.PI * 2);
-      ctx.fillStyle = palette.danger;
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#ffffff';
-      ctx.stroke();
-      ctx.restore();
+      ctx.translate(gx,gy);ctx.rotate(planet.guardAngle);
+      ctx.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,r=planet.guardRadius*(i%2?.78:1.06);if(i===0)ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r);else ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);}
+      ctx.closePath();ctx.fillStyle='#b97870';ctx.fill();ctx.strokeStyle='#ffb3a5';ctx.lineWidth=1.5;ctx.stroke();
+      ctx.fillStyle='#693f53';ctx.beginPath();ctx.arc(-2,-1,2.4,0,Math.PI*2);ctx.fill();ctx.restore();
     }
   }
 
-  function drawBlackHole(ctx, bh, palette) {
-    // Czysty, statyczny punkt zagrożenia bez obracających się łuków dookoła
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(bh.x, bh.y, bh.coreRadius, 0, Math.PI * 2);
-    ctx.fillStyle = '#090b10';
-    ctx.fill();
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = palette.danger;
-    ctx.stroke();
-    ctx.restore();
+  function drawBlackHole(ctx,bh,palette,time){
+    ctx.save();ctx.translate(bh.x,bh.y);
+    ctx.beginPath();ctx.arc(0,0,bh.pullRadius,0,Math.PI*2);ctx.strokeStyle='rgba(182,140,255,.23)';ctx.lineWidth=1.4;ctx.setLineDash([5,8]);ctx.stroke();ctx.setLineDash([]);
+    for(let i=0;i<3;i++){ctx.save();ctx.rotate(time*.65+i*2.1);ctx.scale(1,.58);ctx.beginPath();ctx.arc(0,0,bh.coreRadius+7+i*4,.2,4.2);ctx.lineWidth=2;ctx.strokeStyle=['#a991ff','#eea269','#6c8fe0'][i];ctx.stroke();ctx.restore();}
+    ctx.beginPath();ctx.arc(0,0,bh.coreRadius,0,Math.PI*2);ctx.fillStyle='#05050d';ctx.fill();ctx.strokeStyle='#ff8ba4';ctx.lineWidth=2;ctx.stroke();ctx.restore();
   }
-
   function drawCrystal(ctx, crystal, time) {
     if (crystal.collected) return;
-    const bobY = crystal.y + Math.sin(time * 4 + crystal.bobPhase) * 3;
+    const bobY = crystal.y;
     const r = crystal.radius;
 
     ctx.save();
-    ctx.translate(crystal.x, bobY);
+    ctx.translate(crystal.x, bobY); ctx.scale(0.85+0.15*Math.sin(time*4+crystal.bobPhase),1);
     ctx.beginPath();
     ctx.moveTo(0, -r);
     ctx.lineTo(r * 0.72, 0);
@@ -191,7 +149,7 @@ const RENDERER = (() => {
     ctx.restore();
   }
 
-  function drawShip(ctx, ship, shipSkin, trail, invulnerableTimer, time) {
+  function drawShip(ctx, ship, shipSkin, trail, invulnerableTimer, time, guide) {
     // Wstęga śladu za statkiem
     if (trail.length > 1) {
       for (let i = 0; i < trail.length; i++) {
@@ -210,7 +168,7 @@ const RENDERER = (() => {
     }
 
     // Linia kierunkowa wystrzału podczas krążenia na orbicie
-    if (ship.state === 'ORBIT') {
+    if (ship.state === 'ORBIT' && guide) {
       ctx.save();
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
       ctx.lineWidth = 2;
@@ -225,56 +183,41 @@ const RENDERER = (() => {
       ctx.restore();
     }
 
-    // Kadłub statku
-    ctx.save();
-    ctx.translate(ship.x, ship.y);
-    ctx.rotate(ship.heading);
-
-    ctx.fillStyle = shipSkin.color;
-    ctx.beginPath();
-
-    if (shipSkin.id === 'swift') {
-      // Smukła strzała
-      ctx.moveTo(14, 0);
-      ctx.lineTo(-9, 8);
-      ctx.lineTo(-5, 0);
-      ctx.lineTo(-9, -8);
-    } else if (shipSkin.id === 'titan') {
-      // Masywny myśliwiec ze skrzydłami
-      ctx.moveTo(13, 0);
-      ctx.lineTo(2, 9);
-      ctx.lineTo(-9, 9);
-      ctx.lineTo(-6, 0);
-      ctx.lineTo(-9, -9);
-      ctx.lineTo(2, -9);
-    } else if (shipSkin.id === 'apex') {
-      // Delta
-      ctx.moveTo(15, 0);
-      ctx.lineTo(-10, 10);
-      ctx.lineTo(-7, 3);
-      ctx.lineTo(-11, 0);
-      ctx.lineTo(-7, -3);
-      ctx.lineTo(-10, -10);
-    } else {
-      // Klasyczny VIPER
-      ctx.moveTo(13, 0);
-      ctx.lineTo(-9, 7.5);
-      ctx.lineTo(-6, 0);
-      ctx.lineTo(-9, -7.5);
-    }
-
-    ctx.closePath();
-    ctx.fill();
-
-    // Kokpit
-    ctx.beginPath();
-    ctx.arc(2, 0, 2.6, 0, Math.PI * 2);
-    ctx.fillStyle = '#161b26';
-    ctx.fill();
-
+    drawHull(ctx,ship.x,ship.y,ship.heading,shipSkin,1,time);
+  }
+  const hulls={
+    viper:[[15,0],[-8,8],[-5,3],[-11,3],[-11,-3],[-5,-3],[-8,-8]],
+    swift:[[16,0],[-12,5],[-5,0],[-12,-5]],
+    titan:[[12,0],[4,6],[-4,10],[-12,10],[-9,0],[-12,-10],[-4,-10],[4,-6]],
+    apex:[[15,0],[-11,11],[-8,4],[-14,0],[-8,-4],[-11,-11]],
+    nova:[[16,0],[5,4],[-3,12],[-11,8],[-7,0],[-11,-8],[-3,-12],[5,-4]],
+    phantom:[[14,0],[1,3],[-7,12],[-13,12],[-9,3],[-14,0],[-9,-3],[-13,-12],[-7,-12],[1,-3]],
+    eclipse:[[14,0],[8,6],[-5,11],[-12,7],[-8,0],[-12,-7],[-5,-11],[8,-6]],
+    nebula:[[15,0],[6,5],[2,11],[-9,13],[-13,6],[-7,0],[-13,-6],[-9,-13],[2,-11],[6,-5]]
+  };
+  function drawHull(ctx,x,y,heading,skin,scale,time){
+    ctx.save();ctx.translate(x,y);ctx.rotate(heading);ctx.scale(scale,scale);
+    ctx.fillStyle=skin.trailColor;ctx.beginPath();ctx.moveTo(-8,-3);ctx.lineTo(-16-3*Math.sin(time*25),0);ctx.lineTo(-8,3);ctx.fill();
+    const shape=hulls[skin.id]||hulls.viper;
+    ctx.beginPath();shape.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.closePath();
+    const g=ctx.createLinearGradient(0,-12,0,12);g.addColorStop(0,'#e7f4ff');g.addColorStop(.42,skin.color);g.addColorStop(1,'#334661');ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='#eef7ff';ctx.lineWidth=.65;ctx.stroke();
+    ctx.fillStyle='#193450';ctx.beginPath();ctx.ellipse(4,0,4.5,2.5,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#a5eaff';ctx.beginPath();ctx.ellipse(5,-.5,2,1.1,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#344966';ctx.fillRect(-10,-2,4,4);ctx.fillStyle=skin.color;ctx.fillRect(-11,-1,2,2);
     ctx.restore();
   }
-
+  const cache=new Map();
+  function planetTexture(p,palette){
+    const key=p.type+':'+p.textureSeed+':'+Math.round(p.radius);
+    if(cache.has(key))return cache.get(key);
+    const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=56;
+    const cols=p.type==='magma'?['#ffb468','#a73637','#421f32']:p.type==='moving'?['#a6f2e9','#4f9eae','#193c61']:p.type==='guarded'?['#d3a5f0','#8262a9','#342e5a']:[['#c9e6f4','#658ca9','#243c59'],['#e6d6a5','#aa805e','#564358'],['#bde7d2','#689b91','#345566']][(p.textureSeed||0)%3];
+    g.translate(64,64);g.beginPath();g.arc(0,0,r,0,Math.PI*2);const fill=g.createRadialGradient(-23,-24,3,10,12,70);fill.addColorStop(0,cols[0]);fill.addColorStop(.55,cols[1]);fill.addColorStop(1,cols[2]);g.fillStyle=fill;g.fill();g.save();g.clip();
+    for(let i=0;i<9;i++){let f=Math.sin((p.textureSeed||0)+i*73.9)*12345;f-=Math.floor(f);const x=(f-.5)*95,y=(Math.sin(i*3.1)*.5)*95;g.fillStyle='rgba(20,30,50,.13)';g.beginPath();g.ellipse(x,y,5+f*10,3+f*4,.3,0,Math.PI*2);g.fill();}
+    if(p.type==='magma'){g.strokeStyle='#ffc674';g.lineWidth=2.3;for(let i=0;i<5;i++){g.beginPath();g.moveTo(-62,i*24-48);for(let j=0;j<6;j++)g.lineTo(j*25-60,i*24-48+Math.sin(j*3+i)*8);g.stroke();}}
+    else{g.strokeStyle='rgba(240,250,255,.14)';g.lineWidth=5;for(let i=0;i<4;i++){g.beginPath();g.ellipse(0,i*26-38,70,12,-.22,0,Math.PI*2);g.stroke();}}
+    g.restore();g.strokeStyle=cols[0];g.lineWidth=1.5;g.beginPath();g.arc(0,0,r+1,0,Math.PI*2);g.stroke();if(cache.size>=80)cache.delete(cache.keys().next().value);cache.set(key,c);return c;
+  }
   function drawParticles(ctx, particles) {
     for (const p of particles) {
       ctx.save();
@@ -288,7 +231,8 @@ const RENDERER = (() => {
   }
 
   return {
-    render(ctx, width, height, camera, worldData, ship, shipSkin, trail, particles, score, invulnerableTimer, time) {
+    preview(ctx,skin,width,height){drawHull(ctx,width/2,height/2,-Math.PI/2,skin,2,0);},
+    render(ctx, width, height, camera, worldData, ship, shipSkin, trail, particles, score, invulnerableTimer, time, guide=true, debug={}) {
       const palette = getActivePalette(score);
 
       drawBackground(ctx, width, height, camera.x, camera.y, palette);
@@ -298,20 +242,24 @@ const RENDERER = (() => {
       ctx.scale(camera.zoom, camera.zoom);
       ctx.translate(-camera.x, -camera.y);
 
+      const visible=(o,pad=160)=>Math.abs(o.x-camera.x)<width/(2*camera.zoom)+pad&&Math.abs(o.y-camera.y)<height/(2*camera.zoom)+pad;
       for (const p of worldData.planets) {
+        if(!visible(p))continue;
         drawPlanet(ctx, p, palette, ship.planet && ship.planet.id === p.id);
       }
 
       for (const bh of worldData.blackHoles) {
-        drawBlackHole(ctx, bh, palette);
+        if(visible(bh))drawBlackHole(ctx, bh, palette,time);
       }
 
       for (const c of worldData.crystals) {
-        drawCrystal(ctx, c, time);
+        if(visible(c))drawCrystal(ctx, c, time);
       }
 
       if (ship.alive) {
-        drawShip(ctx, ship, shipSkin, trail, invulnerableTimer, time);
+        drawShip(ctx, ship, shipSkin, trail, invulnerableTimer, time, guide||debug.trajectory);
+        if(debug.hitboxes){ctx.strokeStyle='#6dff93';ctx.lineWidth=1;for(const p of worldData.planets){ctx.beginPath();ctx.arc(p.x,p.y,p.orbitRadius+14,0,Math.PI*2);ctx.stroke();if(p.hasGuard){ctx.beginPath();ctx.arc(p.x+Math.cos(p.guardAngle)*p.orbitRadius,p.y+Math.sin(p.guardAngle)*p.orbitRadius,p.guardRadius+CONFIG.shipRadius-2,0,Math.PI*2);ctx.stroke();}}ctx.beginPath();ctx.arc(ship.x,ship.y,CONFIG.shipRadius,0,Math.PI*2);ctx.stroke();}
+        if(debug.trajectory){const s={...ship,planet:ship.planet?{...ship.planet}:null};if(s.state==='ORBIT')PHYSICS.launch(s);const ps=worldData.planets.map(p=>({...p}));ctx.strokeStyle='#9af7df';ctx.setLineDash([3,5]);ctx.beginPath();ctx.moveTo(s.x,s.y);for(let i=0;i<120;i++){const hit=PHYSICS.fly(s,ps,worldData.blackHoles,time+i*STEP,STEP);ctx.lineTo(s.x,s.y);if(hit.dead||hit.land)break;}ctx.stroke();ctx.setLineDash([]);}
       }
 
       drawParticles(ctx, particles);
