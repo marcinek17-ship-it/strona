@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Podgląd powerów – Żywioły i Magia</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px;font:16px/1.5 system-ui,sans-serif;background:#142334;color:#eff8ff}main{max-width:1000px;margin:auto}h1{font-size:clamp(22px,4vw,32px);margin:0 0 8px}p{color:#c3d4de;margin:10px 0}label{font-weight:600}select{font:inherit;background:#25394e;color:white;border:1px solid #7591a8;padding:8px 12px;border-radius:8px}#status{padding:10px 0;font-weight:600}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}.sample{border:1px solid #476473;border-radius:12px;padding:14px;background:#1a2c3f}.sample h2{font-size:17px;margin:0 0 10px}.tiles{display:flex;align-items:end;justify-content:center;gap:12px;flex-wrap:wrap}.item{text-align:center}.tile{display:grid;place-items:center;background:var(--tile);border:1px solid var(--edge);border-radius:8px;overflow:hidden}.tile canvas{display:block;width:100%;height:100%}small{color:#b4cad5}a{color:#a7e6ff}.load{font-size:13px;font-weight:normal;color:#c3d4de;margin-left:6px}.failure{color:#ffd090}.board{display:grid;grid-template-columns:repeat(5,48px);gap:2px;width:max-content;max-width:100%;margin:12px 0} .board .tile{width:48px;height:48px}@media(max-width:420px){body{padding:12px}.tiles{gap:7px}.sample{padding:10px}.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<script src="sprites.js"></script>
+</head>
+<body><main id="root" style="--tile:#143c29;--edge:#439b66">
+<h1>Podgląd nowych powerów</h1>
+<p>Dokładnie ten sam cache sprite'ów co w grze. Podgląd nie uruchamia kampanii ani nie zmienia zapisu gracza.</p>
+<label for="theme">Przykładowe tło kafelka: </label>
+<select id="theme"><option value="green">Zielone</option><option value="blue">Niebieskie</option><option value="purple">Fioletowe</option><option value="brown">Brązowe</option><option value="light">Jasne</option></select>
+<div id="status" role="status">Ładowanie PNG…</div>
+<div class="grid" id="grid"></div>
+<h2>Przykładowy fragment planszy (48 px)</h2>
+<p>Porównanie z aktualnymi grafikami żywiołów; nie jest to rzeczywisty poziom.</p>
+<div id="board" class="board"></div>
+<p><a href="index.html">Przejdź do gry</a></p>
+<script>
+(async()=>{
+ const items=[
+  ['Rakieta pozioma','power_rocket_h','rocket_h.png'],
+  ['Rakieta pionowa','power_rocket_v','rocket_h.png'],
+  ['Bomba','power_bomb','bomb.png'],
+  ['Śmigiełko','power_wisp','wisp.png'],
+  ['Orb E','power_orb','orb.png']
+ ];
+ const status=document.getElementById('status'), grid=document.getElementById('grid'), board=document.getElementById('board'), root=document.getElementById('root');
+ const themes={green:['#143c29','#439b66'],blue:['#193b60','#427cac'],purple:['#32264c','#8564b8'],brown:['#453124','#a87c4b'],light:['#d9e8ef','#94a7bd']};
+ document.getElementById('theme').addEventListener('change',e=>{const [bg,edge]=themes[e.target.value];root.style.setProperty('--tile',bg);root.style.setProperty('--edge',edge);});
+ function tile(key,size){
+  const host=document.createElement('div');host.className='tile';host.style.width=size+'px';host.style.height=size+'px';
+  const cv=document.createElement('canvas');cv.width=size;cv.height=size;
+  const sprite=SPRITE_CACHE[key];if(sprite)cv.getContext('2d').drawImage(sprite,2,2,size-4,size-4);
+  host.appendChild(cv);return host;
+ }
+ function render(loaded){
+  grid.replaceChildren();board.replaceChildren();
+  for(const [label,key] of items){
+   const section=document.createElement('section');section.className='sample';
+   const title=document.createElement('h2');title.textContent=label;
+   const state=document.createElement('span');state.className='load'+(loaded&&!loaded.has(key)?' failure':'');state.textContent=loaded?(loaded.has(key)?'PNG OK':'Canvas — fallback'):'ładowanie…';title.appendChild(state);
+   const tiles=document.createElement('div');tiles.className='tiles';
+   for(const size of [32,48,64,96]){
+    const item=document.createElement('div');item.className='item';
+    item.appendChild(tile(key,size));const caption=document.createElement('small');caption.textContent=size+' px';item.appendChild(caption);tiles.appendChild(item);
+   }
+   section.append(title,tiles);grid.appendChild(section);
+  }
+  for(const key of ['elem_fire','elem_water','elem_nature','elem_lightning','elem_ether','power_rocket_h','elem_water','power_bomb','elem_fire','power_rocket_v','elem_nature','power_wisp','elem_fire','power_orb','elem_water'])board.appendChild(tile(key,48));
+ }
+ try{
+  const loading=buildSpriteCache();render(null);await loading;
+  const loaded=new Set();
+  for(const asset of PNG_POWER_SPRITES){
+   const entries=await PNG_POWER_SPRITE_LOADS.get(asset.src);
+   for(const [key] of entries||[])loaded.add(key);
+  }
+  render(loaded);status.textContent=loaded.size===5?'5/5 grafik PNG załadowanych poprawnie.':loaded.size+'/5 grafik PNG. Brakujące używają zapasowej grafiki Canvas — sprawdź konsolę F12.';
+ }catch(error){status.textContent='Błąd testu: '+error.message;}
+})();
+</script></main></body></html>

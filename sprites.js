@@ -10,9 +10,12 @@
                 src: 'assets/powers/rocket_h.png',
                 variants: [
                     { key: 'power_rocket_h', rotation: 0 },
-                    { key: 'power_rocket_v', rotation: Math.PI / 2 }
+                    { key: 'power_rocket_v', rotation: -Math.PI / 2 }
                 ]
-            }
+            },
+            { src: 'assets/powers/bomb.png', variants: [{ key: 'power_bomb', rotation: 0 }] },
+            { src: 'assets/powers/wisp.png', variants: [{ key: 'power_wisp', rotation: 0 }] },
+            { src: 'assets/powers/orb.png', variants: [{ key: 'power_orb', rotation: 0 }] }
         ];
         const PNG_POWER_SPRITE_LOADS = new Map();
 
