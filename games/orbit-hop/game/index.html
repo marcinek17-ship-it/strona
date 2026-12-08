@@ -1,102 +1,15 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pl">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>ORBIT HOP</title>
-  <link rel="stylesheet" href="style.css" />
-</head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Orbit Hop</title><link rel="stylesheet" href="style.css"></head>
 <body>
-  <canvas id="gameCanvas"></canvas>
-
-  <!-- GÓRNY PASEK HUD -->
-  <div id="hud" class="hud">
-    <div class="hud-left">
-      <div class="stat-pill" title="Najlepszy wynik">
-        <span class="stat-label">BEST</span>
-        <span id="bestScoreDisplay" class="stat-value">0</span>
-      </div>
-      <div class="stat-pill crystal-pill" title="Zebrane kryształy">
-        <span class="crystal-diamond"></span>
-        <span id="crystalsDisplay" class="stat-value">0</span>
-      </div>
-    </div>
-
-    <div id="scoreDisplay" class="score-main hidden">0</div>
-
-    <div class="hud-right">
-      <button id="soundToggleBtn" class="icon-btn" aria-label="Dźwięk" title="Dźwięk">
-        <svg id="soundOnIcon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-        </svg>
-        <svg id="soundOffIcon" class="hidden" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-          <line x1="23" y1="9" x2="17" y2="15"></line>
-          <line x1="17" y1="9" x2="23" y2="15"></line>
-        </svg>
-      </button>
-    </div>
-  </div>
-
-  <!-- EKRAN STARTOWY (NA ŻYWEJ SCENIE) -->
-  <div id="startOverlay" class="start-overlay">
-    <div class="title-block">
-      <h1 class="game-title">ORBIT HOP</h1>
-      <p class="tap-hint">DOTKNIJ LUB NACIŚNIJ SPACJĘ</p>
-    </div>
-
-    <div id="shipBar" class="ship-bar"></div>
-  </div>
-
-  <!-- EKRAN KOŃCA RUNDY -->
-  <div id="gameOverOverlay" class="gameover-overlay hidden">
-    <div class="gameover-card">
-      <div class="gameover-header">KONIEC LOTU</div>
-
-      <div class="gameover-scores">
-        <div class="go-stat">
-          <span class="go-label">WYNIK</span>
-          <span id="finalScoreDisplay" class="go-value">0</span>
-        </div>
-        <div class="go-divider"></div>
-        <div class="go-stat">
-          <span class="go-label">REKORD</span>
-          <span id="finalBestDisplay" class="go-value">0</span>
-        </div>
-      </div>
-
-      <div id="runCrystalsBadge" class="run-crystals">+0 kryształów</div>
-
-      <div class="gameover-actions">
-        <button id="reviveBtn" class="btn btn-revive">
-          <span class="ad-badge">AD</span>
-          <span>GRAJ DALEJ (1x)</span>
-        </button>
-        <button id="restartBtn" class="btn btn-primary">ZAGRAJ PONOWNIE</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- SYMULACJA REKLAMY (TRYB TESTOWY PRZED PODPIĘCIEM SDK) -->
-  <div id="adOverlay" class="ad-overlay hidden">
-    <div class="ad-box">
-      <div id="adTypeLabel" class="ad-tag">REKLAMA TESTOWA</div>
-      <div id="adTitle" class="ad-title">Odtwarzanie reklamy...</div>
-      <div class="ad-progress-track">
-        <div id="adProgressBar" class="ad-progress-fill"></div>
-      </div>
-      <div id="adCountdown" class="ad-timer">2s</div>
-    </div>
-  </div>
-
-  <!-- MODUŁY GRY -->
-  <script src="config.js"></script>
-  <script src="audio.js"></script>
-  <script src="ads.js"></script>
-  <script src="world.js"></script>
-  <script src="renderer.js"></script>
-  <script src="game.js"></script>
-</body>
-</html>
+<canvas id="gameCanvas" aria-label="Orbit Hop"></canvas>
+<div id="hud" class="hud hidden">
+ <div><small data-t="best"></small> <b id="bestScoreDisplay">0</b> <span class="gold" data-t="crystals"></span> <b id="crystalsDisplay">0</b></div>
+ <div class="score"><small data-t="score"></small><b id="scoreDisplay">0</b></div>
+ <div><span id="timer" class="hidden"></span><button id="pauseBtn" data-t="pause"></button></div>
+</div>
+<div id="hint" class="hint hidden" data-t="first"></div>
+<main id="screen" class="overlay"><section id="panel" class="panel"></section></main>
+<div id="adOverlay" class="overlay hidden"><section class="panel"><h2 data-t="adWait"></h2></section></div>
+<script src="config.js"></script><script src="physics.js"></script><script src="world.js"></script><script src="storage.js"></script><script src="audio.js"></script><script src="ads.js"></script><script src="i18n.js"></script><script src="run.js"></script><script src="renderer.js"></script><script src="game.js"></script><script src="selftest.js"></script>
+</body></html>

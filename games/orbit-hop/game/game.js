@@ -1,579 +1,144 @@
-/**
- * GŁÓWNA PĘTLA GRY, FIZYKA LOTU, KAMERA I INTERFEJS
- */
-const GAME = (() => {
-  const canvas = document.getElementById('gameCanvas');
-  const ctx = canvas.getContext('2d');
-
-  // Elementy UI
-  const scoreDisplay = document.getElementById('scoreDisplay');
-  const bestScoreDisplay = document.getElementById('bestScoreDisplay');
-  const crystalsDisplay = document.getElementById('crystalsDisplay');
-  const startOverlay = document.getElementById('startOverlay');
-  const shipBar = document.getElementById('shipBar');
-  const gameOverOverlay = document.getElementById('gameOverOverlay');
-  const finalScoreDisplay = document.getElementById('finalScoreDisplay');
-  const finalBestDisplay = document.getElementById('finalBestDisplay');
-  const runCrystalsBadge = document.getElementById('runCrystalsBadge');
-  const reviveBtn = document.getElementById('reviveBtn');
-  const restartBtn = document.getElementById('restartBtn');
-  const soundToggleBtn = document.getElementById('soundToggleBtn');
-  const soundOnIcon = document.getElementById('soundOnIcon');
-  const soundOffIcon = document.getElementById('soundOffIcon');
-
-  // Zapisany postęp gracza
-  let saveData = {
-    bestScore: 0,
-    crystals: 0,
-    selectedShip: 'viper',
-    unlockedShips: ['viper'],
-    muted: false
-  };
-
-  // Stan rozgrywki
-  let state = 'START'; // 'START' | 'PLAYING' | 'GAMEOVER'
-  let score = 0;
-  let runCrystals = 0;
-  let revivesUsedThisRun = 0;
-  let lastSafePlanet = null;
-  let invulnerableTimer = 0;
-  let launchCooldown = 0;
-  let elapsedTime = 0;
-  let lastFrameTime = performance.now();
-
-  // Wymiary ekranu
-  let viewWidth = window.innerWidth;
-  let viewHeight = window.innerHeight;
-  let dpr = 1;
-
-  // Kamera
-  const camera = {
-    x: 0,
-    y: -110,
-    zoom: 1
-  };
-
-  // Statek gracza
-  const ship = {
-    state: 'ORBIT', // 'ORBIT' | 'FLYING'
-    planet: null,
-    angle: -Math.PI / 2,
-    heading: 0,
-    x: 0,
-    y: 0,
-    vx: 0,
-    vy: 0,
-    alive: true
-  };
-
-  let trail = [];
-  let particles = [];
-
-  function loadSave() {
-    try {
-      const raw = localStorage.getItem(CONFIG.storageKey);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        saveData = { ...saveData, ...parsed };
-      }
-    } catch (e) {
-      // Brak dostępu do localStorage
-    }
-    AUDIO.setMuted(saveData.muted);
-    updateSoundIcons();
-  }
-
-  function writeSave() {
-    try {
-      localStorage.setItem(CONFIG.storageKey, JSON.stringify(saveData));
-    } catch (e) {
-      // Ignoruj
-    }
-  }
-
-  function updateSoundIcons() {
-    if (AUDIO.isMuted()) {
-      soundOnIcon.classList.add('hidden');
-      soundOffIcon.classList.remove('hidden');
-    } else {
-      soundOnIcon.classList.remove('hidden');
-      soundOffIcon.classList.add('hidden');
-    }
-  }
-
-  function getSelectedShipConfig() {
-    return SHIPS.find((s) => s.id === saveData.selectedShip) || SHIPS[0];
-  }
-
-  function spawnParticles(x, y, color, count = 14, speed = 180) {
-    for (let i = 0; i < count; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const spd = speed * (0.35 + Math.random() * 0.75);
-      particles.push({
-        x,
-        y,
-        vx: Math.cos(angle) * spd,
-        vy: Math.sin(angle) * spd,
-        size: 2.5 + Math.random() * 3,
-        color,
-        life: 0.35 + Math.random() * 0.25,
-        maxLife: 0.6
-      });
-    }
-  }
-
-  function resizeCanvas() {
-    viewWidth = window.visualViewport ? window.visualViewport.width : window.innerWidth;
-    viewHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-    canvas.width = Math.round(viewWidth * dpr);
-    canvas.height = Math.round(viewHeight * dpr);
-  }
-
-  function renderShipBar() {
-    shipBar.innerHTML = '';
-    for (const item of SHIPS) {
-      const unlocked = saveData.unlockedShips.includes(item.id);
-      const selected = saveData.selectedShip === item.id;
-
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `ship-chip ${unlocked ? 'unlocked' : 'locked'} ${selected ? 'selected' : ''}`;
-
-      const nameSpan = document.createElement('span');
-      nameSpan.className = 'ship-chip-name';
-      nameSpan.style.color = item.color;
-      nameSpan.textContent = item.name;
-
-      const subSpan = document.createElement('span');
-      subSpan.className = 'ship-chip-sub';
-      subSpan.textContent = unlocked
-        ? selected
-          ? 'WYBRANY'
-          : 'GOTOWY'
-        : `◆ ${item.cost}`;
-
-      btn.appendChild(nameSpan);
-      btn.appendChild(subSpan);
-
-      btn.addEventListener('pointerdown', (e) => {
-        e.stopPropagation();
-        AUDIO.unlock();
-
-        if (unlocked) {
-          saveData.selectedShip = item.id;
-          writeSave();
-          AUDIO.playClick();
-          renderShipBar();
-        } else if (saveData.crystals >= item.cost) {
-          saveData.crystals -= item.cost;
-          saveData.unlockedShips.push(item.id);
-          saveData.selectedShip = item.id;
-          writeSave();
-          updateHud();
-          AUDIO.playCrystal();
-          renderShipBar();
-        } else {
-          AUDIO.playClick();
-        }
-      });
-
-      shipBar.appendChild(btn);
-    }
-  }
-
-  function updateHud() {
-    scoreDisplay.textContent = score;
-    bestScoreDisplay.textContent = saveData.bestScore;
-    crystalsDisplay.textContent = saveData.crystals;
-  }
-
-  function placeShipOnPlanet(planet, angle = -Math.PI / 2) {
-    ship.state = 'ORBIT';
-    ship.planet = planet;
-    ship.angle = angle;
-    ship.x = planet.x + Math.cos(angle) * planet.orbitRadius;
-    ship.y = planet.y + Math.sin(angle) * planet.orbitRadius;
-    ship.vx = 0;
-    ship.vy = 0;
-    ship.heading = angle + (Math.PI / 2) * planet.orbitDir;
-    ship.alive = true;
-    trail = [];
-  }
-
-  function startNewRun(immediateLaunch = false) {
-    WORLD.reset();
-    score = 0;
-    runCrystals = 0;
-    revivesUsedThisRun = 0;
-    invulnerableTimer = 0;
-    particles = [];
-    trail = [];
-
-    const startPlanet = WORLD.getPlanets()[0];
-    lastSafePlanet = startPlanet;
-    placeShipOnPlanet(startPlanet, -Math.PI / 2);
-
-    camera.x = startPlanet.x;
-    camera.y = startPlanet.y - viewHeight * 0.16;
-    camera.zoom = 1;
-
-    gameOverOverlay.classList.add('hidden');
-    updateHud();
-
-    if (immediateLaunch) {
-      state = 'PLAYING';
-      startOverlay.classList.add('hidden');
-      scoreDisplay.classList.remove('hidden');
-      launchCooldown = 0.12;
-    } else {
-      state = 'START';
-      startOverlay.classList.remove('hidden');
-      scoreDisplay.classList.add('hidden');
-      renderShipBar();
-    }
-  }
-
-  function launchShip() {
-    if (ship.state !== 'ORBIT' || !ship.planet) return;
-
-    const tangentAngle = ship.angle + (Math.PI / 2) * ship.planet.orbitDir;
-    ship.state = 'FLYING';
-    ship.vx = Math.cos(tangentAngle) * CONFIG.launchSpeed;
-    ship.vy = Math.sin(tangentAngle) * CONFIG.launchSpeed;
-    ship.heading = tangentAngle;
-    ship.planet = null;
-
-    spawnParticles(ship.x, ship.y, getSelectedShipConfig().color, 10, 140);
-    AUDIO.playLaunch();
-  }
-
-  function triggerGameOver() {
-    if (state === 'GAMEOVER') return;
-    state = 'GAMEOVER';
-    ship.alive = false;
-
-    spawnParticles(ship.x, ship.y, '#ff4757', 22, 230);
-    AUDIO.playCrash();
-    ADS.recordRoundEnd();
-
-    if (score > saveData.bestScore) {
-      saveData.bestScore = score;
-    }
-    writeSave();
-    updateHud();
-
-    finalScoreDisplay.textContent = score;
-    finalBestDisplay.textContent = saveData.bestScore;
-    runCrystalsBadge.textContent = `+${runCrystals} kryształów`;
-
-    // Pokaż przycisk 1x "Graj dalej", jeśli jeszcze nie użyto w tej rundzie
-    if (revivesUsedThisRun < AD_CONFIG.maxRevivesPerRun && lastSafePlanet) {
-      reviveBtn.classList.remove('hidden');
-    } else {
-      reviveBtn.classList.add('hidden');
-    }
-
-    scoreDisplay.classList.add('hidden');
-    gameOverOverlay.classList.remove('hidden');
-  }
-
-  function revivePlayer() {
-    if (!lastSafePlanet || revivesUsedThisRun >= AD_CONFIG.maxRevivesPerRun) return;
-
-    revivesUsedThisRun++;
-    const safeAngle = -Math.PI / 2;
-    WORLD.preparePlanetForRevive(lastSafePlanet, safeAngle);
-    placeShipOnPlanet(lastSafePlanet, safeAngle);
-
-    invulnerableTimer = 1.1;
-    launchCooldown = 0.15;
-    particles = [];
-    state = 'PLAYING';
-
-    gameOverOverlay.classList.add('hidden');
-    scoreDisplay.classList.remove('hidden');
-    AUDIO.playRevive();
-    spawnParticles(ship.x, ship.y, '#ffd166', 18, 190);
-  }
-
-  function handlePrimaryAction() {
-    if (ADS.isAdActive()) return;
-    AUDIO.unlock();
-
-    if (state === 'START') {
-      state = 'PLAYING';
-      startOverlay.classList.add('hidden');
-      scoreDisplay.classList.remove('hidden');
-      launchShip();
-      return;
-    }
-
-    if (state === 'PLAYING' && launchCooldown <= 0) {
-      launchShip();
-    }
-  }
-
-  function update(dt) {
-    elapsedTime += dt;
-    if (launchCooldown > 0) launchCooldown = Math.max(0, launchCooldown - dt);
-    if (invulnerableTimer > 0) invulnerableTimer = Math.max(0, invulnerableTimer - dt);
-
-    // Aktualizacja cząsteczek
-    for (let i = particles.length - 1; i >= 0; i--) {
-      const p = particles[i];
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.life -= dt;
-      if (p.life <= 0) particles.splice(i, 1);
-    }
-
-    if (state === 'GAMEOVER') return;
-
-    const activePlanetId = ship.state === 'ORBIT' && ship.planet ? ship.planet.id : null;
-    WORLD.update(dt, elapsedTime, activePlanetId);
-
-    const planets = WORLD.getPlanets();
-    const crystals = WORLD.getCrystals();
-    const blackHoles = WORLD.getBlackHoles();
-
-    if (ship.state === 'ORBIT' && ship.planet) {
-      // Sprawdź czy planeta magmowa się nie zapadła
-      if (ship.planet.collapsed) {
-        triggerGameOver();
-        return;
-      }
-
-      ship.angle += ship.planet.orbitSpeed * ship.planet.orbitDir * dt;
-      ship.x = ship.planet.x + Math.cos(ship.angle) * ship.planet.orbitRadius;
-      ship.y = ship.planet.y + Math.sin(ship.angle) * ship.planet.orbitRadius;
-      ship.heading = ship.angle + (Math.PI / 2) * ship.planet.orbitDir;
-
-      // Kolizja ze strażnikiem na orbicie
-      if (ship.planet.hasGuard && invulnerableTimer <= 0) {
-        const gx = ship.planet.x + Math.cos(ship.planet.guardAngle) * ship.planet.orbitRadius;
-        const gy = ship.planet.y + Math.sin(ship.planet.guardAngle) * ship.planet.orbitRadius;
-        const distGuard = Math.hypot(ship.x - gx, ship.y - gy);
-        if (distGuard < CONFIG.shipRadius + ship.planet.guardRadius - 2) {
-          triggerGameOver();
-          return;
-        }
-      }
-
-      // Płynne podążanie kamery za aktywną planetą
-      const targetCamX = ship.planet.x * 0.7;
-      const targetCamY = ship.planet.y - viewHeight * 0.16;
-      camera.x += (targetCamX - camera.x) * Math.min(1, dt * 6);
-      camera.y += (targetCamY - camera.y) * Math.min(1, dt * 6);
-      camera.zoom += (1.0 - camera.zoom) * Math.min(1, dt * 5);
-    } else if (ship.state === 'FLYING') {
-      // Grawitacja czarnych dziur
-      for (const bh of blackHoles) {
-        const dx = bh.x - ship.x;
-        const dy = bh.y - ship.y;
-        const dist = Math.hypot(dx, dy);
-
-        if (dist < bh.coreRadius + CONFIG.shipRadius * 0.65 && invulnerableTimer <= 0) {
-          triggerGameOver();
-          return;
-        }
-
-        if (dist < bh.pullRadius && dist > 1) {
-          const pull = (1 - dist / bh.pullRadius) * CONFIG.blackHolePullForce;
-          ship.vx += (dx / dist) * pull * dt;
-          ship.vy += (dy / dist) * pull * dt;
-        }
-      }
-
-      ship.x += ship.vx * dt;
-      ship.y += ship.vy * dt;
-      ship.heading = Math.atan2(ship.vy, ship.vx);
-
-      // Ślad za statkiem
-      trail.push({ x: ship.x, y: ship.y });
-      if (trail.length > 14) trail.shift();
-
-      // Generuj planety z wyprzedzeniem podczas lotu
-      WORLD.ensureAhead(ship.y - viewHeight * 1.4);
-
-      // Kamera podąża za statkiem w locie z lekkim wyprzedzeniem i oddaleniem
-      const targetCamX = ship.x * 0.75 + ship.vx * 0.16;
-      const targetCamY = ship.y + ship.vy * 0.18 - viewHeight * 0.1;
-      camera.x += (targetCamX - camera.x) * Math.min(1, dt * 7);
-      camera.y += (targetCamY - camera.y) * Math.min(1, dt * 7);
-      camera.zoom += (0.9 - camera.zoom) * Math.min(1, dt * 4);
-
-      // Zbieranie kryształów
-      for (const c of crystals) {
-        if (!c.collected && Math.hypot(ship.x - c.x, ship.y - c.y) < c.radius + CONFIG.shipRadius + 6) {
-          c.collected = true;
-          runCrystals++;
-          saveData.crystals++;
-          writeSave();
-          updateHud();
-          AUDIO.playCrystal();
-          spawnParticles(c.x, c.y, '#ffd166', 10, 130);
-        }
-      }
-
-      // Przechwycenie przez kolejną planetę
-      for (const p of planets) {
-        if (p.collapsed) continue;
-        if (lastSafePlanet && p.id === lastSafePlanet.id) continue;
-
-        const dx = ship.x - p.x;
-        const dy = ship.y - p.y;
-        const dist = Math.hypot(dx, dy);
-
-        // Kolizja ze strażnikiem w locie
-        if (p.hasGuard && invulnerableTimer <= 0) {
-          const gx = p.x + Math.cos(p.guardAngle) * p.orbitRadius;
-          const gy = p.y + Math.sin(p.guardAngle) * p.orbitRadius;
-          if (Math.hypot(ship.x - gx, ship.y - gy) < CONFIG.shipRadius + p.guardRadius - 2) {
-            triggerGameOver();
-            return;
-          }
-        }
-
-        // Wejście w zasięg orbity planety
-        if (dist <= p.orbitRadius + 14) {
-          const entryAngle = Math.atan2(dy, dx);
-          // Ustal kierunek orbity zgodny z wektorem prędkości statku
-          const cross = dx * ship.vy - dy * ship.vx;
-          p.orbitDir = cross >= 0 ? 1 : -1;
-
-          placeShipOnPlanet(p, entryAngle);
-          lastSafePlanet = p;
-
-          if (!p.visited) {
-            p.visited = true;
-            score += Math.max(1, p.index - score);
-            if (score > saveData.bestScore) {
-              saveData.bestScore = score;
-            }
-            writeSave();
-            updateHud();
-          }
-
-          AUDIO.playLand(score);
-          spawnParticles(ship.x, ship.y, '#ffffff', 12, 130);
-          WORLD.ensureAhead(p.y - viewHeight * 1.4);
-          WORLD.cleanupBelow(p.y + viewHeight * 1.2);
-          break;
-        }
-      }
-
-      // Sprawdzenie wylotu w pustkę (za daleko w bok lub poniżej najniższej planety)
-      const lowestY = WORLD.getLowestPlanetY();
-      if (
-        Math.abs(ship.x) > CONFIG.maxHorizontalOut ||
-        ship.y > lowestY + CONFIG.maxDropBelowLowest
-      ) {
-        triggerGameOver();
-        return;
-      }
-    }
-
-    // Zabezpieczenie przed NaN kamery
-    if (!Number.isFinite(camera.x)) camera.x = 0;
-    if (!Number.isFinite(camera.y)) camera.y = 0;
-    if (!Number.isFinite(camera.zoom) || camera.zoom <= 0) camera.zoom = 1;
-  }
-
-  function loop(now) {
-    const rawDt = (now - lastFrameTime) / 1000;
-    lastFrameTime = now;
-    const dt = Number.isFinite(rawDt) ? Math.min(Math.max(rawDt, 0.001), 0.05) : 0.016;
-
-    if (!ADS.isAdActive()) {
-      update(dt);
-    }
-
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    RENDERER.render(
-      ctx,
-      viewWidth,
-      viewHeight,
-      camera,
-      {
-        planets: WORLD.getPlanets(),
-        crystals: WORLD.getCrystals(),
-        blackHoles: WORLD.getBlackHoles()
-      },
-      ship,
-      getSelectedShipConfig(),
-      trail,
-      particles,
-      score,
-      invulnerableTimer,
-      elapsedTime
-    );
-
-    requestAnimationFrame(loop);
-  }
-
-  // Zdarzenia wejścia
-  canvas.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    handlePrimaryAction();
-  });
-
-  window.addEventListener('keydown', (e) => {
-    if (e.code === 'Space' || e.code === 'ArrowUp') {
-      e.preventDefault();
-      if (state === 'GAMEOVER') return;
-      handlePrimaryAction();
-    }
-  });
-
-  soundToggleBtn.addEventListener('pointerdown', (e) => {
-    e.stopPropagation();
-    AUDIO.unlock();
-    saveData.muted = !AUDIO.isMuted();
-    AUDIO.setMuted(saveData.muted);
-    writeSave();
-    updateSoundIcons();
-    AUDIO.playClick();
-  });
-
-  reviveBtn.addEventListener('pointerdown', (e) => {
-    e.stopPropagation();
-    AUDIO.playClick();
-    ADS.showRewarded(
-      () => {
-        revivePlayer();
-      },
-      () => {
-        // Gracz zamknął reklamę przed końcem
-      }
-    );
-  });
-
-  restartBtn.addEventListener('pointerdown', (e) => {
-    e.stopPropagation();
-    AUDIO.playClick();
-    if (ADS.shouldShowInterstitial()) {
-      ADS.showInterstitial(() => {
-        startNewRun(true);
-      });
-    } else {
-      startNewRun(true);
-    }
-  });
-
-  window.addEventListener('resize', resizeCanvas);
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', resizeCanvas);
-  }
-
-  // Start aplikacji
-  loadSave();
-  resizeCanvas();
-  startNewRun(false);
-  requestAnimationFrame(loop);
-
-  return {
-    startNewRun
-  };
+/* UI and rendering adapter around RUN. */
+const OrbitHop=(()=>{
+ const $=id=>document.getElementById(id),canvas=$('gameCanvas'),ctx=canvas.getContext('2d'),panel=$('panel');
+ const debug=new URLSearchParams(location.search).get('debug')==='1';
+ let data=STORAGE.load(),run=null,screen='menu',fromSettings='menu',w=1,h=1,dpr=1,last=performance.now(),acc=0,visualTime=0;
+ let particles=[],trail=[],hint=0,notice='',roundCounted=false,adBusy=false,debugOptions={seed:1,index:0,nextType:'',hole:false,crystal:false,immortal:false,hitboxes:false,trajectory:false};
+ const camera={x:0,y:-100,zoom:1};
+ const t=k=>I18N.t(data.lang,k),write=()=>STORAGE.write(data,debug);
+ const skin=()=>SHIPS.find(s=>s.id===data.selectedShip)||SHIPS[0];
+ const seed=()=>Math.floor(Math.random()*4294967296);
+ AUDIO.setMuted(data.muted);
+ function element(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;}
+ function add(tag,text,cls,parent=panel){const e=element(tag,text,cls);parent.append(e);return e;}
+ function btn(key,fn,parent=panel,cls='',disabled=false){const e=add('button',t(key),cls,parent);e.type='button';e.disabled=disabled;e.addEventListener('click',()=>{if(adBusy)return;AUDIO.unlock();fn();});return e;}
+ function actions(){return add('div',null,'actions');}
+ function stats(values){const el=add('div',null,'stats');for(const [key,value] of values){const item=add('div',null,'',el);add('small',t(key),'',item);add('b',value,key==='crystals'||key==='earned'?'gold':'',item);}return el;}
+ function translate(){document.documentElement.lang=data.lang;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));canvas.setAttribute('aria-label',t('canvas'));}
+ function modeButtons(parent){const group=add('div',null,'modes',parent);for(const m of Object.keys(MODES)){const b=btn(m,()=>{data.mode=m;write();renderScreen();},group,data.mode===m?'chosen':'');b.setAttribute('aria-pressed',String(data.mode===m));}}
+ function soundButton(parent){btn('sound',()=>{data.muted=!data.muted;AUDIO.setMuted(data.muted);write();renderScreen();},parent).textContent=t('sound')+': '+t(data.muted?'off':'on');}
+ function renderScreen(){
+   translate();panel.replaceChildren();$('screen').classList.toggle('hidden',screen==='playing');$('hud').classList.toggle('hidden',screen!=='playing');
+   if(screen!=='playing')$('hint').classList.add('hidden');
+   if(screen==='playing'){hud();return;}
+   if(screen==='menu'){
+     add('div',t('tag'),'tag');add('h1','ORBIT HOP');modeButtons(panel);add('p',t(data.mode+'Desc'),'sub');
+     stats([['best',data.records[data.mode]],['crystals',data.crystals]]);
+     btn('play',()=>start(),panel,'primary');const a=actions();btn('hangar',()=>go('hangar'),a);btn('settings',()=>{fromSettings='menu';go('settings');},a);btn('help',()=>go('help'),a);
+     if(debug)btn('debug',()=>go('debug'),actions());
+   }else if(screen==='hangar'){
+     add('h2',t('hangar'));add('p',t('cosmetic')+' · ◆ '+data.crystals,'sub');
+     const grid=add('div',null,'hangar');
+     for(const s of SHIPS){
+       const own=data.unlockedShips.includes(s.id),selected=s.id===data.selectedShip,card=add('article',null,'ship-card'+(selected?' chosen':''),grid);
+       const preview=add('canvas',null,'',card);preview.width=180;preview.height=70;preview.setAttribute('aria-label',s.name);RENDERER.preview(preview.getContext('2d'),s,180,70);
+       add('strong',s.name,'',card);add('small',selected?t('selected'):own?t('owned'):t('locked')+' · ◆ '+s.cost,'',card);
+       btn(selected?'selected':own?'choose':'buy',()=>{if(STORAGE.select(data,s.id)){write();AUDIO.playCrystal();renderScreen();}},card,'',selected||(!own&&data.crystals<s.cost));
+       if(!own&&data.crystals<s.cost)add('small',t('notEnough'),'',card);
+     }
+     btn('back',()=>go('menu'),actions());
+   }else if(screen==='settings'){
+     add('h2',t('settings'));const a=add('div',null,'settings');soundButton(a);
+     const label=add('label',t('language'),'',a),select=add('select',null,'',label);
+     for(const [id,name] of [['pl','Polski'],['en','English']]){const opt=add('option',name,'',select);opt.value=id;}select.value=data.lang;
+     select.onchange=()=>{data.lang=select.value;write();renderScreen();};
+     btn('back',()=>go(fromSettings),actions());
+   }else if(screen==='help'){
+     add('h2',t('help'));add('p',t('helpText'),'sub');const list=add('ul',null,'help-list');
+     for(const k of ['normal','magma','moving','guarded','hole','collect','classicDesc','rushDesc','hardcoreDesc'])add('li',t(k),'',list);
+     btn('back',()=>go('menu'),actions());
+   }else if(screen==='paused'){
+     add('h2',t('pause'));btn('resume',()=>{run.resume();AUDIO.resumeAfterAd();go('playing');},panel,'primary');
+     const a=actions();btn('restart',()=>start(run.mode),a);btn('settings',()=>{fromSettings='paused';go('settings');},a);btn('menu',()=>leave(),a);
+   }else if(screen==='over'){
+     add('div',t(run.mode),'tag');add('h2',t(run.reason==='time'?'timeout':'end'));
+     if(run.newRecord)add('p',t('record'),'record');
+     stats([['score',run.score],['best',data.records[run.mode]],['earned',run.crystals]]);
+     if(notice)add('p',t(notice),'sub');
+     if(run.rules.revive&&run.revives===0&&ADS.available())btn('revive',()=>reward(),panel,'');
+     btn('restart',()=>nextRun(),panel,'primary');btn('menu',()=>leave(),actions());
+   }else if(screen==='debug'){renderDebug();}
+ }
+ function go(s){screen=s;acc=0;renderScreen();}
+ function start(mode=data.mode){
+   if(run&&run.phase!=='over'&&screen!=='menu'&&screen!=='debug')finalizeRound();
+   data.mode=mode;write();notice='';roundCounted=false;
+   run=RUN.create(mode,debug?debugOptions.seed:seed(),debug?{nextType:debugOptions.nextType,hole:debugOptions.hole,crystal:debugOptions.crystal}:{});
+   if(debug){run.immortal=debugOptions.immortal;run.jump(debugOptions.index);run.events.length=0;}
+   particles=[];trail=[];camera.x=run.ship.x;camera.y=run.ship.y-worldHeight()*.16;camera.zoom=baseZoom();hint=data.seenHelp?0:5;data.seenHelp=true;write();
+   AUDIO.resumeAfterAd();go('playing');
+ }
+ function finalizeRound(){if(!roundCounted){roundCounted=true;if(!debug)ADS.recordRoundEnd();}}
+ function leave(){if(run)finalizeRound();AUDIO.resumeAfterAd();run=null;notice='';go('menu');}
+ async function nextRun(){
+   finalizeRound();
+   if(!debug&&ADS.shouldShowInterstitial()){adBusy=true;$('adOverlay').classList.remove('hidden');try{await ADS.showInterstitial();}finally{adBusy=false;$('adOverlay').classList.add('hidden');}}
+   start(run.mode);
+ }
+ async function reward(){
+   const current=run;adBusy=true;$('adOverlay').classList.remove('hidden');
+   let ok=false;try{ok=await ADS.showRewarded();}finally{adBusy=false;$('adOverlay').classList.add('hidden');}
+   if(ok&&run===current&&run.revive()){notice='';trail=[];go('playing');}else{notice='adFail';renderScreen();}
+ }
+ function pause(){if(screen!=='playing')return;run.pause();AUDIO.suspendForAd();go('paused');}
+ function hud(){if(!run)return;$('scoreDisplay').textContent=run.score;$('bestScoreDisplay').textContent=data.records[run.mode];$('crystalsDisplay').textContent=data.crystals;
+   const timer=$('timer');timer.classList.toggle('hidden',!run.rules.time);timer.classList.toggle('urgent',run.remaining<=10);timer.textContent=t('time')+' '+Math.ceil(run.remaining)+'s';
+ }
+ function burst(x,y,color,n=12){for(let i=0;i<n&&particles.length<150;i++){const a=Math.random()*6.283,v=60+Math.random()*150;particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,size:1.5+Math.random()*2.5,color,life:.45,maxLife:.45});}}
+ function events(){
+   for(const e of run.events.splice(0)){
+     if(e.type==='launch'){AUDIO.playLaunch();burst(e.x,e.y,skin().color,9);}
+     if(e.type==='land'){if(run.score>data.records[run.mode]){run.newRecord=true;STORAGE.score(data,run.mode,run.score);write();}AUDIO.playLand(run.score);burst(e.x,e.y,'#b8eaff');trail=[];}
+     if(e.type==='crystal'){data.crystals++;write();AUDIO.playCrystal();burst(e.x,e.y,'#ffd166');}
+     if(e.type==='revive'){AUDIO.playLand();burst(e.x,e.y,'#a4f5ff',20);}
+     if(e.type==='end'){AUDIO.playCrash();burst(run.ship.x,run.ship.y,'#ff778c',25);go('over');}
+   }
+ }
+ function baseZoom(){return Math.min(1,w/520,h/650);}
+ function worldHeight(){return h/baseZoom();}
+ function resize(){w=Math.max(1,window.innerWidth);h=Math.max(1,window.innerHeight);dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
+ function action(){if(screen==='playing'&&!adBusy){AUDIO.unlock();if(run.launch())hint=0;events();}}
+ function frame(now){
+   const dt=Math.max(0,Math.min(.25,(now-last)/1000));last=now;
+   if(screen==='playing'&&!adBusy){
+     acc+=dt;while(acc>=STEP&&screen==='playing'){acc-=STEP;run.step();events();}
+     hud();hint=Math.max(0,hint-dt);$('hint').classList.toggle('hidden',hint<=0);
+   }
+   if(screen==='playing'||screen==='over'||screen==='menu'){
+     visualTime+=dt;
+     for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;}particles=particles.filter(p=>p.life>0);
+     if(run&&screen==='playing'){
+       const s=run.ship,orbit=s.state==='ORBIT',targetX=orbit?s.planet.x*.45:s.x*.65+s.vx*.12,targetY=orbit?s.planet.y-worldHeight()*.16:s.y+s.vy*.14-worldHeight()*.1;
+       camera.x+=(targetX-camera.x)*Math.min(1,dt*7);camera.y+=(targetY-camera.y)*Math.min(1,dt*7);camera.zoom+=(baseZoom()*(orbit?1:.9)-camera.zoom)*Math.min(1,dt*5);
+       if(!orbit){trail.push({x:s.x,y:s.y});if(trail.length>18)trail.shift();}
+     }
+   }
+   ctx.setTransform(dpr,0,0,dpr,0,0);
+   const r=run||demo;
+   if(!run){camera.x=0;camera.y=-worldHeight()*.16;camera.zoom=baseZoom();PHYSICS.place(demo.ship,demo.lastSafe,visualTime*.8,0);}
+   RENDERER.render(ctx,w,h,camera,{planets:r.world.getPlanets(),blackHoles:r.world.getBlackHoles(),crystals:r.world.getCrystals()},r.ship,skin(),trail,particles,r.score,r.shield,run?run.time:visualTime,r.rules.guide,debug?debugOptions:{});
+   requestAnimationFrame(frame);
+ }
+ function renderDebug(){
+   add('h2',t('debug'));modeButtons(panel);const f=add('div',null,'settings');
+   function field(key,prop,type,values){const l=add('label',t(key),'',f),input=add(type==='select'?'select':'input',null,'',l);
+     if(type==='select'){for(const [v,k] of values){const opt=add('option',t(k),'',input);opt.value=v;}input.value=debugOptions[prop];}
+     else{input.type=type;if(type==='checkbox')input.checked=debugOptions[prop];else{input.value=debugOptions[prop];input.min=0;input.max=prop==='index'?10000:4294967295;}}
+     input.onchange=()=>debugOptions[prop]=type==='checkbox'?input.checked:type==='number'?Math.max(0,Number(input.value)||0):input.value;
+   }
+   field('seed','seed','number');field('index','index','number');field('next','nextType','select',[['','random'],...['normal','magma','moving','guarded'].map(k=>[k,k])]);
+   for(const [k,p] of [['forceHole','hole'],['forceCrystal','crystal'],['immortal','immortal'],['hitboxes','hitboxes'],['trajectory','trajectory']])field(k,p,'checkbox');
+   const l=add('label',t('ship'),'',f),s=add('select',null,'',l);for(const ship of SHIPS){const o=add('option',ship.name,'',s);o.value=ship.id;}s.value=data.selectedShip;s.onchange=()=>{data.selectedShip=s.value;};
+   add('pre',JSON.stringify(run?.world.stats()||{},null,2),'debug-info');
+   btn('apply',()=>start(),panel,'primary');const a=actions();
+   btn('testRevive',()=>{data.mode='classic';start();run.end('crash');events();run.revive();go('playing');},a);
+   btn('testAd',()=>{ADS.setProvider({rewarded:async()=>true,interstitial:async()=>true});data.mode='classic';start();run.end('crash');events();},a);
+   btn('back',()=>go('menu'),actions());
+ }
+ const demo=RUN.create('classic',123);
+ canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();action();});
+ window.addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='Escape'&&screen==='playing'){pause();return;}if(screen==='playing'&&(e.code==='Space'||e.code==='ArrowUp')&&!['BUTTON','INPUT','SELECT'].includes(document.activeElement?.tagName)){e.preventDefault();action();}});
+ $('pauseBtn').onclick=pause;document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});window.addEventListener('blur',pause);window.addEventListener('resize',resize);
+ resize();renderScreen();requestAnimationFrame(frame);
+ return {debug,ADS,inspect:()=>debug?{run,data,screen,options:debugOptions}:null};
 })();
