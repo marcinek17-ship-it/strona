@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#07131c" />
+    <title>Warehouse Company — prototyp 3D</title>
+  </head>
+  <body>
+    <canvas id="game-canvas" aria-label="Prototyp hali 3D"></canvas>
+
+    <div id="hud">
+      <section class="prototype-badge">
+        <span class="prototype-badge__dot"></span>
+        <div>
+          <strong>HALA TESTOWA</strong>
+          <small>prototyp sterowania 3D</small>
+        </div>
+      </section>
+
+      <section id="game-time" class="game-time">
+        <strong>DZIEŃ 1</strong>
+        <span>08:00</span>
+      </section>
+
+      <section class="money-status" aria-label="Stan konta firmy">
+        <small>KONTO FIRMY</small>
+        <output id="hud-money">$2 500</output>
+      </section>
+      <section class="fatigue-status" aria-label="Zmęczenie postaci">
+        <small>ZMĘCZENIE</small>
+        <output id="hud-fatigue">0%</output>
+      </section>
+      <section id="tracked-order" class="tracked-order hidden" aria-live="polite"></section>
+
+      <section id="delivery-status" class="delivery-status hidden">
+        <span class="delivery-status__icon" aria-hidden="true">▣</span>
+        <div>
+          <small>DOSTAWA TESTOWA</small>
+          <strong id="delivery-status-text">Brak aktywnej dostawy</strong>
+        </div>
+      </section>
+
+      <section id="desktop-help" class="help-card">
+        <span><kbd>WASD</kbd> ruch</span>
+        <span><kbd>MYSZ</kbd> rozglądanie</span>
+        <span><kbd>E</kbd> interakcja / postaw</span>
+        <span><kbd>PPM</kbd> wyjmij z kartonu</span>
+        <span><kbd>TAB</kbd> zamówienia</span>
+        <span><kbd>R</kbd> obrót mebla</span>
+        <span><kbd>E</kbd> odłóż paczkę</span>
+        <span><kbd>Q</kbd> anuluj ustawianie</span>
+        <span><kbd>SPACJA</kbd> skok</span>
+        <span><kbd>SHIFT</kbd> szybszy krok</span>
+      </section>
+
+      <button id="settings-open" class="settings-open" type="button" aria-label="Otwórz ustawienia">⚙</button>
+
+      <div id="crosshair" aria-hidden="true"><span></span><span></span></div>
+
+      <button id="interaction" type="button" aria-label="Wykonaj interakcję" disabled>
+        <span class="interaction__hand" aria-hidden="true">☝</span>
+        <span id="interaction-label">Podejdź bliżej</span>
+      </button>
+
+      <div id="placement-bar" class="placement-bar" aria-hidden="true">
+        <strong id="placement-status">USTAWIANIE MEBLA</strong>
+        <div class="placement-bar__actions">
+          <button id="placement-confirm" type="button"><kbd>E</kbd> Postaw</button>
+          <button id="placement-rotate" type="button"><kbd>R</kbd> Obróć</button>
+          <button id="placement-cancel" type="button"><kbd>Q</kbd> Anuluj</button>
+        </div>
+      </div>
+
+      <div id="assembly-progress" class="assembly-progress" aria-hidden="true">
+        <strong id="assembly-status">SKŁADANIE</strong>
+        <span><i id="assembly-progress-fill"></i></span>
+      </div>
+
+      <nav id="hotbar" class="hotbar" aria-label="Pasek szybkiego dostępu">
+        <button class="hotbar__slot hotbar__slot--knife" data-slot="1" type="button">
+          <span>1</span>
+          <i aria-hidden="true">🔪</i>
+          <small>NÓŻ</small>
+        </button>
+        <button class="hotbar__slot hotbar__slot--phone" data-slot="2" type="button">
+          <span>2</span>
+          <i aria-hidden="true">▯</i>
+          <small>TELEFON</small>
+        </button>
+        <button id="label-slot" class="hotbar__slot" data-slot="3" type="button"><span>3</span><em></em></button>
+        <button id="label-slot-4" class="hotbar__slot" data-slot="4" type="button"><span>4</span><em></em></button>
+        <button id="label-slot-5" class="hotbar__slot" data-slot="5" type="button"><span>5</span><em></em></button>
+      </nav>
+
+      <section id="phone-interface" class="phone-interface" aria-hidden="true">
+        <header>
+          <div>
+            <span>WAREHOUSE COMPANY</span>
+            <small>PULPIT FIRMY</small>
+          </div>
+          <output id="phone-money">$2 500</output>
+        </header>
+        <div id="phone-dashboard" class="phone-interface__content phone-dashboard">
+          <strong>Pulpit</strong>
+          <p>Wybierz aplikację firmową.</p>
+          <div class="phone-app-grid">
+            <button id="phone-open-shop" class="phone-app" type="button"><span>▣</span>Sklep firmowy</button>
+            <button class="phone-app" type="button" disabled><span>⌁</span>Taxi <small>Wkrótce</small></button>
+            <button class="phone-app" type="button" disabled><span>◫</span>Finanse <small>Wkrótce</small></button>
+          </div>
+        </div>
+        <div id="phone-shop" class="phone-interface__content phone-shop hidden">
+          <button id="phone-back-dashboard" class="phone-back" type="button">← Pulpit</button>
+          <strong>Sklep firmowy</strong>
+          <p>Wybierz sklep, a potem konkretne produkty. Dostawy z różnych sklepów są liczone osobno.</p>
+          <nav id="phone-shop-tabs" class="phone-shop-tabs" aria-label="Sklepy"></nav>
+          <div id="phone-products" class="phone-interface__products"></div>
+          <section class="cart-summary" aria-label="Podsumowanie koszyka">
+            <strong>Podsumowanie koszyka</strong>
+            <div><span>Produkty</span><output id="cart-products-total">$0</output></div>
+            <div id="cart-delivery-breakdown" class="cart-delivery-breakdown"></div>
+            <div><span>Czas dostawy</span><output id="cart-delivery-time">—</output></div>
+            <div class="cart-summary__total"><span>Razem</span><output id="cart-total">$0</output></div>
+          </section>
+          <button id="order-cart" type="button" disabled>ZAMÓW WYBRANE</button>
+          <output id="phone-delivery-count">Brak dostaw w drodze</output>
+        </div>
+        <footer>Wszystkie wybrane rzeczy przyjadą razem</footer>
+      </section>
+
+      <section id="computer-interface" class="computer-interface" aria-hidden="true">
+        <header><div><small>WAREHOUSE COMPANY</small><h2>Komputer biurowy</h2></div><button id="computer-close" type="button">Zamknij</button></header>
+        <nav><button id="computer-offers-tab" type="button">Nowa oferta</button><button id="computer-active-offers-tab" type="button">Aktywne oferty</button><button id="computer-orders-tab" type="button">Zamówienia</button><button id="computer-shipping-tab" type="button">Wysyłka / Kurierzy</button><button id="computer-finances-tab" type="button">Bilans dni</button></nav>
+        <div id="computer-offers" class="computer-content">
+          <strong>Wybierz produkt</strong>
+          <button id="offer-product-lamp" class="product-choice" type="button"><span class="product-choice__art" aria-hidden="true">💡</span><span>Lampka stołowa<small>Dostępna do sprzedaży</small></span></button>
+          <section id="offer-editor" class="offer-editor hidden">
+            <button id="offer-back" type="button">← Produkty</button>
+            <strong>Lampka stołowa</strong>
+            <p>Cena rynkowa: <b id="offer-market-price">$120</b> • wolne sztuki w magazynie: <output id="offer-stock">0</output></p>
+            <label>Ilość sztuk <input id="offer-quantity" type="number" min="1" step="1" value="1" /></label>
+            <label>Cena za sztukę ($) <input id="offer-price" type="number" min="1" step="1" value="120" /></label>
+            <button id="offer-save" type="button">Wystaw ofertę</button>
+          </section>
+          <output id="offer-confirmation" class="computer-confirmation" aria-live="polite"></output>
+        </div>
+        <div id="computer-active-offers" class="computer-content hidden"><strong>Aktywne oferty</strong><div id="active-offers-list"></div></div>
+        <div id="computer-orders" class="computer-content hidden"><output id="shipped-orders-count" class="shipped-orders-count"></output><div id="orders-list"></div></div>
+        <div id="computer-shipping" class="computer-content hidden"><strong>Wysyłka / Kurierzy</strong><p>Ustaw gotowe paczki w żółtej strefie <b>WYSYŁKA</b> przy bramie.</p><div id="courier-cards" class="courier-cards"></div></div>
+        <div id="computer-finances" class="computer-content hidden"><strong>Bilans firmy</strong><p>Przychody i wydatki od momentu włączenia tego zestawienia.</p><div id="day-balances"></div></div>
+      </section>
+      <div id="computer-toast" class="computer-toast" role="status" aria-live="polite"></div>
+
+      <section id="rest-interface" class="rest-interface" role="dialog" aria-modal="true" aria-label="Odpoczynek w biurze" aria-hidden="true">
+        <div class="rest-card">
+          <strong>Odpoczynek w biurze</strong>
+          <p>W czasie odpoczynku mijają godziny pracy firmy: mogą pojawić się zamówienia i dostawy.</p>
+          <button id="rest-nap" type="button"><b>Drzemka · 1 godzina</b><span>Zmęczenie −20%</span></button>
+          <button id="rest-sleep" type="button"><b>Sen · 6 godzin</b><span>Zmęczenie −80%</span></button>
+          <button id="rest-cancel" type="button">Wróć do pracy</button>
+        </div>
+      </section>
+
+      <button id="orders-panel-toggle" class="orders-panel-toggle" type="button"><kbd>TAB</kbd> ZAMÓWIENIA</button>
+      <section id="orders-panel" class="orders-panel" aria-hidden="true"><header><strong>Zamówienia</strong><button id="orders-panel-close" type="button">×</button></header><div id="orders-panel-list"></div></section>
+
+      <div id="courier-bubble" class="courier-bubble" aria-hidden="true">
+        <kbd>E</kbd>
+        <span>ODBIERZ DOSTAWĘ</span>
+      </div>
+
+      <div id="world-interaction-prompt" class="world-interaction-prompt" aria-hidden="true">
+        <kbd id="world-interaction-key">E</kbd>
+        <span id="world-interaction-label">INTERAKCJA</span>
+      </div>
+
+      <section id="courier-dialogue" class="courier-dialogue" aria-hidden="true">
+        <header>
+          <span class="courier-dialogue__avatar" aria-hidden="true">●</span>
+          <div>
+            <small>KURIER</small>
+            <strong>Dostawa jest gotowa do rozładunku.</strong>
+          </div>
+        </header>
+        <button id="self-unload" type="button">
+          <span>Odbiór osobisty</span>
+          <small>Samodzielnie rozładuję i wniosę paczkę</small>
+          <kbd>E</kbd>
+        </button>
+        <p>Więcej sposobów odbioru oraz ceny dodamy w systemie dostaw.</p>
+      </section>
+
+      <div id="pointer-hint">Kliknij w grę, aby sterować myszką</div>
+
+      <div id="mobile-controls" aria-label="Sterowanie dotykowe">
+        <div id="joystick" class="joystick">
+          <div id="joystick-knob" class="joystick__knob"></div>
+        </div>
+        <div class="mobile-look-hint">PRZECIĄGNIJ, ABY SIĘ ROZEJRZEĆ</div>
+      </div>
+
+      <div id="loading" class="loading-card">
+        <div class="loading-card__spinner"></div>
+        <strong>Budowanie hali…</strong>
+        <small>Wczytywanie modeli Kenney CC0</small>
+      </div>
+
+      <section id="settings-panel" class="settings-panel" aria-hidden="true">
+        <div class="settings-panel__card">
+          <header>
+            <div>
+              <small>PROTOTYP 3D</small>
+              <h2>Ustawienia kamery</h2>
+            </div>
+            <button id="settings-close" type="button" aria-label="Zamknij ustawienia">×</button>
+          </header>
+
+          <label class="setting-row" for="mouse-sensitivity">
+            <span>
+              <strong>Czułość myszy</strong>
+              <small>Szybkość rozglądania się.</small>
+            </span>
+            <output id="mouse-sensitivity-value">1.00×</output>
+          </label>
+          <input id="mouse-sensitivity" type="range" min="0.35" max="2.00" step="0.05" value="1" />
+
+          <label class="setting-row" for="camera-fov">
+            <span>
+              <strong>Pole widzenia</strong>
+              <small>Szerszy obraz bez odsuwania kamery.</small>
+            </span>
+            <output id="camera-fov-value">78°</output>
+          </label>
+          <input id="camera-fov" type="range" min="65" max="100" step="1" value="78" />
+
+          <label class="toggle-row" for="interaction-hints">
+            <span>
+              <strong>Podpowiedzi interakcji</strong>
+              <small>Chmurki z klawiszami przy paczkach, bramie i postaciach.</small>
+            </span>
+            <input id="interaction-hints" type="checkbox" checked />
+          </label>
+
+          <button id="settings-reset" class="settings-reset" type="button">Przywróć domyślne</button>
+          <button id="save-reset" class="settings-reset" type="button">Nowa gra (wyczyść zapis)</button>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

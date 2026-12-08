@@ -1,0 +1,1 @@
+import{F as e}from"./flowGraphAsyncExecutionBlock-D2Tqjzkk.js";class r extends e{constructor(){super(...arguments),this.initPriority=0,this.type="NoTrigger"}_execute(t){t._notifyExecuteNode(this),this.done._activateSignal(t)}}export{r as F};

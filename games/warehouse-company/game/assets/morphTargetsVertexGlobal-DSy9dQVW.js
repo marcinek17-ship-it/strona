@@ -1,0 +1,6 @@
+import{S as r}from"./shaderStore-D7CeNWBX.js";const e="morphTargetsVertexGlobal",o=`#ifdef MORPHTARGETS
+#ifdef MORPHTARGETS_TEXTURE
+float vertexID;
+#endif
+#endif
+`;r.IncludesShadersStore[e]||(r.IncludesShadersStore[e]=o);const a={name:e,shader:o};export{a as morphTargetsVertexGlobal};
