@@ -9,7 +9,7 @@ const CONFIG = {
   shipRadius: 9,
 
   // Generowanie świata
-  corridorHalfWidth: 165,     // bezpieczny korytarz w poziomie
+  corridorHalfWidth: 130,     // bezpieczny korytarz w poziomie
   minStepY: 165,              // minimalny dystans pionowy między planetami
   maxStepY: 225,              // maksymalny dystans pionowy między planetami
   minPlanetRadius: 24,
@@ -23,7 +23,7 @@ const CONFIG = {
   blackHoleCoreRadius: 15,    // promień zabójczego środka czarnej dziury
 
   // Granice przegranej
-  maxHorizontalOut: 430,      // maksymalne oddalenie w bok od osi świata
+  maxHorizontalOut: 230,      // maksymalne oddalenie w bok od osi świata
   maxDropBelowLowest: 320,    // maksymalny spadek poniżej najniższej planety
 
   // Zapis w przeglądarce

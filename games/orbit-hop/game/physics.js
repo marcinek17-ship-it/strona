@@ -49,7 +49,9 @@ const PHYSICS = (() => {
       if(d<h.pullRadius&&d>1){const f=(1-d/h.pullRadius)*CONFIG.blackHolePullForce;s.vx+=dx/d*f*dt;s.vy+=dy/d*f*dt;}
     }
     const nx=x+s.vx*dt,ny=y+s.vy*dt;
-    let hit=Infinity,land=null,dead=false;
+    const wall=CONFIG.maxHorizontalOut-CONFIG.shipRadius;
+    // Swept boundary contact: a planet may intercept the ship before the wall.
+    let hit=Math.abs(x)>=wall?0:nx>=wall?(wall-x)/(nx-x):nx<=-wall?(-wall-x)/(nx-x):Infinity,land=null,dead=hit!==Infinity;
     if(!protectedShip){
       for(const h of holes){
         let u;
@@ -79,7 +81,7 @@ const PHYSICS = (() => {
       if(!protectedShip&&land.hasGuard&&Math.hypot(xAt(land,t+dt)+Math.cos(angle)*land.orbitRadius-gx,land.y+Math.sin(angle)*land.orbitRadius-gy)<CONFIG.shipRadius+land.guardRadius-2)return {dead:true,travel};
       land.orbitDir=dir;place(s,land,angle,t+dt);return {land,travel};
     }
-    return {dead:Math.abs(s.x)>CONFIG.maxHorizontalOut||s.flightTime>4||!Number.isFinite(s.x+s.y),travel};
+    return {dead:Math.abs(s.x)>CONFIG.maxHorizontalOut-CONFIG.shipRadius||s.flightTime>4||!Number.isFinite(s.x+s.y),travel};
   }
   function validate(from,to,holes,time=0,entry=null,others=[]){
     // Sample actual orbital motion and launch with the same integrator as gameplay.

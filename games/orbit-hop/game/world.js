@@ -26,14 +26,16 @@ const WORLD = (() => {
     function make(index,prev,force){
       const d=Math.min(1,index/35*settings.difficulty),r=index===0?38:range(Math.max(28,38-d*10),42-d*2);
       const type=index===0?'normal':force||'normal';
-      let x=prev?range(-165,165):0;
-      if(prev&&Math.abs(x-prev.baseX)<55)x=PHYSICS.clamp(x+(x>=prev.baseX?65:-65),-165,165);
+      let x=prev?range(-CONFIG.corridorHalfWidth,CONFIG.corridorHalfWidth):0;
+      if(prev&&Math.abs(x-prev.baseX)<55)x=PHYSICS.clamp(x+(x>=prev.baseX?65:-65),-CONFIG.corridorHalfWidth,CONFIG.corridorHalfWidth);
       const p={id:index+1,index,x,baseX:x,y:prev?prev.y-range(165,225):0,radius:r,orbitRadius:r+15,type,
         orbitDir:index===0?1:rand()<.5?1:-1,orbitSpeed:Math.min(CONFIG.maxOrbitSpeed,CONFIG.baseOrbitSpeed+d*.85+range(-.15,.2))*settings.speed,
         visited:index===0,magmaTimer:0,magmaGrace:0,collapsed:false,moveAmp:type==='moving'?range(38,76):0,
         moveFreq:type==='moving'?range(.95,1.9):0,movePhase:range(0,6.283),hasGuard:type==='guarded',guardPhase:range(0,6.283),
         guardSpeed:(rand()<.5?1:-1)*range(1.5,2.2),guardRadius:7.5,textureSeed:Math.floor(rand()*100000)};
       if(p.hasGuard){p.guardSpeed=p.orbitDir*p.orbitSpeed*.85;}
+      const limit=Math.min(CONFIG.corridorHalfWidth,CONFIG.maxHorizontalOut-p.orbitRadius-p.moveAmp-CONFIG.shipRadius-9);
+      p.baseX=PHYSICS.clamp(p.baseX,-limit,limit);
       p.guardAngle=p.guardPhase;p.x=PHYSICS.xAt(p,time);return p;
     }
     function append(prev){
@@ -47,7 +49,8 @@ const WORLD = (() => {
         return {kind:'hole',targetIndex:index,x:prev.baseX+dx*t-dy/len*offset,y:prev.y+dy*t+dx/len*offset,coreRadius:CONFIG.blackHoleCoreRadius,pullRadius:CONFIG.blackHolePullRadius};
       }
       function makeAsteroid(p){
-        return {kind:'asteroid',targetIndex:index,x:(prev.baseX+p.baseX)/2,y:(prev.y+p.y)/2,radius:12,amplitude:range(55,100),drift:range(3,10),frequency:range(1.05,1.65),phase:range(0,6.283)};
+        const x=(prev.baseX+p.baseX)/2;
+        return {kind:'asteroid',targetIndex:index,x,y:(prev.y+p.y)/2,radius:12,amplitude:Math.min(range(55,100),CONFIG.maxHorizontalOut-Math.abs(x)-20),drift:range(3,10),frequency:range(1.05,1.65),phase:range(0,6.283)};
       }
       let asteroid=null;
       for(let i=0;i<10;i++){
@@ -55,21 +58,21 @@ const WORLD = (() => {
         // Keep a new hazard introduction on its own segment, then mix gradually.
         h=wantHole&&(!wantAsteroid||score>=progression.asteroid+5||options.hole)&&i<8?makeHole(p):null;
         asteroid=wantAsteroid&&i<8?makeAsteroid(p):null;
-        route=null;if(h&&[prev,p].some(q=>Math.hypot(h.x-q.baseX,h.y-q.y)<q.radius+h.coreRadius+12)){retries++;continue;}
+        route=null;if(h&&(Math.abs(h.x)+h.coreRadius+8>CONFIG.maxHorizontalOut||[prev,p].some(q=>Math.hypot(h.x-q.baseX,h.y-q.y)<q.radius+h.coreRadius+12))){retries++;continue;}
         const near=blackHoles.filter(o=>Math.abs(o.y-prev.y)<400);
         route=PHYSICS.validate(prev,p,[...near,...(h?[h]:[]),...(asteroid?[asteroid]:[])],time,null,planets.slice(-2));
         if(route&&route.successes>=2)break;
         retries++;route=null;
       }
       if(!route){
-        fallbacks++;h=null;asteroid=null;p=make(index,prev,'normal');p.baseX=p.x=PHYSICS.clamp(prev.baseX+(prev.baseX>0?-65:65),-165,165);p.y=prev.y-170;
+        fallbacks++;h=null;asteroid=null;p=make(index,prev,'normal');p.baseX=p.x=PHYSICS.clamp(prev.baseX+(prev.baseX>0?-65:65),-CONFIG.corridorHalfWidth,CONFIG.corridorHalfWidth);p.y=prev.y-170;
         route=PHYSICS.validate(prev,p,blackHoles.filter(o=>Math.abs(o.y-prev.y)<400),time,null,planets.slice(-2));
         if(!route){
           // Remove conflicting local gravity and retry a compact safe layout.
           blackHoles=blackHoles.filter(o=>Math.abs(o.y-prev.y)>=400);
-          p.baseX=p.x=prev.baseX;p.y=prev.y-165;
+          p.baseX=p.x=PHYSICS.clamp(prev.baseX,-CONFIG.corridorHalfWidth,CONFIG.corridorHalfWidth);p.y=prev.y-165;
           route=PHYSICS.validate(prev,p,[],time,null,planets.slice(-2));
-          if(!route){for(const offset of [45,-45,90,-90]){p.baseX=p.x=PHYSICS.clamp(prev.baseX+offset,-165,165);route=PHYSICS.validate(prev,p,[],time,null,planets.slice(-2));if(route)break;}}
+          if(!route){for(const offset of [45,-45,90,-90]){p.baseX=p.x=PHYSICS.clamp(prev.baseX+offset,-CONFIG.corridorHalfWidth,CONFIG.corridorHalfWidth);route=PHYSICS.validate(prev,p,[],time,null,planets.slice(-2));if(route)break;}}
         }
       }
       p.route=route;planets.push(p);if(h)blackHoles.push(h);if(asteroid)blackHoles.push(asteroid);
@@ -117,14 +120,15 @@ const WORLD = (() => {
       if(!route&&from.type==='magma'&&from.magmaTimer>0){from.magmaGrace=Math.max(from.magmaGrace,.45);route=check();}
       if(!route){
         // Move only holes close to the upcoming transfer; never touch past ones.
-        blackHoles=blackHoles.map(h=>h.targetIndex===to.index?{...h,x:h.x<0?-290:290,...(h.kind==='asteroid'?{amplitude:35}:{} )}:h);
+        blackHoles=blackHoles.map(h=>h.targetIndex===to.index?{...h,x:(h.x<0?-1:1)*(CONFIG.maxHorizontalOut-30),...(h.kind==='asteroid'?{amplitude:12}:{} )}:h);
         route=check();
       }
+      if(!route){blackHoles=blackHoles.filter(h=>h.targetIndex!==to.index);route=check();}
       if(!route){
         // Local emergency layout: the next world segment is made reachable,
         // keeping its index, radius and identity intact.
         for(const offset of [0,45,-45,85,-85]){
-          Object.assign(to,{type:'normal',hasGuard:false,moveAmp:0,moveFreq:0,movePhase:0,baseX:PHYSICS.clamp(PHYSICS.xAt(from,t)+offset,-165,165),y:from.y-165});
+          Object.assign(to,{type:'normal',hasGuard:false,moveAmp:0,moveFreq:0,movePhase:0,baseX:PHYSICS.clamp(PHYSICS.xAt(from,t)+offset,-CONFIG.corridorHalfWidth,CONFIG.corridorHalfWidth),y:from.y-165});
           to.x=to.baseX;route=check();if(route)break;
         }
       }

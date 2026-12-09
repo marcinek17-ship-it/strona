@@ -115,6 +115,22 @@ OrbitHop.SelfTest=(()=>{
      }
      return {transfers,repairs};
    });
+   test('Narrow corridor and swept side wall',()=>{
+     const wall=CONFIG.maxHorizontalOut-CONFIG.shipRadius;
+     for(const dir of [-1,1]){
+       let s={x:dir*(wall-4),y:0,vx:dir*CONFIG.launchSpeed,vy:0,flightTime:0};
+       assert(PHYSICS.fly(s,[],[],0,STEP).dead&&Math.abs(Math.abs(s.x)-wall)<1e-8,'wall contact');
+       const r=RUN.create('classic',1);r.ship.state='FLYING';r.ship.planet=null;r.ship.x=dir*(wall-4);r.ship.y=0;r.ship.vx=dir*CONFIG.launchSpeed;r.ship.vy=0;r.step();
+       assert(r.phase==='over','run did not end at wall');
+     }
+     let planets=0;
+     for(const mode of Object.keys(MODES))for(let seed=1;seed<=12;seed++){
+       const w=WORLD.create(seed,mode);w.ensureAhead(-8500);
+       for(const p of w.getPlanets()){assert(Math.abs(p.baseX)+p.moveAmp+p.orbitRadius+CONFIG.shipRadius<CONFIG.maxHorizontalOut,'orbit outside wall '+mode+' '+seed+' '+p.index);planets++;}
+       for(const h of w.getBlackHoles())assert(Math.abs(h.x)+(h.kind==='asteroid'?h.amplitude+h.radius:h.coreRadius)<CONFIG.maxHorizontalOut,'hazard outside wall');
+     }
+     return {planets,wall:CONFIG.maxHorizontalOut};
+   });
    test('PL / EN key parity',()=>{assert(Object.keys(I18N.pl).every(k=>I18N.en[k])&&Object.keys(I18N.en).every(k=>I18N.pl[k]),'missing translation');});
    const failed=results.filter(r=>!r.pass),report={total:results.length,passed:results.length-failed.length,failed:failed.length,errors:failed,results};
    console.log('OrbitHop SelfTest',report.total,report.passed,report.failed);if(failed.length)console.table(failed);return report;

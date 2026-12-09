@@ -281,6 +281,9 @@ const RENDERER = (() => {
       ctx.scale(camera.zoom, camera.zoom);
       ctx.translate(-camera.x, -camera.y);
 
+      const wall=CONFIG.maxHorizontalOut,top=camera.y-height/(2*camera.zoom)-5,bottom=camera.y+height/(2*camera.zoom)+5;
+      // The playable strip is fixed horizontally; clip the game to it.
+      ctx.save();ctx.beginPath();ctx.rect(-wall,top,wall*2,bottom-top);ctx.clip();
       const visible=(o,pad=160)=>Math.abs(o.x-camera.x)<width/(2*camera.zoom)+pad&&Math.abs(o.y-camera.y)<height/(2*camera.zoom)+pad;
       for (const p of worldData.planets) {
         if(!visible(p))continue;
@@ -303,7 +306,11 @@ const RENDERER = (() => {
       }
 
       drawParticles(ctx, particles);
-
+      ctx.restore();
+      // Dim the void and mark the lethal boundary at the exact physics coordinate.
+      const outside=width/(2*camera.zoom)+5;
+      ctx.fillStyle='rgba(4,8,17,.74)';ctx.fillRect(-outside,top,Math.max(0,outside-wall),bottom-top);ctx.fillRect(wall,top,Math.max(0,outside-wall),bottom-top);
+      for(const x of [-wall,wall]){ctx.strokeStyle='rgba(255,132,151,.65)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,bottom);ctx.stroke();}
       ctx.restore();
     }
   };
