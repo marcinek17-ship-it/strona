@@ -262,9 +262,14 @@ const RENDERER = (() => {
       ctx.save();
       ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
       ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-      ctx.fill();
+      if(p.kind==='shard'){
+        ctx.translate(p.x,p.y);ctx.rotate(p.angle);ctx.beginPath();ctx.moveTo(p.size*1.5,0);ctx.lineTo(-p.size,p.size*.65);ctx.lineTo(-p.size*.55,-p.size*.85);ctx.closePath();ctx.fill();
+      }else if(p.kind==='wave'){
+        const progress=1-p.life/p.maxLife;
+        ctx.strokeStyle=p.color;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x,p.y,4+p.size*progress,0,Math.PI*2);ctx.stroke();
+      }else{
+        ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();
+      }
       ctx.restore();
     }
   }
