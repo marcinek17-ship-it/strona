@@ -98,3 +98,23 @@ button{font:inherit}
 @media(max-width:760px){.game-stage[data-game="fruit"]{min-height:0}.game-stage[data-game="fruit"] iframe{width:100%;height:clamp(650px,100svh,840px);min-height:0;border-radius:0}}
 .game-stage[data-game="fruit"]:fullscreen{min-height:0}
 .game-stage[data-game="fruit"]:fullscreen iframe{width:min(100vw,650px);height:100vh;min-height:0;border:0;border-radius:0}
+
+/* New games: use the same portal layout and individual iframe sizes. */
+.art-prism{background:#111327 url("prism-breaker-thumbnail.svg") center/cover no-repeat}
+.game-stage[data-game="prism"]{min-height:850px;background:radial-gradient(circle at 50% 35%,rgba(99,102,241,.20),#101218 72%)}
+.game-stage[data-game="prism"] iframe{border-radius:12px}
+.game-stage[data-game="prism"]:fullscreen{min-height:0}
+.game-stage[data-game="prism"]:fullscreen iframe{width:min(100vw,480px);height:100vh;min-height:0;border-radius:0}
+@media(max-width:760px){.game-stage[data-game="prism"]{min-height:0}.game-stage[data-game="prism"] iframe{width:100%;height:clamp(650px,100svh,850px);min-height:0;border-radius:0}.game-stage[data-game="prism"]:fullscreen iframe{height:100vh;min-height:0}}
+.art-water-sort{background:#e7f1f7 url("water-sort-puzzle-thumbnail.svg") center/cover no-repeat}
+.game-stage[data-game="water-sort"]{min-height:850px;background:radial-gradient(circle at 50% 35%,rgba(80,175,195,.18),#101218 72%)}
+.game-stage[data-game="water-sort"] iframe{border-radius:12px}
+.game-stage[data-game="water-sort"]:fullscreen{min-height:0}
+.game-stage[data-game="water-sort"]:fullscreen iframe{width:min(100vw,760px);height:100vh;min-height:0;border-radius:0}
+@media(max-width:760px){.game-stage[data-game="water-sort"]{min-height:0}.game-stage[data-game="water-sort"] iframe{width:100%;height:clamp(650px,100svh,850px);min-height:0;border-radius:0}.game-stage[data-game="water-sort"]:fullscreen iframe{height:100vh;min-height:0}}
+.art-golf{background:#14392e url("one-shot-golf-thumbnail.svg") center/cover no-repeat}
+.game-stage[data-game="golf"]{min-height:850px;background:radial-gradient(circle at 50% 35%,rgba(65,180,112,.18),#101218 72%)}
+.game-stage[data-game="golf"] iframe{border-radius:12px}
+.game-stage[data-game="golf"]:fullscreen{min-height:0}
+.game-stage[data-game="golf"]:fullscreen iframe{width:min(100vw,560px);height:100vh;min-height:0;border-radius:0}
+@media(max-width:760px){.game-stage[data-game="golf"]{min-height:0}.game-stage[data-game="golf"] iframe{width:100%;height:clamp(650px,100svh,850px);min-height:0;border-radius:0}.game-stage[data-game="golf"]:fullscreen iframe{height:100vh;min-height:0}}

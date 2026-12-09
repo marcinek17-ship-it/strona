@@ -46,7 +46,10 @@ const gameCatalog = [
   {id:'tic',slug:'kolko-i-krzyzyk',name:'Kółko i krzyżyk',kind:'Logiczna',art:'art-tic',mark:'×○'},
   {id:'bird',slug:'ptasi-lot',name:'Ptasi Lot',kind:'Zręcznościowa',art:'art-bird',mark:'●➤'},
   {id:'down-ball',slug:'kulka-w-dol',name:'Kulka w Dół',kind:'Zręcznościowa',art:'art-down',mark:'●↘'},
-  {id:'orbit',slug:'orbit-hop',name:'Orbit Hop',kind:'Zręcznościowa',art:'art-orbit',mark:'◉'}
+  {id:'orbit',slug:'orbit-hop',name:'Orbit Hop',kind:'Zręcznościowa',art:'art-orbit',mark:'◉'},
+  {id:'prism',slug:'prism-breaker',name:'Prism Breaker',kind:'Zręcznościowa',art:'art-prism',mark:''},
+  {id:'water-sort',slug:'water-sort-puzzle',name:'Water Sort Puzzle',kind:'Logiczna',art:'art-water-sort',mark:''},
+  {id:'golf',slug:'one-shot-golf',name:'One Shot Golf',kind:'Zręcznościowa',art:'art-golf',mark:''}
 ];
 
 const pageLayout = document.querySelector('.page-layout');
@@ -113,7 +116,8 @@ if (stageActions && currentGame) {
 
 const gameDetails = gameColumn?.querySelector('.game-details');
 if (gameDetails && currentGame) {
-  const descriptionNodes = [...gameDetails.children].filter(element => element.tagName !== 'H1');
+  const descriptionNodes = [...gameDetails.children].filter(element => element.tagName !== 'H1' && !element.hasAttribute('data-how-to-play'));
+  const howToPlayNodes = [...gameDetails.children].filter(element => element.hasAttribute('data-how-to-play'));
   const stageTitle = gameColumn.querySelector('.stage-bar .stage-title');
   const stageInfo = document.createElement('div');
   stageInfo.className = 'stage-info';
@@ -155,7 +159,7 @@ if (gameDetails && currentGame) {
         toggle.setAttribute('aria-expanded', String(toggle === button && openKey !== null));
       });
       if (openKey === 'description') body.replaceChildren(...descriptionNodes);
-      else if (openKey === 'how-to-play') body.replaceChildren();
+      else if (openKey === 'how-to-play') body.replaceChildren(...howToPlayNodes);
       panel.classList.toggle('is-open', openKey !== null);
       gameDetails.classList.toggle('is-open', openKey !== null);
       panel.setAttribute('aria-hidden', String(openKey === null));

@@ -1,6 +1,19 @@
 (function graphics(F){
  const cache=new Map(),assets=new Map();
  function ellipse(c,x,y,rx,ry,fill,rot=0){c.beginPath();c.ellipse(x,y,rx,ry,rot,0,Math.PI*2);c.fillStyle=fill;c.fill();}
+ // Small identifying accents, kept close to the fruit silhouette.
+ function stem(c,x,y,dx,dy){c.strokeStyle="#805c40";c.lineWidth=2.8;c.lineCap="round";c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x,y+dy*.65,x+dx,y+dy);c.stroke();}
+ function miniLeaf(c,x,y,dx,dy,w,color="#508b51"){const len=Math.hypot(dx,dy),nx=-dy/len*w,ny=dx/len*w;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+dx*.42+nx,y+dy*.42+ny,x+dx,y+dy);c.quadraticCurveTo(x+dx*.55-nx,y+dy*.55-ny,x,y);c.closePath();c.fillStyle=color;c.fill();}
+ function topDetail(c,id){
+ c.save();
+ if(id===0){stem(c,0,-45,4,-8);}
+ if(id===1){miniLeaf(c,0,-37,-13,-5,4,"#568d4d");miniLeaf(c,0,-37,13,-5,4,"#568d4d");miniLeaf(c,0,-36,1,-9,4,"#6b9c55");}
+ if(id===5){stem(c,0,-37,2,-9);miniLeaf(c,1,-40,12,-5,4);}
+ if(id===6){stem(c,0,-46,2,-8);miniLeaf(c,1,-46,10,-4,3.5);}
+ if(id===7){stem(c,0,-43,2,-5);}
+ if(id===8){miniLeaf(c,0,-38,-12,-11,4,"#4f884d");miniLeaf(c,0,-38,12,-11,4,"#4f884d");miniLeaf(c,0,-37,0,-15,4,"#6c9d55");}
+ c.restore();
+ }
  function shape(c,id){F.traceFruit(c,id);}
  function build(id){const f=F.fruits[id],canvas=document.createElement("canvas");canvas.width=canvas.height=256;const c=canvas.getContext("2d");c.translate(128,128);c.scale(2.16,2.16);
  const grad=c.createRadialGradient(-20,-25,2,6,9,65);grad.addColorStop(0,"#fff5ce");grad.addColorStop(.24,f.color);grad.addColorStop(.7,f.color);grad.addColorStop(1,f.dark);
@@ -13,6 +26,7 @@
  if(id===8||id===9){c.strokeStyle=id===8?"#b3812e99":"#f2efd0bb";c.lineWidth=id===8?3:2;for(let i=-100;i<100;i+=id===8?19:13){c.beginPath();c.moveTo(i,-60);c.lineTo(i+96,60);c.stroke();c.beginPath();c.moveTo(i,60);c.lineTo(i+96,-60);c.stroke();}if(id===8){for(let y=-35;y<50;y+=18)for(let x=-36;x<40;x+=18)ellipse(c,x,y,1.9,1.9,"#a16c24");}}
  if(id===10){for(let i=-2;i<=2;i++){c.strokeStyle="#21694b";c.lineWidth=9;c.beginPath();c.moveTo(i*15,-51);c.bezierCurveTo(i*25+10,-20,i*27-11,19,i*15,51);c.stroke();c.strokeStyle="#b4d68188";c.lineWidth=2;c.stroke();}}
  ellipse(c,-20,-22,15,7,"#ffffff65",-.65);ellipse(c,30,26,8,3,"#ffffff28",-.7);c.restore();
+ topDetail(c,id);
  // Tiny friendly faces, distinct from the main fruit detailing.
  ellipse(c,-10,5,2.3,3.2,"#573f43");ellipse(c,10,5,2.3,3.2,"#573f43");c.strokeStyle="#573f43";c.lineWidth=1.6;c.beginPath();c.arc(0,9,4,0,Math.PI);c.stroke();ellipse(c,-17,12,4,2,"#fa7f894f");ellipse(c,17,12,4,2,"#fa7f894f");
  return canvas;}

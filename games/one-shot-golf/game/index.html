@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>One Shot Golf</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <div class="stage-wrap">
+      <canvas id="gameCanvas" width="360" height="600" aria-label="One Shot Golf"></canvas>
+    </div>
+  </div>
+
+  <!-- GAMEPLAY HUD -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-row">
+      <div class="hud-group">
+        <div class="pill" id="hudRecord">
+          <span class="pill-label" data-i18n="best">Rekord</span>
+          <span id="hudBest" class="pill-val">0</span>
+        </div>
+        <div class="pill">
+          <span class="gem-dot"></span>
+          <span id="hudGems" class="pill-val">0</span>
+        </div>
+      </div>
+
+      <div class="hud-center-score">
+        <div id="hudMode" class="hud-mode">Kampania</div><div id="hudScore" class="hud-score-num">0</div>
+        <div class="hud-hole-tag"><span data-i18n="hole">Dołek</span> <span id="hudHole">1</span></div>
+      </div>
+
+      <div class="hud-group">
+        <button id="pauseBtn" class="icon-btn" type="button" data-i18n-aria="pause" aria-label="Pauza">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+            <rect x="6" y="5" width="4" height="14" rx="1"></rect>
+            <rect x="14" y="5" width="4" height="14" rx="1"></rect>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- THREE-LIVES HEARTS INDICATOR -->
+    <div id="hudLives" class="hud-lives" data-i18n-aria="lives" aria-label="Życia">
+      <svg class="heart-icon active" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+      </svg>
+      <svg class="heart-icon active" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+      </svg>
+      <svg class="heart-icon active" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+      </svg>
+    </div>
+
+    <div id="lifeToast" class="life-toast hidden"></div>
+    <div id="tutorialBanner" class="tutorial-banner hidden"></div>
+  </div>
+
+  <!-- POWER INDICATOR DURING AIMING -->
+  <div id="powerPill" class="power-pill hidden">
+    <span class="power-label" data-i18n="power">Siła</span>
+    <div class="power-track">
+      <div id="powerFill" class="power-fill"></div>
+    </div>
+    <span id="powerPct" class="power-pct">0%</span>
+  </div>
+
+  <!-- START MENU OVER LIVE BOARD -->
+  <div id="menuOverlay" class="overlay menu-overlay">
+    <div class="panel-card">
+      <div class="logo-wrap">
+        <svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true">
+          <circle cx="32" cy="32" r="30" fill="#1e6b3a" stroke="#8c552b" stroke-width="4"/>
+          <ellipse cx="32" cy="48" rx="12" ry="5" fill="#09130d"/>
+          <line x1="32" y1="48" x2="32" y2="14" stroke="#f8fafc" stroke-width="3" stroke-linecap="round"/>
+          <path d="M33 14 L52 21 L33 28 Z" fill="#ef4444"/>
+          <circle cx="20" cy="44" r="6" fill="#ffffff"/>
+        </svg>
+        <h1 class="logo-title" data-i18n="appTitle">One Shot Golf</h1>
+        <p class="logo-sub" data-i18n="tagline">Jedno uderzenie. Dwa tryby.</p>
+      </div>
+
+      <div class="menu-meta-row">
+        <div class="pill">
+          <span class="pill-label" data-i18n="best">Rekord</span>
+          <span id="menuBestVal" class="pill-val">0</span>
+        </div>
+        <div class="pill">
+          <span class="gem-dot"></span>
+          <span id="menuGemsVal" class="pill-val">0</span>
+        </div>
+      </div>
+
+      <div class="stack-actions">
+        <button id="btnCampaign" class="btn btn-primary" type="button" data-i18n="campaign">Kampania</button>
+        <button id="btnPlay" class="btn btn-secondary" type="button" data-i18n="recordMode">Rekord</button>
+        <div class="menu-sub-grid">
+          <button id="btnMenuBalls" class="btn btn-secondary btn-icon-label" type="button" data-i18n="balls">Piłki</button>
+          <button id="btnMenuGuide" class="btn btn-secondary btn-icon-label" type="button" data-i18n="guide">Instrukcja</button>
+          <button id="btnMenuStats" class="btn btn-secondary btn-icon-label" type="button" data-i18n="stats">Statystyki</button>
+          <button id="btnMenuSettings" class="btn btn-secondary btn-icon-label" type="button" data-i18n="settings">Ustawienia</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE OVERLAY -->
+  <div id="pauseOverlay" class="overlay hidden">
+    <div class="panel-card">
+      <h2 class="modal-title" style="margin-bottom:16px;" data-i18n="pausedTitle">Gra wstrzymana</h2>
+      <div class="stack-actions">
+        <button id="btnResume" class="btn btn-primary" type="button" data-i18n="resume">Wznów</button>
+        <button id="btnPauseRestart" class="btn btn-secondary" type="button" data-i18n="restart">Nowa gra</button>
+        <button id="btnPauseSettings" class="btn btn-secondary" type="button" data-i18n="settings">Ustawienia</button>
+        <button id="btnPauseMenu" class="btn btn-secondary" type="button" data-i18n="backToMenu">Menu główne</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER OVERLAY -->
+  <div id="gameOverOverlay" class="overlay hidden">
+    <div class="panel-card">
+      <h2 class="modal-title" data-i18n="gameOver">Koniec gry</h2>
+      <p id="goReason" class="go-reason" data-i18n="missedShot">Utracono ostatnie życie.</p>
+
+      <div class="go-stats-grid">
+        <div class="go-box">
+          <div class="go-box-label" data-i18n="finalScore">Wynik</div>
+          <div id="goScore" class="go-box-val">0</div>
+        </div>
+        <div class="go-box">
+          <div class="go-box-label" data-i18n="bestScore">Rekord</div>
+          <div id="goBest" class="go-box-val">0</div>
+        </div>
+        <div class="go-box">
+          <div class="go-box-label" data-i18n="holeReached">Dołek</div>
+          <div id="goHole" class="go-box-val">1</div>
+        </div>
+        <div class="go-box">
+          <div class="go-box-label" data-i18n="earnedGems">Zdobyte klejnoty</div>
+          <div id="goGems" class="go-box-val gold">+0</div>
+        </div>
+      </div>
+
+      <div class="stack-actions">
+        <button id="btnRetryAd" class="btn btn-accent hidden" type="button" data-i18n="watchAdRetry">Obejrzyj reklamę i powtórz dołek (1x)</button>
+        <button id="btnGameOverRestart" class="btn btn-primary" type="button" data-i18n="restart">Nowa gra</button>
+        <div class="menu-sub-grid">
+          <button id="btnGameOverBalls" class="btn btn-secondary btn-icon-label" type="button" data-i18n="balls">Piłki</button>
+          <button id="btnGameOverMenu" class="btn btn-secondary btn-icon-label" type="button" data-i18n="backToMenu">Menu główne</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL BACKDROP -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div id="campaignModal" class="modal-card hidden">
+      <div class="modal-header"><h2 class="modal-title" data-i18n="campaign">Kampania</h2><button class="icon-btn" type="button" data-close-modal data-i18n-aria="close" aria-label="Zamknij">✕</button></div>
+      <div class="modal-body">
+      <p id="campaignProgress" class="campaign-progress">0/200</p>
+      <p class="campaign-description" data-i18n="campaignDescription">Nieograniczone próby. Postęp jest zapisywany.</p>
+      <button id="campaignContinue" class="btn btn-primary" type="button">Kontynuuj 1</button>
+      <div class="campaign-nav"><button id="campaignPrev" class="btn btn-secondary btn-sm">◀</button><span id="campaignPage">1–20</span><button id="campaignNext" class="btn btn-secondary btn-sm">▶</button></div>
+      <div id="campaignGrid" class="campaign-grid"></div>
+      </div>
+    </div>
+
+    <!-- BALLS MODAL -->
+    <div id="ballsModal" class="modal-card hidden">
+      <div class="modal-header">
+        <h2 class="modal-title" data-i18n="balls">Piłki</h2>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="pill">
+            <span class="gem-dot"></span>
+            <span id="ballsGemsVal" class="pill-val">0</span>
+          </div>
+          <button class="icon-btn" type="button" data-close-modal data-i18n-aria="close" aria-label="Zamknij">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <p class="modal-note" data-i18n="cosmeticOnly">Wszystkie piłki mają identyczną fizykę.</p>
+        <div class="ball-preview-panel">
+          <canvas id="ballPreviewCanvas" width="76" height="76"></canvas>
+          <div class="ball-preview-info">
+            <div id="ballPreviewName" class="ball-preview-name">Klasyczna</div>
+            <button id="ballPreviewAction" class="btn btn-primary btn-sm" type="button" data-i18n="selected">Wybrana</button>
+          </div>
+        </div>
+        <div id="ballsMessage" class="modal-feedback"></div>
+        <div id="ballsGrid" class="balls-grid"></div>
+      </div>
+    </div>
+
+    <!-- GUIDE MODAL -->
+    <div id="guideModal" class="modal-card hidden">
+      <div class="modal-header">
+        <h2 class="modal-title" data-i18n="guide">Instrukcja</h2>
+        <button class="icon-btn" type="button" data-close-modal data-i18n-aria="close" aria-label="Zamknij">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-note" data-i18n="guideIntro">Traf piłką do dołka jednym uderzeniem.</p>
+        <div class="guide-rules-box">
+          <ul class="guide-rules-list">
+            <li data-i18n="guideRuleShot">Jedno uderzenie na próbę — pudło cofa piłkę na start tego samego dołka.</li>
+            <li data-i18n="guideRuleLives">Rozpoczynasz z 3 życiami. Co 10 ukończonych dołków (10, 20, 30...) odzyskujesz 1 utracone życie.</li>
+            <li data-i18n="guideRuleAim">Na poziomach wprowadzających dostępna jest pełna pomoc celowania, a na zwykłych tylko krótki kierunek i siła.</li>
+            <li data-i18n="guideRuleUnlocks">Kolejne mechaniki odblokowują się stopniowo wraz z postępem poziomów.</li>
+          </ul>
+        </div>
+        <div class="guide-section-title" data-i18n="guideRulesTitle">Przeszkody i mechaniki</div>
+        <div id="guideList" class="guide-list"></div>
+      </div>
+    </div>
+
+    <!-- STATS MODAL -->
+    <div id="statsModal" class="modal-card hidden">
+      <div class="modal-header">
+        <h2 class="modal-title" data-i18n="stats">Statystyki</h2>
+        <button class="icon-btn" type="button" data-close-modal data-i18n-aria="close" aria-label="Zamknij">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div id="statsGrid" class="stats-grid"></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS MODAL -->
+    <div id="settingsModal" class="modal-card hidden">
+      <div class="modal-header">
+        <h2 class="modal-title" data-i18n="settings">Ustawienia</h2>
+        <button class="icon-btn" type="button" data-close-modal data-i18n-aria="close" aria-label="Zamknij">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-row">
+          <span class="setting-label" data-i18n="language">Język</span>
+          <div class="seg-group">
+            <button id="btnLangPl" class="toggle-btn active" type="button">PL</button>
+            <button id="btnLangEn" class="toggle-btn" type="button">EN</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label" data-i18n="sound">Dźwięk</span>
+          <button id="btnToggleSound" class="toggle-btn active" type="button" data-i18n="soundOn">Włączony</button>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label" data-i18n="aimGuide">Podgląd celowania</span>
+          <button id="btnToggleAim" class="toggle-btn active" type="button" data-i18n="aimGuideOn">Włączony</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEV-ONLY AD SIMULATION OVERLAY (DISABLED BY DEFAULT) -->
+  <div id="adSimOverlay" class="ad-sim-overlay hidden">
+    <div class="ad-sim-card">
+      <div class="ad-sim-badge" data-i18n="adDevBadge">TRYB DEV</div>
+      <div class="modal-title" data-i18n="adSimTitle">Symulacja reklamy z nagrodą</div>
+      <div class="ad-sim-track">
+        <div id="adSimBar" class="ad-sim-bar"></div>
+      </div>
+      <div id="adSimTimer" class="modal-note">2s</div>
+    </div>
+  </div>
+
+  <div id="languageOverlay" class="overlay language-overlay hidden" role="dialog" aria-modal="true" aria-label="Wybór języka / Choose language">
+    <div class="panel-card language-card">
+      <h2>One Shot Golf</h2>
+      <p>Wybierz język / Choose language</p>
+      <div class="stack-actions">
+        <button id="firstLangPl" class="btn btn-primary" type="button" lang="pl">Polski</button>
+        <button id="firstLangEn" class="btn btn-secondary" type="button" lang="en">English</button>
+      </div>
+    </div>
+  </div>
+  <!-- COMPACT DEBUG PANEL (ONLY ACTIVATED BY ?debug=1 WHEN CONFIG.DEBUG_TOOLS_ALLOWED === true) -->
+  <div id="debugPanel" class="debug-panel hidden"></div>
+
+  <!-- LOCAL MODULES IN DETERMINISTIC INITIALIZATION ORDER -->
+  <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/ads.js"></script>
+  <script src="js/obstacles.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/solver.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/campaign-catalog.js"></script>
+  <script src="js/record-catalog.js"></script>
+  <script src="js/generator.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/debug.js"></script>
+  <script src="js/selftest.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

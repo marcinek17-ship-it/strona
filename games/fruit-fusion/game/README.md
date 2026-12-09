@@ -53,3 +53,6 @@ Punkty kontaktu na obrysach, moment bezwładności, impulsy kątowe i tarcie w p
 
 ## Aktualizacja 1.3.1
 Usunięto dekoracyjne liście, łodygi i koronę ananasa ze wszystkich proceduralnych grafik owoców, również w ikonach. Korpusy, kolory, faktury, mimika, rozmiary, obrysy kolizji i fizyka bez zmian. Reklamy pozostają niepodłączone.
+
+## Aktualizacja 1.3.2
+Przywrócono krótką łodyżkę wiśni i brzoskwini, miniaturowe listki jabłka i gruszki, drobną koronę truskawki i zwartą trójlistną koronę ananasa. Winogrono, cytryna, pomarańcza, melon i arbuz pozostają bez górnych dekoracji. Korpusy, faktury, kolory, hitboxy, fizyka i mechaniki bez zmian.
