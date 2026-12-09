@@ -4,6 +4,9 @@ const PHYSICS = (() => {
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   function xAt(p,t){return p.baseX+Math.sin(t*p.moveFreq+p.movePhase)*p.moveAmp;}
   function guardAt(p,t){return p.guardPhase+p.guardSpeed*t;}
+  function asteroidAt(h,t){return {x:h.x+Math.sin(t*h.frequency+h.phase)*h.amplitude,y:h.y+Math.cos(t*h.frequency+h.phase)*h.drift};}
+  function direction(s){return s.planet.orbitDir*(s.planet.type==='reverse'&&Math.floor((s.orbitAge||0)/ORBIT_VARIANTS.reversePeriod)%2?-1:1);}
+  function multiplier(s){return s.planet.type==='boost'?1+(ORBIT_VARIANTS.boostMax-1)*Math.min(1,(s.orbitAge||0)/ORBIT_VARIANTS.boostRamp):1;}
   function segment(x,y,nx,ny,cx,cy,r){
     const dx=nx-x,dy=ny-y,fx=x-cx,fy=y-cy,a=dx*dx+dy*dy;
     const c=fx*fx+fy*fy-r*r;if(c<=0)return 0;
@@ -20,7 +23,7 @@ const PHYSICS = (() => {
   }
   function place(s,p,angle,t){
     Object.assign(s,{state:'ORBIT',planet:p,angle,x:xAt(p,t)+Math.cos(angle)*p.orbitRadius,y:p.y+Math.sin(angle)*p.orbitRadius,
-      vx:0,vy:0,heading:angle+Math.PI/2*p.orbitDir,flightTime:0,alive:true});
+      vx:0,vy:0,heading:angle+Math.PI/2*p.orbitDir,flightTime:0,orbitAge:0,alive:true});
     return s;
   }
   function launch(s){
@@ -31,22 +34,31 @@ const PHYSICS = (() => {
   }
   function orbit(s,t,dt,protectedShip=false){
     const p=s.planet,ox=s.x,oy=s.y;
-    s.angle+=p.orbitSpeed*p.orbitDir*dt;
+    s.orbitAge=(s.orbitAge||0)+dt;
+    s.angle+=p.orbitSpeed*direction(s)*multiplier(s)*dt;
     s.x=xAt(p,t+dt)+Math.cos(s.angle)*p.orbitRadius;s.y=p.y+Math.sin(s.angle)*p.orbitRadius;
-    s.heading=s.angle+Math.PI/2*p.orbitDir;
+    s.heading=s.angle+Math.PI/2*direction(s);
     if(p.collapsed||(!protectedShip&&guardHit(ox,oy,s.x,s.y,p,t,dt)!==Infinity))return false;
     return true;
   }
   function fly(s,planets,holes,t,dt,protectedShip=false){
     const x=s.x,y=s.y;
     for(const h of holes){
+      if(h.kind==='asteroid')continue;
       const dx=h.x-x,dy=h.y-y,d=Math.hypot(dx,dy);
       if(d<h.pullRadius&&d>1){const f=(1-d/h.pullRadius)*CONFIG.blackHolePullForce;s.vx+=dx/d*f*dt;s.vy+=dy/d*f*dt;}
     }
     const nx=x+s.vx*dt,ny=y+s.vy*dt;
     let hit=Infinity,land=null,dead=false;
     if(!protectedShip){
-      for(const h of holes){const u=segment(x,y,nx,ny,h.x,h.y,h.coreRadius+CONFIG.shipRadius*.65);if(u<hit){hit=u;dead=true;}}
+      for(const h of holes){
+        let u;
+        if(h.kind==='asteroid'){
+          const a=asteroidAt(h,t),b=asteroidAt(h,t+dt);
+          u=segment(x-a.x,y-a.y,nx-b.x,ny-b.y,0,0,h.radius+CONFIG.shipRadius);
+        }else u=segment(x,y,nx,ny,h.x,h.y,h.coreRadius+CONFIG.shipRadius*.65);
+        if(u<hit){hit=u;dead=true;}
+      }
       for(const p of planets){const u=guardHit(x,y,nx,ny,p,t,dt);if(u<hit){hit=u;dead=true;land=null;}}
     }
     for(const p of planets){
@@ -73,11 +85,11 @@ const PHYSICS = (() => {
     // Sample actual orbital motion and launch with the same integrator as gameplay.
     const a={...from,collapsed:false},b={...to,collapsed:false};
     const planets=[a,b,...others.filter(p=>p.id!==a.id&&p.id!==b.id).map(p=>({...p}))];
-    const duration=a.type==='magma'?Math.max(0,CONFIG.magmaDuration-a.magmaTimer+a.magmaGrace):(entry?3:1)*TAU/a.orbitSpeed;
+    const duration=a.type==='magma'?Math.max(0,CONFIG.magmaDuration-a.magmaTimer+a.magmaGrace):Math.max((entry?3:1)*TAU/a.orbitSpeed,a.type==='reverse'?ORBIT_VARIANTS.reversePeriod*2:0);
     const starts=entry?[entry.angle]:[0,Math.PI/2,Math.PI,Math.PI*1.5];
     let best=null,successes=0;
     for(const angle of starts){
-      const start={};place(start,a,angle,time);
+      const start={};place(start,a,angle,time);if(entry?.orbitAge){start.orbitAge=entry.orbitAge;start.heading=start.angle+Math.PI/2*direction(start);}
       for(let elapsed=0;elapsed<duration;elapsed+=STEP){
         if(elapsed>0&&!orbit(start,time+elapsed-STEP,STEP))break;
         if(elapsed<.15||Math.round(elapsed/STEP)%4!==0)continue;
@@ -93,5 +105,5 @@ const PHYSICS = (() => {
     }
     return best?{...best,successes}:null;
   }
-  return {xAt,guardAt,segment,place,launch,orbit,fly,validate,clamp};
+  return {xAt,guardAt,asteroidAt,direction,multiplier,segment,place,launch,orbit,fly,validate,clamp};
 })();

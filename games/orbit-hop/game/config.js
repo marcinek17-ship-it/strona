@@ -138,3 +138,11 @@ const MODES = {
   hardcore:{speed:1.24, difficulty:1.65, hazards:1.35, guide:false, time:0, revive:false}
 };
 const STEP = 1/120;
+
+/* Minimum score before a new mechanic can occur on the upcoming segment. */
+const PROGRESSION={
+ classic:{magma:2,moving:5,hole:7,guarded:9,boost:14,reverse:21,asteroid:29},
+ rush:{magma:1,moving:3,hole:5,guarded:6,boost:10,reverse:15,asteroid:21},
+ hardcore:{magma:1,moving:3,hole:4,guarded:5,boost:9,reverse:14,asteroid:19}
+};
+const ORBIT_VARIANTS={boostMax:1.6,boostRamp:2.5,reversePeriod:2.6,reverseWarning:.45};
