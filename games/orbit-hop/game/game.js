@@ -3,7 +3,7 @@ const OrbitHop=(()=>{
  const $=id=>document.getElementById(id),canvas=$('gameCanvas'),ctx=canvas.getContext('2d'),panel=$('panel');
  const debug=new URLSearchParams(location.search).get('debug')==='1';
  let data=STORAGE.load(),run=null,screen='menu',fromSettings='menu',w=1,h=1,dpr=1,last=performance.now(),acc=0,visualTime=0;
- let particles=[],trail=[],hint=0,notice='',roundCounted=false,adBusy=false,debugOptions={seed:1,index:0,nextType:'',hole:false,crystal:false,immortal:false,hitboxes:false,trajectory:false};
+ let particles=[],trail=[],hint=0,notice='',roundCounted=false,adBusy=false,debugOptions={seed:1,index:0,nextType:'',hole:false,asteroid:false,crystal:false,immortal:false,hitboxes:false,trajectory:false};
  const camera={x:0,y:-100,zoom:1};
  const t=k=>I18N.t(data.lang,k),write=()=>STORAGE.write(data,debug);
  const skin=()=>SHIPS.find(s=>s.id===data.selectedShip)||SHIPS[0];
@@ -60,7 +60,7 @@ const OrbitHop=(()=>{
      btn('back',()=>go(fromSettings),actions());
    }else if(screen==='help'){
      add('h2',t('help'));add('p',t('helpText'),'sub');const list=add('ul',null,'help-list');
-     for(const k of ['normal','magma','moving','guarded','hole','collect','classicDesc','rushDesc','hardcoreDesc'])add('li',t(k),'',list);
+     for(const k of ['normal','magma','moving','guarded','boost','reverse','hole','asteroid','collect','classicDesc','rushDesc','hardcoreDesc'])add('li',t(k),'',list);
      btn('back',()=>go('menu'),actions());
    }else if(screen==='paused'){
      add('h2',t('pause'));btn('resume',()=>{run.resume();AUDIO.resumeAfterAd();go('playing');},panel,'primary');
@@ -78,7 +78,7 @@ const OrbitHop=(()=>{
  function start(mode=data.mode){
    if(run&&run.phase!=='over'&&screen!=='menu'&&screen!=='debug')finalizeRound();
    data.mode=mode;write();notice='';roundCounted=false;
-   run=RUN.create(mode,debug?debugOptions.seed:seed(),debug?{nextType:debugOptions.nextType,hole:debugOptions.hole,crystal:debugOptions.crystal}:{});
+   run=RUN.create(mode,debug?debugOptions.seed:seed(),debug?{nextType:debugOptions.nextType,hole:debugOptions.hole,asteroid:debugOptions.asteroid,crystal:debugOptions.crystal}:{});
    if(debug){run.immortal=debugOptions.immortal;run.jump(debugOptions.index);run.events.length=0;}
    particles=[];trail=[];camera.x=run.ship.x;camera.y=run.ship.y-worldHeight()*.16;camera.zoom=baseZoom();hint=data.seenHelp?0:5;data.seenHelp=true;write();
    AUDIO.resumeAfterAd();go('playing');
@@ -141,8 +141,8 @@ const OrbitHop=(()=>{
      else{input.type=type;if(type==='checkbox')input.checked=debugOptions[prop];else{input.value=debugOptions[prop];input.min=0;input.max=prop==='index'?10000:4294967295;}}
      input.onchange=()=>debugOptions[prop]=type==='checkbox'?input.checked:type==='number'?Math.max(0,Number(input.value)||0):input.value;
    }
-   field('seed','seed','number');field('index','index','number');field('next','nextType','select',[['','random'],...['normal','magma','moving','guarded'].map(k=>[k,k+'Name'])]);
-   for(const [k,p] of [['forceHole','hole'],['forceCrystal','crystal'],['immortal','immortal'],['hitboxes','hitboxes'],['trajectory','trajectory']])field(k,p,'checkbox');
+   field('seed','seed','number');field('index','index','number');field('next','nextType','select',[['','random'],...['normal','magma','moving','guarded','boost','reverse'].map(k=>[k,k+'Name'])]);
+   for(const [k,p] of [['forceHole','hole'],['forceAsteroid','asteroid'],['forceCrystal','crystal'],['immortal','immortal'],['hitboxes','hitboxes'],['trajectory','trajectory']])field(k,p,'checkbox');
    const l=add('label',t('ship'),'',f),s=add('select',null,'',l);for(const ship of SHIPS){const o=add('option',ship.name,'',s);o.value=ship.id;}s.value=data.selectedShip;s.onchange=()=>{data.selectedShip=s.value;};
    add('pre',JSON.stringify(run?.world.stats()||{},null,2),'debug-info');
    btn('apply',()=>start(),panel,'primary');const a=actions();

@@ -54,7 +54,7 @@ const RENDERER = (() => {
       }
     }
   }
-  function drawPlanet(ctx, planet, palette, isCurrent) {
+  function drawPlanet(ctx, planet, palette, isCurrent, ship) {
     if (planet.collapsed) return;
 
     // Tor ruchu dla planet ruchomych
@@ -85,6 +85,24 @@ const RENDERER = (() => {
     // Cached procedural planetary textures, independent of collision shape.
     const texture=planetTexture(planet,palette);
     ctx.drawImage(texture,planet.x-planet.radius-4,planet.y-planet.radius-4,planet.radius*2+8,planet.radius*2+8);
+    // Icons distinguish the new orbital mechanics even without color.
+    if(planet.type==='boost'||planet.type==='reverse'){
+      const boost=planet.type==='boost',age=isCurrent?(ship.orbitAge||0):0;
+      const warning=!boost&&isCurrent&&ORBIT_VARIANTS.reversePeriod-age%ORBIT_VARIANTS.reversePeriod<=ORBIT_VARIANTS.reverseWarning;
+      const color=boost?'#8df2b2':warning?'#fff1c0':'#ffb0dd';
+      ctx.save();ctx.translate(planet.x,planet.y);
+      ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=2.6;ctx.lineCap='round';ctx.lineJoin='round';
+      if(boost){
+        for(const y of [-7,5]){ctx.beginPath();ctx.moveTo(-8,y+5);ctx.lineTo(0,y-3);ctx.lineTo(8,y+5);ctx.stroke();}
+      }else{
+        ctx.beginPath();ctx.moveTo(-10,-5);ctx.lineTo(10,-5);ctx.lineTo(5,-10);ctx.moveTo(10,5);ctx.lineTo(-10,5);ctx.lineTo(-5,10);ctx.stroke();
+      }
+      if(isCurrent){
+        const ratio=boost?Math.min(1,age/ORBIT_VARIANTS.boostRamp):1-age%ORBIT_VARIANTS.reversePeriod/ORBIT_VARIANTS.reversePeriod;
+        ctx.beginPath();ctx.arc(0,0,planet.radius+5,-Math.PI/2,-Math.PI/2+Math.PI*2*ratio);ctx.lineWidth=warning?4:2.5;ctx.stroke();
+      }
+      ctx.restore();
+    }
     // Odliczanie na planecie magmowej
     if (planet.type === 'magma') {
       const ratio = Math.max(0, 1 - planet.magmaTimer / CONFIG.magmaDuration);
@@ -131,6 +149,17 @@ const RENDERER = (() => {
     core.addColorStop(0,'#000005');core.addColorStop(.82,'#05030b');core.addColorStop(1,'#291438');
     ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fillStyle=core;ctx.fill();
     ctx.restore();
+  }
+  function drawFlightAsteroid(ctx,h,time){
+    const pos=PHYSICS.asteroidAt(h,time),r=h.radius;
+    // A restrained dashed track marks the asteroid's travel, not an orbit.
+    ctx.save();ctx.strokeStyle='rgba(255,178,132,.35)';ctx.lineWidth=1.2;ctx.setLineDash([4,7]);ctx.beginPath();
+    for(let i=0;i<=24;i++){const a=i/24*Math.PI*2,x=h.x+Math.sin(a)*h.amplitude,y=h.y+Math.cos(a)*h.drift;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();ctx.setLineDash([]);
+    ctx.translate(pos.x,pos.y);ctx.rotate(time*.7+h.phase);ctx.beginPath();
+    for(let i=0;i<9;i++){const a=i/9*Math.PI*2,d=r*(.83+.16*Math.sin(i*9.1+h.phase));i?ctx.lineTo(Math.cos(a)*d,Math.sin(a)*d):ctx.moveTo(Math.cos(a)*d,Math.sin(a)*d);}
+    ctx.closePath();const rock=ctx.createRadialGradient(-r*.4,-r*.4,0,0,0,r);rock.addColorStop(0,'#e1ac88');rock.addColorStop(1,'#67444b');
+    ctx.fillStyle=rock;ctx.fill();ctx.strokeStyle='#ffc49c';ctx.lineWidth=1.4;ctx.stroke();
+    ctx.fillStyle='#705057';ctx.beginPath();ctx.ellipse(-r*.25,-r*.1,r*.28,r*.19,.4,0,Math.PI*2);ctx.fill();ctx.restore();
   }
   function drawCrystal(ctx, crystal, time) {
     if (crystal.collected) return;
@@ -221,7 +250,7 @@ const RENDERER = (() => {
     const key=p.type+':'+p.textureSeed+':'+Math.round(p.radius);
     if(cache.has(key))return cache.get(key);
     const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=56;
-    const cols=p.type==='magma'?['#ffb468','#a73637','#421f32']:p.type==='moving'?['#a6f2e9','#4f9eae','#193c61']:p.type==='guarded'?['#d3a5f0','#8262a9','#342e5a']:[['#c9e6f4','#658ca9','#243c59'],['#e6d6a5','#aa805e','#564358'],['#bde7d2','#689b91','#345566']][(p.textureSeed||0)%3];
+    const cols=p.type==='magma'?['#ffb468','#a73637','#421f32']:p.type==='moving'?['#a6f2e9','#4f9eae','#193c61']:p.type==='guarded'?['#d3a5f0','#8262a9','#342e5a']:p.type==='boost'?['#d5ffc0','#459d77','#163f45']:p.type==='reverse'?['#ffc1e7','#b45e92','#4c294f']:[['#c9e6f4','#658ca9','#243c59'],['#e6d6a5','#aa805e','#564358'],['#bde7d2','#689b91','#345566']][(p.textureSeed||0)%3];
     g.translate(64,64);g.beginPath();g.arc(0,0,r,0,Math.PI*2);const fill=g.createRadialGradient(-23,-24,3,10,12,70);fill.addColorStop(0,cols[0]);fill.addColorStop(.55,cols[1]);fill.addColorStop(1,cols[2]);g.fillStyle=fill;g.fill();g.save();g.clip();
     for(let i=0;i<9;i++){let f=Math.sin((p.textureSeed||0)+i*73.9)*12345;f-=Math.floor(f);const x=(f-.5)*95,y=(Math.sin(i*3.1)*.5)*95;g.fillStyle='rgba(20,30,50,.13)';g.beginPath();g.ellipse(x,y,5+f*10,3+f*4,.3,0,Math.PI*2);g.fill();}
     if(p.type==='magma'){g.strokeStyle='#ffc674';g.lineWidth=2.3;for(let i=0;i<5;i++){g.beginPath();g.moveTo(-62,i*24-48);for(let j=0;j<6;j++)g.lineTo(j*25-60,i*24-48+Math.sin(j*3+i)*8);g.stroke();}}
@@ -255,11 +284,12 @@ const RENDERER = (() => {
       const visible=(o,pad=160)=>Math.abs(o.x-camera.x)<width/(2*camera.zoom)+pad&&Math.abs(o.y-camera.y)<height/(2*camera.zoom)+pad;
       for (const p of worldData.planets) {
         if(!visible(p))continue;
-        drawPlanet(ctx, p, palette, ship.planet && ship.planet.id === p.id);
+        drawPlanet(ctx, p, palette, ship.planet && ship.planet.id === p.id,ship);
       }
 
       for (const bh of worldData.blackHoles) {
-        if(visible(bh))drawBlackHole(ctx, bh, palette,time);
+        if(!visible(bh,220))continue;
+        if(bh.kind==='asteroid')drawFlightAsteroid(ctx,bh,time);else drawBlackHole(ctx,bh,palette,time);
       }
 
       for (const c of worldData.crystals) {
@@ -268,7 +298,7 @@ const RENDERER = (() => {
 
       if (ship.alive) {
         drawShip(ctx, ship, shipSkin, trail, invulnerableTimer, time, guide||debug.trajectory);
-        if(debug.hitboxes){ctx.strokeStyle='#6dff93';ctx.lineWidth=1;for(const p of worldData.planets){ctx.beginPath();ctx.arc(p.x,p.y,p.orbitRadius+14,0,Math.PI*2);ctx.stroke();if(p.hasGuard){ctx.beginPath();ctx.arc(p.x+Math.cos(p.guardAngle)*p.orbitRadius,p.y+Math.sin(p.guardAngle)*p.orbitRadius,p.guardRadius+CONFIG.shipRadius-2,0,Math.PI*2);ctx.stroke();}}ctx.beginPath();ctx.arc(ship.x,ship.y,CONFIG.shipRadius,0,Math.PI*2);ctx.stroke();}
+        if(debug.hitboxes){ctx.strokeStyle='#6dff93';ctx.lineWidth=1;for(const p of worldData.planets){ctx.beginPath();ctx.arc(p.x,p.y,p.orbitRadius+14,0,Math.PI*2);ctx.stroke();if(p.hasGuard){ctx.beginPath();ctx.arc(p.x+Math.cos(p.guardAngle)*p.orbitRadius,p.y+Math.sin(p.guardAngle)*p.orbitRadius,p.guardRadius+CONFIG.shipRadius-2,0,Math.PI*2);ctx.stroke();}}for(const h of worldData.blackHoles){const a=h.kind==='asteroid'?PHYSICS.asteroidAt(h,time):h;ctx.beginPath();ctx.arc(a.x,a.y,h.kind==='asteroid'?h.radius+CONFIG.shipRadius:h.coreRadius+CONFIG.shipRadius*.65,0,Math.PI*2);ctx.stroke();}ctx.beginPath();ctx.arc(ship.x,ship.y,CONFIG.shipRadius,0,Math.PI*2);ctx.stroke();}
         if(debug.trajectory){const s={...ship,planet:ship.planet?{...ship.planet}:null};if(s.state==='ORBIT')PHYSICS.launch(s);const ps=worldData.planets.map(p=>({...p}));ctx.strokeStyle='#9af7df';ctx.setLineDash([3,5]);ctx.beginPath();ctx.moveTo(s.x,s.y);for(let i=0;i<120;i++){const hit=PHYSICS.fly(s,ps,worldData.blackHoles,time+i*STEP,STEP);ctx.lineTo(s.x,s.y);if(hit.dead||hit.land)break;}ctx.stroke();ctx.setLineDash([]);}
       }
 

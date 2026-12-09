@@ -52,6 +52,69 @@ OrbitHop.SelfTest=(()=>{
      }
      return {transfers,repairs};
    });
+   test('Staged progression and hazard placement',()=>{
+     const found={};
+     for(const mode of Object.keys(MODES)){
+       const stages=PROGRESSION[mode],seen=new Set();let routes=0;
+       for(let seed=1;seed<=12;seed++){
+         const w=WORLD.create(seed,mode);w.ensureAhead(-8500);
+         const ps=w.getPlanets();
+         for(const p of ps){if(p.index){assert(p.route,'route '+mode+' '+seed+' '+p.index);routes++;}
+           if(p.type!=='normal'){assert(p.index-1>=stages[p.type],'early '+p.type+' '+mode+' '+seed);seen.add(p.type);}
+         }
+         for(const h of w.getBlackHoles()){
+           assert(h.targetIndex-1>=stages[h.kind],'early '+h.kind+' '+mode+' '+seed);
+           seen.add(h.kind);
+           const a=ps.find(p=>p.index===h.targetIndex-1),b=ps.find(p=>p.index===h.targetIndex);
+           if(h.kind==='hole'&&a&&b){
+             const dx=b.baseX-a.baseX,dy=b.y-a.y,len=Math.hypot(dx,dy),off=Math.abs((h.x-a.baseX)*dy-(h.y-a.y)*dx)/len;
+             assert(off>=39.9&&off<=77.1,'hole outside intended lane '+seed);
+           }
+         }
+       }
+       for(const key of Object.keys(stages))assert(seen.has(key),'missing '+mode+' '+key);
+       found[mode]={types:[...seen],routes};
+     }
+     return found;
+   });
+   test('Accelerating and reversing orbital mechanics',()=>{
+     const r=RUN.create('classic',1,{nextType:'boost'}),p=r.world.getPlanets()[1],s={};
+     assert(p.type==='boost','boost fixture');PHYSICS.place(s,p,0,0);
+     for(let i=0;i<300;i++)PHYSICS.orbit(s,i*STEP,STEP);
+     assert(Math.abs(PHYSICS.multiplier(s)-ORBIT_VARIANTS.boostMax)<1e-8,'boost ramp');
+     const q={...p,type:'reverse',orbitDir:1};PHYSICS.place(s,q,0,0);
+     assert(PHYSICS.direction(s)===1,'initial direction');
+     for(let i=0;i<313;i++)PHYSICS.orbit(s,i*STEP,STEP);
+     assert(PHYSICS.direction(s)===-1,'direction did not reverse');
+     assert(Math.abs(s.heading-(s.angle-Math.PI/2))<1e-8,'reversed launch heading');
+     const angle=s.angle;PHYSICS.orbit(s,313*STEP,STEP);assert(s.angle<angle,'reverse motion');
+     assert(PHYSICS.launch(s)&&Math.abs(s.vx-Math.cos(s.heading)*CONFIG.launchSpeed)<1e-8,'launch tangent');
+   });
+   test('Moving asteroid collision and no gravity',()=>{
+     const h={kind:'asteroid',x:0,y:0,amplitude:50,drift:0,frequency:1,phase:0,radius:12};
+     assert(PHYSICS.asteroidAt(h,1).x>40,'motion');
+     let s={x:-30,y:0,vx:640,vy:0,flightTime:0};assert(PHYSICS.fly(s,[],[h],0,.06).dead,'asteroid collision');
+     s={x:-30,y:60,vx:640,vy:0,flightTime:0};assert(!PHYSICS.fly(s,[],[h],0,STEP).dead&&s.vx===640&&s.vy===0,'asteroid gravity');
+   });
+   test('Advanced live transfers in all modes',()=>{
+     let transfers=0,repairs=0;
+     for(const mode of Object.keys(MODES))for(let seed=1;seed<=10;seed++){
+       const r=RUN.create(mode,seed);
+       for(let n=0;n<(mode==='rush'?28:45);n++){
+         const p=r.ship.planet,next=r.world.getPlanets().find(p2=>p2.index===p.index+1),info=mode+' seed '+seed+' planet '+p.index;
+         const route=PHYSICS.validate(p,next,r.world.getBlackHoles(),r.time,{angle:r.ship.angle,orbitAge:r.ship.orbitAge},r.world.getPlanets());
+         assert(route,'No route '+info);
+         for(let i=0;i<Math.round(route.wait/STEP);i++)r.step();
+         if(r.reason==='time')break;
+         assert(r.launch(),'Launch refused '+info);
+         for(let i=0;i<200&&r.ship.state==='FLYING'&&r.phase==='playing';i++)r.step();
+         if(r.reason==='time')break;
+         assert(r.phase==='playing'&&r.ship.planet?.id===next.id,'Failed transfer '+info);transfers++;
+       }
+       repairs+=r.world.stats().repairs;
+     }
+     return {transfers,repairs};
+   });
    test('PL / EN key parity',()=>{assert(Object.keys(I18N.pl).every(k=>I18N.en[k])&&Object.keys(I18N.en).every(k=>I18N.pl[k]),'missing translation');});
    const failed=results.filter(r=>!r.pass),report={total:results.length,passed:results.length-failed.length,failed:failed.length,errors:failed,results};
    console.log('OrbitHop SelfTest',report.total,report.passed,report.failed);if(failed.length)console.table(failed);return report;
