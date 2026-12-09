@@ -4,20 +4,25 @@ const DownBallLevels=(()=>{
   'use strict';
   const W=420;
   const P=(kind,hazard,extra={})=>({kind,...(hazard?{hazard}:{}),...extra});
-  const authored=[
-    [P('slide'),P('short')],
-    [P('slide','spike')],
-    [P('gap'),P('slide','spike', {hazardAt:.72})],
-    [P('wall'),P('slide','spike')],
-    [P('stair'),P('curve','spike')],
-    [P('short','spike'),P('door'),P('slide','strip',{hazardAt:.72})],
-    [P('wall','spike'),P('crumble'),P('short')],
-    [P('ceiling'),P('curve','spike')],
-    [P('booster'),P('slide','spike')],
-    [P('stair','spike'),P('door'),P('ceiling'),P('curve')],
-    [P('wall'),P('kink','spike'),P('crumble'),P('slide','spike')],
-    [P('gap'),P('ceiling'),P('wall'),P('slide','spike')]
-  ];
+  const unlock={gap:7,wall:10,stair:14,curve:14,kink:14,door:18,crumble:23,ceiling:29,booster:36,ice:45,slow:55,moving:60,saw:70,vanish:85,lift:100};
+  const authored={
+    1:[P('slide'),P('short')],
+    2:[P('slide','spike')],
+    4:[P('slide','strip'),P('short','spike',{hazardAt:.68})],
+    7:[P('gap'),P('slide','spike',{hazardAt:.72}),P('slide','spike',{hazardAt:.68})],
+    10:[P('wall','spike'),P('slide','spike',{hazardAt:.68})],
+    14:[P('stair'),P('curve','spike',{hazardAt:.68}),P('slide','spike',{hazardAt:.68})],
+    18:[P('short','spike',{hazardAt:.68}),P('door'),P('slide','strip',{hazardAt:.72})],
+    23:[P('wall','spike'),P('crumble'),P('slide','spike',{hazardAt:.72})],
+    29:[P('ceiling'),P('slide','spike',{hazardAt:.68}),P('short','spike',{hazardAt:.68})],
+    36:[P('booster'),P('slide','spike',{hazardAt:.68}),P('wall','spike'),P('slide','spike',{hazardAt:.68})],
+    45:[P('ice','spike'),P('slide','spike',{hazardAt:.68}),P('wall','spike')],
+    55:[P('slow','spike'),P('slide','spike',{hazardAt:.68}),P('wall','spike'),P('short','spike',{hazardAt:.68})],
+    60:[P('moving'),P('slide','spike',{hazardAt:.68}),P('wall','spike'),P('short','spike',{hazardAt:.68})],
+    70:[P('saw'),P('slide','spike',{hazardAt:.68}),P('wall','spike'),P('short','spike',{hazardAt:.68})],
+    85:[P('vanish'),P('slide','spike',{hazardAt:.72}),P('wall','spike'),P('slide','spike',{hazardAt:.68}),P('short','spike',{hazardAt:.68})],
+    100:[P('lift'),P('slide','spike',{hazardAt:.72}),P('wall','spike'),P('slide','spike',{hazardAt:.68}),P('short','spike',{hazardAt:.68})]
+  };
   // Distinct compositions, including same-direction steps, long drops and bounces.
   const motifs=[
     ['alternating',['slide','slide','short']],
@@ -43,37 +48,39 @@ const DownBallLevels=(()=>{
     ['twin-ceilings',['ceiling','slide','ceiling','short']],
     ['broken-stairs',['stair','crumble','slide','gap','curve','slide']],
     ['freefall-mix',['drop','booster','wall','curve','short']],
-    ['precision-chain',['short','kink','slide','short','curve']]
+    ['precision-chain',['short','kink','slide','short','curve']],
+    ['short-pair',['short','slide']],['long-pair',['slide','slide']],['offset-pair',['short','short','slide']],['long-drop',['drop','slide','short']],['zig-short',['slide','short','short']],['calm-drop',['short','drop','slide']],
+    ['ice-run',['ice','slide','wall','short']],['slow-run',['slow','slide','wall','short']],['moving-gate',['moving','slide','short','wall']],['saw-chain',['saw','slide','wall','short']],['blink',['vanish','slide','wall','short','slide']],['elevator',['lift','slide','wall','short','slide']],['mixed-speed',['ice','slow','slide','wall','short']],['timed-mix',['moving','saw','slide','wall','short']],['timed-floor',['vanish','lift','slide','wall','short','slide']],['false-jump',['slide','feint','wall','slide','short']],['low-passage',['feint','slide','short','wall','slide']]
   ];
-  const specials={20:['wall','gap','ceiling','slide'],35:['door','drop','wall','crumble','slide'],50:['booster','ceiling','gap','wall','short'],75:['drop','crumble','wall','booster','ceiling','slide'],100:['wall','gap','door','ceiling','crumble','booster','slide']};
+  const specials={20:['wall','gap','door','slide','short'],35:['door','drop','wall','crumble','slide'],50:['booster','ice','gap','wall','short'],75:['saw','crumble','wall','moving','ceiling','slide'],90:['vanish','slide','wall','slow','slide','short']};
+  unlock.feint=29;
+  authored[32]=[P('feint'),P('slide','spike',{hazardAt:.72}),P('wall','spike'),P('slide','spike',{hazardAt:.68})];
   function randomFor(level){
     let seed=(level+0x6D2B79F5)>>>0;
     return ()=>{seed=(seed+0x6D2B79F5)>>>0;let value=seed;value=Math.imul(value^(value>>>15),value|1);value^=value+Math.imul(value^(value>>>7),value|61);return ((value^(value>>>14))>>>0)/4294967296};
   }
-  function profile(level){return level<=5?0:level<=12?1:level<=25?2:level<=50?3:level<=100?4:5}
-  function generated(level,attempt=0,forced=null){
-    const random=randomFor(level*101+attempt*7919),tier=profile(level),pool=tier===2?12:tier===3?18:24;
-    // Alternating disjoint motif pools prevent adjacent dominant repeats, including direct access.
-    const parity=level%2,slot=(Math.floor(level/2)*5+attempt)%Math.ceil(pool/2);
-    const motif=forced||motifs[(slot*2+parity)%pool];
+  function profile(level){return level<=4?0:level<=12?1:level<=25?2:level<=50?3:level<=100?4:5}
+  function minimum(level){return level===1?0:level<=4?1:level<=13?2:level<=28?2:level<=54?3:4;}
+  function allowed(kind,level){return !unlock[kind]||level>=unlock[kind];}
+  function generated(level,attempt=0,forced=null,seed=0){
+    const random=randomFor(level*101+attempt*7919+seed*3571),tier=profile(level),parity=level%2;
+    const pool=motifs.filter((m,i)=>i%2===parity&&m[1].every(k=>allowed(k,level)));
+    const motif=forced||pool[(Math.floor(randomFor(level*65537+seed*3571)()*pool.length)+attempt)%pool.length];
     const kinds=motif[1].slice();
-    if(tier>=3&&random()<.38)kinds.push(random()<.5?'short':'curve');
-    if(tier>=4&&random()<.24)kinds.push(random()<.5?'wall':'gap');
+    if(level<=4&&kinds.length>3)kinds.length=3;
+    if(level>=14&&!['long-pair','short-pair'].includes(motif[0])&&random()<.25)kinds.push('short');
     return makeSpec(level,kinds,motif[0],attempt,random);
   }
   function makeSpec(level,kinds,name,attempt,random=randomFor(level*101+attempt*7919)){
     const tier=profile(level),pieces=kinds.map(kind=>P(kind,null,{variation:Math.floor(random()*25)-12}));
-    const eligible=pieces.filter(p=>['slide','short','curve','kink','wall'].includes(p.kind));
-    const fixed=pieces.filter(p=>p.kind==='ceiling').length;
-    const min=tier<=2?1:tier===3?2:3;
-    
-    // Reserve enough ordinary ramps for distinct, required jumps.
+    const eligible=pieces.filter(p=>['slide','short','curve','kink','wall','ice','slow'].includes(p.kind));
+    const fixed=pieces.filter(p=>['ceiling','moving','saw'].includes(p.kind)).length,min=minimum(level);
     while(eligible.length+fixed<min){const p=P('slide',null,{variation:Math.floor(random()*25)-12});pieces.push(p);eligible.push(p);}
     let marked=0;
     for(const p of eligible){
       if(marked<min-fixed||random()<(.15+tier*.10)){
-        p.hazard=tier>=3&&p.kind!=='short'&&random()<.48?'strip':'spike';
-        p.hazardAt=p.kind==='short'?.66+random()*.035:pieces.indexOf(p)===0?.40+random()*.10:.62+random()*.08;marked++;
+        p.hazard=tier>=2&&p.kind!=='short'&&p.kind!=='slow'&&random()<.40?'strip':'spike';
+        p.hazardAt=p.kind==='ice'||p.kind==='slow'?.50:p.kind==='short'?.66+random()*.035:pieces.indexOf(p)===0?.40+random()*.10:.62+random()*.08;marked++;
       }
     }
     return {mirror:random()<.5,pieces,motif:name,tier};
@@ -90,13 +97,13 @@ const DownBallLevels=(()=>{
         const half=option.gapWidth/(2*Math.abs(lowX-highX)),before=point(.5-half),after=point(.5+half);
         segments.push(segment(point(0),before,index),segment(after,point(1),index));
         gaps.push({ramp:index,x:point(.5).x,y:point(.5).y,width:option.gapWidth});
-      }else if(option.kind==='door'||option.kind==='crumble'){
-        const left=option.kind==='door'?.42:.43,right=option.kind==='door'?.61:.66;
+      }else if(['door','crumble','vanish','lift','ice','slow'].includes(option.kind)){
+        const speed=['ice','slow'].includes(option.kind),left=speed?.20:option.kind==='door'?.42:.43,right=speed?.80:option.kind==='door'?.61:.66;
         const before=point(left),after=point(right);
         segments.push(segment(point(0),before,index));
         const moving=segment(before,after,index);segments.push(moving);
         segments.push(segment(after,point(1),index));
-        mechanisms.push({kind:option.kind,ramp:index,segment:moving,x:(before.x+after.x)/2,y:(before.y+after.y)/2,active:true,triggeredAt:null,openedAt:null});
+        if(speed)moving.speed=option.kind==='ice'?180:115;else mechanisms.push({kind:option.kind,ramp:index,segment:moving,x:(before.x+after.x)/2,y:(before.y+after.y)/2,active:true,triggeredAt:null,openedAt:null,baseY1:moving.y1,baseY2:moving.y2,phase:0});
       }else if(option.kind==='curve'){
         let previous=point(0);
         for(let i=1;i<=8;i++){
@@ -148,7 +155,10 @@ const DownBallLevels=(()=>{
         endX=short?highX+dir*(165+variation*.4):(dir===1?310+variation*.6:110-variation*.6);
         endY=highY+(piece.kind==='kink'?70:piece.kind==='curve'?68:piece.kind==='gap'?48:short?61:54)+variation*.35;
         lastRamp=ramp(highX,highY,endX,endY,{kind:piece.kind,gapWidth:42});
-        if(piece.kind==='ceiling'){
+        if(piece.kind==='moving'||piece.kind==='saw'){
+          const point=onRamp(lastRamp,.52);hazards.push({ramp:lastRamp,type:piece.kind,x:point.x,y:point.y-9,width:22,height:20,radius:10,amplitude:piece.kind==='moving'?9:5,phase:0});
+        }else if(piece.kind==='feint'){addHazard(lastRamp,'ceiling',.58);}
+        else if(piece.kind==='ceiling'){
           addHazard(lastRamp,'spike',.38);
           addHazard(lastRamp,'ceiling',.78);
         }else if(piece.hazard)addHazard(lastRamp,piece.hazard,piece.hazardAt??(piece.kind==='gap'?.77:piece.kind==='curve'?.38:.52));
@@ -163,36 +173,36 @@ const DownBallLevels=(()=>{
       dir=-exitDir;
     }
     const last=ramps[ramps.length-1],goalCenter=Math.max(52,Math.min(W-52,last.lowX+last.dir*76));
-    const goalWidth=profile(level)>=4?100:112;const goal={x:Math.max(10,Math.min(W-goalWidth-10,goalCenter-goalWidth/2)),y:last.lowY+136,width:goalWidth};
-    return {number:level,ramps,segments,hazards,walls,gaps,mechanisms,start:{x:ramps[0].highX+ramps[0].dir*24,y:ramps[0].highY-95},goal,worldHeight:goal.y+105,pieces:spec.pieces.map(item=>item.kind),motif:spec.motif||'authored-'+level,tier:profile(level),version:4};
+    const goalWidth=profile(level)>=4?100+(level%3)*6:112;const goal={x:Math.max(10,Math.min(W-goalWidth-10,goalCenter-goalWidth/2)),y:last.lowY+136,width:goalWidth};
+    return {number:level,ramps,segments,hazards,walls,gaps,mechanisms,start:{x:ramps[0].highX+ramps[0].dir*24,y:ramps[0].highY-95},goal,worldHeight:goal.y+105,pieces:spec.pieces.map(item=>item.kind),motif:spec.motif||'authored-'+level,tier:profile(level),version:5};
   }
   const cache=new Map();
-  function raw(level,attempt=0,forced=null){
-    if(level<=12&&!forced){const pieces=authored[level-1].map(p=>({...p,...(attempt?{variation:(attempt%5-2)*4}: {})}));return build(level,{mirror:level%2===0,pieces,motif:'authored-'+level});}
-    if(specials[level]&&!forced)return build(level,makeSpec(level,specials[level],'special-'+level,attempt));
-    return build(level,generated(level,attempt,forced));
+  function raw(level,attempt=0,forced=null,seed=0){
+    if(authored[level]&&!forced&&!seed){const pieces=authored[level].map(p=>({...p,...(attempt?{variation:(attempt%5-2)*4}: {})}));return build(level,{mirror:level%2===0,pieces,motif:'authored-'+level});}
+    if(specials[level]&&!forced&&!seed)return build(level,makeSpec(level,specials[level],'special-'+level,attempt));
+    return build(level,generated(level,attempt,forced,seed));
   }
-  function get(value){
-    const level=Math.max(1,Math.min(1000000,Math.floor(Number(value)||1)));
-    if(cache.has(level))return clone(cache.get(level));
+  function get(value,seed=0){
+    const level=Math.max(1,Math.min(1000000,Math.floor(Number(value)||1))),key=level+':'+seed;
+    if(cache.has(key))return clone(cache.get(key));
     let c,validation,attempt=0;
-    for(;attempt<12;attempt++){
-      c=raw(level,attempt);validation=DownBallSolver.validate(c,level);
+    for(;attempt<16;attempt++){
+      c=raw(level,attempt,null,seed);validation=DownBallSolver.validate(c,level);
       if(validation.ok)break;
     }
     if(!validation?.ok) {
-      // Tested alternative, preserving parity and number of required jumps.
-      const kinds=level%2?['wall','slide','short','slide']:['curve','stair','slide','short','slide'];
-      for(let j=0;j<12;j++){c=build(level,makeSpec(level,kinds,'fallback-'+level%2,j));validation=DownBallSolver.validate(c,level);if(validation.ok)break;}
+      const kinds=level%2?['slide','short','slide','short','slide']:['short','slide','short','slide','short','slide'];
+      for(let j=0;j<16;j++){c=build(level,makeSpec(level,kinds,'fallback-'+level%2,j));validation=DownBallSolver.validate(c,level);if(validation.ok)break;}
       if(!validation?.ok)throw Error('No validated route for level '+level);
     }
-    c.validation={...validation,attempts:attempt+1,fallback:attempt===12};
-    if(cache.size>=80)cache.delete(cache.keys().next().value);cache.set(level,c);return clone(c);
+    c.validation={...validation,attempts:attempt+1,fallback:attempt===16};
+    if(cache.size>=80)cache.delete(cache.keys().next().value);cache.set(key,c);return clone(c);
   }
+  function endless(seed,index){return get(101+((seed>>>0)%10000)*2+index,Math.max(1,seed>>>0));}
   function clone(c){
     const segments=c.segments.map(s=>({...s}));return {...c,start:{...c.start},goal:{...c.goal},ramps:c.ramps.map(x=>({...x})),segments,hazards:c.hazards.map(x=>({...x})),walls:c.walls.map(x=>({...x})),gaps:c.gaps.map(x=>({...x})),mechanisms:c.mechanisms.map(m=>({...m,...(m.segment?{segment:segments[c.segments.indexOf(m.segment)]}:{})})),pieces:c.pieces.slice(),validation:c.validation?{...c.validation,inputs:c.validation.inputs.slice()}:undefined};
   }
   function signature(c){return c.pieces.join('/')+'|'+c.ramps.map(r=>Math.round(Math.abs(r.lowX-r.highX)/65)+':'+Math.round((r.lowY-r.highY)/30)).join(',')+'|'+c.hazards.map(h=>h.ramp+':'+h.type).join(',');}
-  return {get,raw,clone,profile,motifs,signature,authoredCount:12,authoredNumbers:[...Array.from({length:12},(_,i)=>i+1),...Object.keys(specials).map(Number)]};
+  return {get,raw,clone,profile,minimum,unlock,allowed,endless,motifs,signature,authoredCount:Object.keys(authored).length,authoredNumbers:[...Object.keys(authored).map(Number),...Object.keys(specials).map(Number)].sort((a,b)=>a-b)};
 })();
 if(typeof module!=='undefined')module.exports=DownBallLevels;

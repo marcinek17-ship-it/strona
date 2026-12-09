@@ -4,13 +4,16 @@ const DownBallPhysics=(()=>{
  function create(course){
  let state='playing',elapsed=0,lastSupport=-10,landingElapsed=0,reason='',jumpCount=0,rotation=0,events=[],visited=new Set(),contacts=new Set();
  const ball={x:course.start.x,y:course.start.y,vx:0,vy:0,support:null};
- const triangles=new Map(course.hazards.map(h=>[h,spikeTriangles(h)]));
+ const triangles=new Map(course.hazards.filter(h=>!['moving','saw'].includes(h.type)).map(h=>[h,spikeTriangles(h)]));
+ function hazardPosition(h,time=elapsed){return {x:h.x,y:h.y+Math.sin(time*3+(h.phase||0))*(h.amplitude||0)};}
+ function speed(segment){return segment?.speed||ROLL_SPEED;}
  function beep(from,to,duration,volume){events.push({type:'sound',from,to,duration,volume});}
  function lose(why){state='dead';reason=why;events.push({type:'dead'});}
  function win(){state='won';events.push({type:'won'});}
  function jump(){if(state!=='playing')return false;if(!ball.support&&elapsed-lastSupport>.08){return false;}ball.vy=JUMP;ball.support=null;lastSupport=-10;jumpCount++;beep(540,800,.1,.05);events.push({type:'jump'});return true;}
   function surface(segment,x){return segment.y1+(segment.y2-segment.y1)*(x-segment.x1)/(segment.x2-segment.x1)}
   function spikeTriangles(hazard){
+    if(['moving','saw'].includes(hazard.type))return [];
     const segment=course.segments.find(item=>item.ramp===hazard.ramp&&hazard.x>=item.x1-.1&&hazard.x<=item.x2+.1);
     const angle=hazard.type==='ceiling'||!segment?0:Math.atan2(segment.y2-segment.y1,segment.x2-segment.x1);
     const cosine=Math.cos(angle),sine=Math.sin(angle),step=hazard.width/hazard.teeth;
@@ -36,6 +39,12 @@ const DownBallPhysics=(()=>{
   function segmentActive(segment){return !course.mechanisms.some(item=>item.segment===segment&&!item.active)}
   function updateMechanisms(){
     for(const item of course.mechanisms){
+      if(item.kind==='vanish'||item.kind==='lift'){
+        const was=item.active;
+        if(item.kind==='vanish'){item.active=(elapsed%1.8)<1.02;if(was&&!item.active){item.openedAt=elapsed;if(ball.support?.ramp===item.ramp||Math.abs(ball.x-item.x)<70&&Math.abs(ball.y-item.y)<60)contacts.add('vanish');if(ball.support===item.segment){ball.support=null;ball.vy=35;lastSupport=-10;}}}
+        else {const dy=10*Math.sin(elapsed*3);item.segment.y1=item.baseY1+dy;item.segment.y2=item.baseY2+dy;if(ball.support===item.segment)contacts.add('lift');}
+        continue;
+      }
       if(item.kind==='booster'){
         if(!item.used&&ball.support?.ramp===item.ramp&&Math.abs(ball.x-item.x)<R+8){
           item.used=true;contacts.add('booster');events.push({type:'booster'});ball.vy=-310;ball.support=null;lastSupport=-10;beep(380,780,.14,.065);
@@ -55,7 +64,7 @@ const DownBallPhysics=(()=>{
       }
     }
   }
-  function hits(hazard){return Math.abs(ball.x-hazard.x)<hazard.width/2+R+24&&Math.abs(ball.y-hazard.y)<hazard.height+R+24&&triangles.get(hazard).some(circleTriangle)}
+  function hits(hazard){if(hazard.type==='moving'||hazard.type==='saw'){const h=hazardPosition(hazard);if(hazard.type==='saw')return Math.hypot(ball.x-h.x,ball.y-h.y)<R+hazard.radius;const dx=Math.max(0,Math.abs(ball.x-h.x)-hazard.width/2),dy=Math.max(0,Math.abs(ball.y-h.y)-hazard.height/2);return dx*dx+dy*dy<R*R;}return Math.abs(ball.x-hazard.x)<hazard.width/2+R+24&&Math.abs(ball.y-hazard.y)<hazard.height+R+24&&triangles.get(hazard).some(circleTriangle)}
   function update(dt){
     elapsed+=dt;
     if(state==='landing'){
@@ -74,11 +83,11 @@ const DownBallPhysics=(()=>{
     }
     if(ball.support){
       const segment=ball.support,ramp=course.ramps[segment.ramp];
-      ball.vx=ramp.dir*ROLL_SPEED;ball.x+=ball.vx*dt;
+      ball.vx=ramp.dir*speed(segment);ball.x+=ball.vx*dt;
       const edge=ramp.dir===1?segment.x2:segment.x1;
       if(ramp.dir===1?ball.x>=edge:ball.x<=edge){
         const next=course.segments.find(other=>segmentActive(other)&&other!==segment&&other.ramp===segment.ramp&&
-          Math.abs((ramp.dir===1?other.x1:other.x2)-edge)<.1&&Math.abs(surface(other,edge)-surface(segment,edge))<.1);
+          Math.abs((ramp.dir===1?other.x1:other.x2)-edge)<.1&&Math.abs(surface(other,edge)-surface(segment,edge))<((course.ramps[segment.ramp].kind==='lift')?11:.1));
         if(next){ball.support=next;ball.y=surface(next,ball.x)-R}
         else{
           ball.y=surface(segment,edge)-R;
@@ -97,7 +106,7 @@ const DownBallPhysics=(()=>{
           const t=Math.max(0,-before/(after-before)),x=previousX+(ball.x-previousX)*t;
           if(t<=1&&t<best&&x>=segment.x1-.001&&x<=segment.x2+.001&&ball.x>=segment.x1-.01&&ball.x<=segment.x2+.01){hit=segment;best=t;}
         }
-        if(hit){ball.y=surface(hit,ball.x)-R;ball.vy=0;ball.support=hit;ball.vx=course.ramps[hit.ramp].dir*ROLL_SPEED;lastSupport=elapsed;}
+        if(hit){ball.y=surface(hit,ball.x)-R;ball.vy=0;ball.support=hit;ball.vx=course.ramps[hit.ramp].dir*speed(hit);lastSupport=elapsed;}
       }
     }
     if(!ball.support){
@@ -109,7 +118,7 @@ const DownBallPhysics=(()=>{
         }
       }
     }
-    if(course.hazards.some(hits)){lose('spikes');return}
+    const collision=course.hazards.find(hits);if(collision){lose(collision.type==='moving'?'movingHit':collision.type==='saw'?'sawHit':'spikes');return}
     if(ball.y+R>=course.goal.y){
       const t=Math.max(0,Math.min(1,(course.goal.y-previousBottom)/(ball.y+R-previousBottom||1))),gx=previousX+(ball.x-previousX)*t;
       if(gx>=course.goal.x&&gx<=course.goal.x+course.goal.width){state='landing';landingElapsed=0;ball.vx=0;events.push({type:'finish'})}
@@ -119,8 +128,8 @@ const DownBallPhysics=(()=>{
     if(ball.x<-25||ball.x>W+25||ball.y>course.worldHeight+30)lose('out');
   }
 
- function step(){if(state!=='playing'&&state!=='landing')return;const x=ball.x,previous=ball.support;update(STEP);rotation+=(ball.x-x)/R;if(ball.support){visited.add(ball.support.ramp);if(previous!==ball.support)events.push({type:'land'});}if(events.length>64)events.splice(0,events.length-64);}
- return {course,ball,step,jump,events,visited,contacts,get state(){return state},get elapsed(){return elapsed},get reason(){return reason},get jumps(){return jumpCount},get rotation(){return rotation},triangles:spikeTriangles,surface};
+ function step(){if(state!=='playing'&&state!=='landing')return;const x=ball.x,previous=ball.support;update(STEP);rotation+=(ball.x-x)/R;if(ball.support){visited.add(ball.support.ramp);if(ball.support.speed)contacts.add(ball.support.speed>ROLL_SPEED?'ice':'slow');if(course.ramps[ball.support.ramp].kind==='vanish')contacts.add('vanish');if(previous!==ball.support)events.push({type:'land'});}if(events.length>64)events.splice(0,events.length-64);}
+ return {course,ball,step,jump,events,visited,contacts,get state(){return state},get elapsed(){return elapsed},get reason(){return reason},get jumps(){return jumpCount},get rotation(){return rotation},triangles:spikeTriangles,surface,hazardPosition};
  }
  return {create,W,H,R,ROLL_SPEED,GRAVITY,JUMP,STEP};
 })();

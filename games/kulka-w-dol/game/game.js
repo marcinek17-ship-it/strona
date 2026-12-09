@@ -5,7 +5,7 @@ const DownBall=(()=>{
  const canvas=$('scene'),ctx=canvas.getContext('2d'),panel=$('panel'),overlay=$('overlay');
  const debug=new URLSearchParams(location.search).get('debug')==='1';
  const data=DownBallStorage.load(),save=()=>DownBallStorage.write(data,debug);
- let level=data.level,sim=null,screen=data.lang?'menu':'language',cameraY=0,last=performance.now(),acc=0,particles=[],pending=[],auto=false,stepIndex=0,deathDelay=0,adBusy=false,error='',debugLevel=level,preview=false,hitboxes=false,trajectory=false,roundEnded=false,audioContext=null;
+ let level=data.level,sim=null,screen=data.lang?'menu':'language',cameraY=0,last=performance.now(),acc=0,particles=[],pending=[],auto=false,stepIndex=0,deathDelay=0,adBusy=false,error='',debugLevel=level,preview=false,hitboxes=false,trajectory=false,roundEnded=false,audioContext=null,mode='campaign',endlessSeed=1,endlessScore=0,newRecord=false,menuMode='campaign';
  const t=k=>DownBallI18n.t(data.lang||'pl',k);
  function make(tag,text,cls,parent=panel){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;parent.append(e);return e;}
  function button(key,fn,parent=panel,cls='',disabled=false){const e=make('button',t(key),cls,parent);e.type='button';e.disabled=disabled;e.addEventListener('click',()=>{if(!adBusy)fn();});return e;}
@@ -16,31 +16,45 @@ const DownBall=(()=>{
  function numberField(value,min,max,onChange,parent=panel,label='choose'){const l=make('label',t(label),'picker',parent),i=make('input',null,'',l);i.type='number';i.min=min;i.max=max;i.step=1;i.value=value;i.inputMode='numeric';i.addEventListener('change',()=>{const v=Math.max(min,Math.min(max,Math.floor(Number(i.value)||min)));i.value=v;onChange(v);});return i;}
  function go(s){screen=s;acc=0;last=performance.now();renderScreen();}
  function selectLevel(n){level=n;data.level=n;save();prepare(n);}
- function prepare(n){try{sim=DownBallPhysics.create(DownBallLevels.get(n));cameraY=0;particles=[];stepIndex=0;roundEnded=false;error='';return true;}catch(e){error=t('invalid');return false;}}
- function mechanics(c){const keys=[];if(c.hazards.length)keys.push('jump');if(c.hazards.some(h=>h.type!=='ceiling'))keys.push('spike');if(c.gaps.length)keys.push('gap');if(c.walls.length)keys.push('wall');for(const k of ['door','crumble','booster'])if(c.mechanisms.some(m=>m.kind===k))keys.push(k);if(c.hazards.some(h=>h.type==='ceiling'))keys.push('ceiling');return keys;}
+ function prepare(n){try{sim=DownBallPhysics.create(mode==='endless'?DownBallLevels.endless(endlessSeed,endlessScore):DownBallLevels.get(n));cameraY=0;particles=[];stepIndex=0;roundEnded=false;error='';return true;}catch(e){error=t('invalid');return false;}}
+ function mechanics(c){const keys=[];if(c.hazards.length)keys.push('jump');if(c.hazards.some(h=>['spike','strip'].includes(h.type)))keys.push('spike');if(c.gaps.length)keys.push('gap');if(c.walls.length)keys.push('wall');for(const k of ['door','crumble','booster','vanish','lift'])if(c.mechanisms.some(m=>m.kind===k))keys.push(k);if(c.hazards.some(h=>h.type==='ceiling'))keys.push('ceiling');for(const k of ['ice','slow','moving','saw'])if(c.pieces.includes(k))keys.push(k);return keys;}
  function begin(n=level,automated=false){
-   if(!debug&&n>data.max)return;
+   mode='campaign';if(!debug&&n>data.max)return;
    level=n;auto=debug&&automated;preview=false;deathDelay=0;
    if(!prepare(n)){go(debug?'debug':'menu');return;}
    if(!debug){data.level=n;save();}
    pending=debug?[]:mechanics(sim.course).filter(k=>!data.seen.includes(k));
    go(pending.length?'tutorial':'playing');
  }
+ function startEndless(automated=false){mode='endless';endlessSeed=(Math.floor(Math.random()*4294967295)>>>0)||1;endlessScore=0;newRecord=false;auto=debug&&automated;preview=false;deathDelay=0;if(!prepare(1)){returnMenu();return;}go('playing');}
+ function advanceEndless(){endlessScore++;if(endlessScore>data.record){newRecord=true;if(!debug){DownBallStorage.record(data,endlessScore);save();}}if(!prepare(1)){endRound();go('dead');return;}go('playing');}
  function acknowledge(){const k=pending.shift();if(k&&!data.seen.includes(k))data.seen.push(k);save();go(pending.length?'tutorial':'playing');}
- function returnMenu(){auto=false;preview=false;deathDelay=0;level=debug?Math.min(data.max,data.level):data.level;prepare(level);go('menu');}
- async function nextAttempt(n){if(adBusy)return;if(!debug&&DownBallAds.available()){adBusy=true;go('ad');try{await DownBallAds.show();}finally{adBusy=false;}}begin(n);}
+ function returnMenu(){mode='campaign';auto=false;preview=false;deathDelay=0;level=debug?Math.min(data.max,data.level):data.level;prepare(level);go('menu');}
+ async function nextAttempt(n){if(adBusy)return;if(!debug&&DownBallAds.available()){adBusy=true;go('ad');try{await DownBallAds.show();}finally{adBusy=false;}}if(mode==='endless')startEndless(auto);else begin(n);}
  function renderScreen(){
    const lang=data.lang||'pl';document.documentElement.lang=lang;document.title=t('name');canvas.setAttribute('aria-label',t('canvas'));$('game').setAttribute('aria-label',t('name'));
-   $('level-label').textContent=t('level');$('pause').textContent=t('pause');$('pause').setAttribute('aria-label',t('pause'));$('progress').setAttribute('aria-label',t('progress'));
-   overlay.hidden=screen==='playing'||screen==='dying'||screen==='preview';$('hud').hidden=screen!=='playing';panel.replaceChildren();
+   $('level-label').textContent=t(mode==='endless'?'score':'level');$('pause').textContent=t('pause');$('pause').setAttribute('aria-label',t('pause'));$('progress').setAttribute('aria-label',t('progress'));
+   overlay.hidden=screen==='playing'||screen==='dying'||screen==='preview';$('hud').hidden=screen!=='playing';panel.replaceChildren();panel.className=screen==='menu'?'panel menu-panel':'panel';
    debugBar.hidden=screen!=='preview'&&!(debug&&screen==='playing');if(debug){debugBack.textContent=t('debug');debugNormal.textContent=t('normal');}
    if(screen==='playing'||screen==='dying'||screen==='preview'){hud();return;}
    if(screen==='language'){title('chooseLanguage');langChoice();return;}
    if(screen==='menu'){
-     title('name');make('p',t('intro'));make('p',t('unlocked')+': '+data.max);
-     const pick=numberField(level,1,data.max,n=>selectLevel(n));button('play',()=>begin(Math.max(1,Math.min(data.max,Math.floor(Number(pick.value)||level)))) ,panel,'primary');
+     const brand=make('div',null,'menu-brand');make('div','●','brand-ball',brand);const copy=make('div',null,'brand-copy',brand);make('small',t('tag'),'',copy);make('h1',t('name'),'',copy);
+     const tabs=make('div',null,'mode-tabs');
+     for(const k of ['campaign','endless']){const b=button(k,()=>{menuMode=k;renderScreen();},tabs,menuMode===k?'mode-tab active':'mode-tab');b.setAttribute('aria-pressed',String(menuMode===k));}
+     make('p',t(menuMode+'Desc'),'mode-desc');
+     if(menuMode==='campaign'){
+       const stats=make('div',null,'menu-stats'),a=make('div',null,'stat',stats),b=make('div',null,'stat',stats);make('small',t('level'),'',a);make('strong',level,'',a);make('small',t('unlocked'),'',b);make('strong',data.max,'',b);
+       const label=make('div',t('choose'),'pick-caption');const picker=make('div',null,'stepper');
+       const minus=button('previous',()=>{selectLevel(Math.max(1,level-1));renderScreen();},picker,'step',level<=1);minus.textContent='−';minus.setAttribute('aria-label',t('previous'));
+       const input=make('input',null,'level-input',picker);input.type='number';input.inputMode='numeric';input.min=1;input.max=data.max;input.value=level;input.setAttribute('aria-label',t('choose'));input.addEventListener('change',()=>{selectLevel(Math.max(1,Math.min(data.max,Math.floor(Number(input.value)||1))));renderScreen();});
+       const plus=button('next',()=>{selectLevel(Math.min(data.max,level+1));renderScreen();},picker,'step',level>=data.max);plus.textContent='+';plus.setAttribute('aria-label',t('next'));
+       button('play',()=>begin(Math.max(1,Math.min(data.max,Math.floor(Number(input.value)||level)))),panel,'primary');
+     }else{
+       const stats=make('div',null,'menu-record');make('small',t('record'),'',stats);make('strong',data.record,'',stats);button('startEndless',()=>startEndless(),panel,'primary');
+     }
      const a=row();button('help',()=>go('help'),a);button('settings',()=>go('settings'),a);
-     if(debug)button('debug',()=>{debugLevel=level;go('debug');});
+     if(debug){const a=row();button('debug',()=>{mode='campaign';debugLevel=level;go('debug');},a);button('auto',()=>startEndless(true),a);}
      make('p',t('hint'),'hint');if(error)make('p',error);
    }else if(screen==='settings'){
      title('settings');make('p',t('language'));langChoice();sound(row());button('back',()=>go('menu'),row());
@@ -49,9 +63,9 @@ const DownBall=(()=>{
    }else if(screen==='tutorial'){
      title('tutorial');make('p',t(pending[0]));button('gotIt',acknowledge,panel,'primary');button('menu',returnMenu,row());
    }else if(screen==='paused'){
-     title('pause');button('resume',()=>go('playing'),panel,'primary');button('retry',()=>begin(level,auto),row());button('menu',returnMenu,row());if(debug)button('debug',()=>{debugLevel=level;go('debug');},row());
+     title('pause');button('resume',()=>go('playing'),panel,'primary');button('retry',()=>mode==='endless'?startEndless(auto):begin(level,auto),row());button('menu',returnMenu,row());if(debug)button('debug',()=>{mode='campaign';debugLevel=level;go('debug');},row());
    }else if(screen==='dead'||screen==='won'){
-     title(screen);make('p',t('level')+' '+level);if(screen==='dead')make('p',t(sim.reason||'out'));
+     title(screen);if(mode==='endless'){make('p',t('score')+': '+endlessScore);make('p',t('record')+': '+Math.max(data.record,endlessScore));if(newRecord)make('p',t('newRecord'));}else make('p',t('level')+' '+level);if(screen==='dead')make('p',t(sim.reason||'out'));
      button(screen==='won'?'next':'retry',()=>nextAttempt(screen==='won'?Math.min(DownBallStorage.limit,level+1):level),panel,'primary',screen==='won'&&level===DownBallStorage.limit);
      const a=row();if(screen==='won')button('repeat',()=>nextAttempt(level),a);button('menu',returnMenu,a);if(debug)button('debug',()=>{debugLevel=level;go('debug');},a);
    }else if(screen==='ad'){title('ad');}
@@ -67,7 +81,7 @@ const DownBall=(()=>{
    }
  }
  function debugLoad(){level=debugLevel;prepare(level);renderScreen();}
- function hud(){if(!sim)return;$('level-number').textContent=level;$('progress-fill').style.width=Math.max(0,Math.min(100,(sim.ball.y-sim.course.start.y)/(sim.course.goal.y-sim.course.start.y)*100))+'%';}
+ function hud(){if(!sim)return;$('level-number').textContent=mode==='endless'?endlessScore:level;$('progress-fill').style.width=Math.max(0,Math.min(100,(sim.ball.y-sim.course.start.y)/(sim.course.goal.y-sim.course.start.y)*100))+'%';}
  function beep(e){
    if(!data.sound)return;const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
    try{audioContext??=new Audio();if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});
@@ -87,7 +101,7 @@ const DownBall=(()=>{
      else if(e.type==='door'||e.type==='crumble')burst(e.x,e.y,'#efca8b',10);
      else if(e.type==='finish'){burst(b.x,b.y,'#9bffc4',22);beep({from:620,to:940,duration:.2,volume:.08});}
      else if(e.type==='dead'){burst(b.x,b.y,'#ffb769',24);beep({from:320,to:130,duration:.26,volume:.09});endRound();deathDelay=.48;go('dying');}
-     else if(e.type==='won'){if(!debug){DownBallStorage.complete(data,level);data.level= Math.min(data.max,level+1);save();}endRound();go('won');}
+     else if(e.type==='won'){if(mode==='endless'){advanceEndless();return;}if(!debug){DownBallStorage.complete(data,level);data.level= Math.min(data.max,level+1);save();}endRound();go('won');}
    }
  }
  function endRound(){if(!roundEnded){roundEnded=true;if(!debug)DownBallAds.end();}}
@@ -105,10 +119,10 @@ const DownBall=(()=>{
    if(sim)DownBallRenderer.render(ctx,sim,cameraY,particles,{finish:t('finish'),preview,hitboxes:debug&&hitboxes,trajectory:debug&&trajectory});
    requestAnimationFrame(frame);
  }
- const debugBar=make('div',null,'debug-bar',$('game')),debugBack=button('debug',()=>{preview=false;debugLevel=level;go('debug');},debugBar),debugNormal=button('normal',()=>begin(level),debugBar);
+ const debugBar=make('div',null,'debug-bar',$('game')),debugBack=button('debug',()=>{mode='campaign';preview=false;debugLevel=level;go('debug');},debugBar),debugNormal=button('normal',()=>begin(level),debugBar);
  $('pause').addEventListener('click',pause);canvas.addEventListener('pointerdown',e=>{if(screen==='playing'){e.preventDefault();jump();}});
  window.addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='Escape'){if(screen==='playing')pause();else if(screen==='paused')go('playing');return;}if(screen==='playing'&&['Space','ArrowUp'].includes(e.code)&&!['INPUT','SELECT','BUTTON'].includes(e.target?.tagName)){e.preventDefault();jump();}});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();last=performance.now();});window.addEventListener('blur',pause);
  prepare(level);renderScreen();requestAnimationFrame(frame);
- return {debug,Ads:DownBallAds,inspect:()=>debug?{sim,screen,level,data,stepIndex}:null};
+ return {debug,Ads:DownBallAds,inspect:()=>debug?{sim,screen,level,data,stepIndex,mode,endlessScore,endlessSeed}:null};
 })();
