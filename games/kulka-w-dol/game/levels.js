@@ -3,49 +3,80 @@
 const DownBallLevels=(()=>{
   'use strict';
   const W=420;
+  const P=(kind,hazard,extra={})=>({kind,...(hazard?{hazard}:{}),...extra});
   const authored=[
-    {pieces:[{kind:'slide'},{kind:'short'}]},
-    {mirror:true,pieces:[{kind:'stair'},{kind:'curve',hazard:'spike'}]},
-    {pieces:[{kind:'gap'},{kind:'short',hazard:'spike'}]},
-    {pieces:[{kind:'wall'},{kind:'slide',hazard:'strip'}]},
-    {mirror:true,pieces:[{kind:'curve',hazard:'spike'},{kind:'stair'}]},
-    {pieces:[{kind:'short',hazard:'spike'},{kind:'door'},{kind:'slide',hazard:'strip',hazardAt:.72}]},
-    {mirror:true,pieces:[{kind:'wall',hazard:'spike'},{kind:'crumble'},{kind:'short'}]},
-    {pieces:[{kind:'ceiling'},{kind:'curve',hazard:'strip'}]},
-    {mirror:true,pieces:[{kind:'gap'},{kind:'wall'},{kind:'booster'},{kind:'short',hazard:'spike'}]},
-    {pieces:[{kind:'stair',hazard:'spike'},{kind:'door'},{kind:'ceiling'},{kind:'curve'}]},
-    {mirror:true,pieces:[{kind:'kink',hazard:'strip'},{kind:'wall',hazard:'spike'},{kind:'crumble'}]},
-    {pieces:[{kind:'gap'},{kind:'ceiling'},{kind:'wall'},{kind:'door'},{kind:'short',hazard:'strip'}]}
+    [P('slide'),P('short')],
+    [P('slide','spike')],
+    [P('gap'),P('slide','spike', {hazardAt:.72})],
+    [P('wall'),P('slide','spike')],
+    [P('stair'),P('curve','spike')],
+    [P('short','spike'),P('door'),P('slide','strip',{hazardAt:.72})],
+    [P('wall','spike'),P('crumble'),P('short')],
+    [P('ceiling'),P('curve','spike')],
+    [P('booster'),P('slide','spike')],
+    [P('stair','spike'),P('door'),P('ceiling'),P('curve')],
+    [P('wall'),P('kink','spike'),P('crumble'),P('slide','spike')],
+    [P('gap'),P('ceiling'),P('wall'),P('slide','spike')]
   ];
+  // Distinct compositions, including same-direction steps, long drops and bounces.
+  const motifs=[
+    ['alternating',['slide','slide','short']],
+    ['cascade',['stair','short','stair']],
+    ['long-short',['slide','short','slide','short']],
+    ['curved-steps',['curve','stair','curve']],
+    ['gap-crossing',['gap','slide','short']],
+    ['double-gap',['gap','slide','gap','curve','slide']],
+    ['wall-turn',['wall','curve','short']],
+    ['double-bounce',['wall','short','wall','slide']],
+    ['trapdoor',['door','slide','curve']],
+    ['fragile',['crumble','slide','curve','slide']],
+    ['low-ceiling',['ceiling','curve','slide']],
+    ['spring',['booster','slide','short']],
+    ['switchbacks',['kink','wall','kink','slide']],
+    ['drop-shaft',['drop','short','slide']],
+    ['offset-ledges',['stair','drop','curve','short']],
+    ['spring-and-gap',['booster','gap','slide','short']],
+    ['door-and-crumble',['door','crumble','slide','short']],
+    ['bounce-and-drop',['wall','drop','slide','wall']],
+    ['technical',['ceiling','wall','kink','short','slide']],
+    ['long-chain',['gap','door','curve','booster','short','slide']],
+    ['twin-ceilings',['ceiling','slide','ceiling','short']],
+    ['broken-stairs',['stair','crumble','slide','gap','curve','slide']],
+    ['freefall-mix',['drop','booster','wall','curve','short']],
+    ['precision-chain',['short','kink','slide','short','curve']]
+  ];
+  const specials={20:['wall','gap','ceiling','slide'],35:['door','drop','wall','crumble','slide'],50:['booster','ceiling','gap','wall','short'],75:['drop','crumble','wall','booster','ceiling','slide'],100:['wall','gap','door','ceiling','crumble','booster','slide']};
   function randomFor(level){
     let seed=(level+0x6D2B79F5)>>>0;
     return ()=>{seed=(seed+0x6D2B79F5)>>>0;let value=seed;value=Math.imul(value^(value>>>15),value|1);value^=value+Math.imul(value^(value>>>7),value|61);return ((value^(value>>>14))>>>0)/4294967296};
   }
-  function generated(level){
-    const random=randomFor(level),pick=items=>items[Math.floor(random()*items.length)];
-    const block=Math.floor((level-authored.length-1)/6),slot=(level-authored.length-1)%6;
-    const order=['gap','door','crumble','wall','booster','ceiling'],shuffle=randomFor(1000+block);
-    for(let i=order.length-1;i>0;i--){const j=Math.floor(shuffle()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
-    const focus=order[slot];
-    const follow={gap:['short','slide','curve'],door:['slide','curve'],crumble:['wall','slide','short'],wall:['curve','stair','slide'],booster:['slide','short','kink'],ceiling:['wall','slide','curve']}[focus];
-    const kinds=focus==='ceiling'?[focus,pick(follow)]:[pick(['slide','curve','short','stair','kink']),focus,pick(follow)];
-    if(random()<.36)kinds.push(pick(['slide','curve','short']));
-    const pieces=kinds.map((kind,index)=>({kind,variation:Math.floor(random()*31)-15,index}));
-    let hazardCount=0;
-    for(let i=0;i<pieces.length;i++){
-      const piece=pieces[i];
-      if(['gap','door','crumble','wall','booster','ceiling','stair'].includes(piece.kind))continue;
-      if(random()<(i===0?.8:.65)){
-        piece.hazard=random()<.3&&piece.kind!=='short'?'strip':'spike';
-        piece.hazardAt=piece.kind==='short'?.64+random()*.07:i===0?.4+random()*.15:.62+random()*.08;
-        hazardCount++;
+  function profile(level){return level<=5?0:level<=12?1:level<=25?2:level<=50?3:level<=100?4:5}
+  function generated(level,attempt=0,forced=null){
+    const random=randomFor(level*101+attempt*7919),tier=profile(level),pool=tier===2?12:tier===3?18:24;
+    // Alternating disjoint motif pools prevent adjacent dominant repeats, including direct access.
+    const parity=level%2,slot=(Math.floor(level/2)*5+attempt)%Math.ceil(pool/2);
+    const motif=forced||motifs[(slot*2+parity)%pool];
+    const kinds=motif[1].slice();
+    if(tier>=3&&random()<.38)kinds.push(random()<.5?'short':'curve');
+    if(tier>=4&&random()<.24)kinds.push(random()<.5?'wall':'gap');
+    return makeSpec(level,kinds,motif[0],attempt,random);
+  }
+  function makeSpec(level,kinds,name,attempt,random=randomFor(level*101+attempt*7919)){
+    const tier=profile(level),pieces=kinds.map(kind=>P(kind,null,{variation:Math.floor(random()*25)-12}));
+    const eligible=pieces.filter(p=>['slide','short','curve','kink','wall'].includes(p.kind));
+    const fixed=pieces.filter(p=>p.kind==='ceiling').length;
+    const min=tier<=2?1:tier===3?2:3;
+    
+    // Reserve enough ordinary ramps for distinct, required jumps.
+    while(eligible.length+fixed<min){const p=P('slide',null,{variation:Math.floor(random()*25)-12});pieces.push(p);eligible.push(p);}
+    let marked=0;
+    for(const p of eligible){
+      if(marked<min-fixed||random()<(.15+tier*.10)){
+        p.hazard=tier>=3&&p.kind!=='short'&&random()<.48?'strip':'spike';
+        p.hazardAt=p.kind==='short'?.66+random()*.035:pieces.indexOf(p)===0?.40+random()*.10:.62+random()*.08;marked++;
       }
     }
-    if(!hazardCount&&focus!=='ceiling'){
-      const piece=pieces.find(item=>['slide','curve','short','kink'].includes(item.kind));
-      if(piece){piece.hazard='spike';piece.hazardAt=piece.kind==='short'?.67:.5}
-    }
-    return {mirror:random()<.5,pieces};
+    return {mirror:random()<.5,pieces,motif:name,tier};
   }
   function segment(a,b,ramp){return a.x<b.x?{x1:a.x,y1:a.y,x2:b.x,y2:b.y,ramp}:{x1:b.x,y1:b.y,x2:a.x,y2:a.y,ramp}}
   function build(level,spec){
@@ -92,7 +123,9 @@ const DownBallLevels=(()=>{
     for(const piece of spec.pieces){
       const variation=piece.variation||0,highX=entryX,highY=entryY;
       let endX,endY,lastRamp;
-      if(piece.kind==='stair'){
+      if(piece.kind==='drop'){
+        endX=dir===1?270:150;endY=highY+43;lastRamp=ramp(highX,highY,endX,endY);if(piece.hazard)addHazard(lastRamp,piece.hazard,.48);
+      }else if(piece.kind==='stair'){
         const available=dir===1?320-highX:highX-100;
         const scale=Math.max(.35,Math.min(1,available/260));
         const firstEnd=highX+dir*(122+variation*.3)*scale,firstY=highY+33;
@@ -109,7 +142,7 @@ const DownBallLevels=(()=>{
         const secondStart=wallX-dir*14,secondY=firstY+135;
         endX=dir===1?105:315;endY=secondY+54;
         lastRamp=ramp(secondStart,secondY,endX,endY);
-        if(piece.hazard)addHazard(lastRamp,piece.hazard,.5);
+        if(piece.hazard)addHazard(lastRamp,piece.hazard,piece.hazardAt??.5);
       }else{
         const short=piece.kind==='short';
         endX=short?highX+dir*(165+variation*.4):(dir===1?310+variation*.6:110-variation*.6);
@@ -125,15 +158,41 @@ const DownBallLevels=(()=>{
         }
       }
       const exitDir=ramps[lastRamp].dir;
-      entryX=Math.max(22,Math.min(W-22,endX+exitDir*75));
-      entryY=endY+106;
+      entryX=Math.max(22,Math.min(W-22,endX+exitDir*(piece.kind==='drop'?105:75)));
+      entryY=endY+(piece.kind==='drop'?165:106)+(piece.variation||0)*.35;
       dir=-exitDir;
     }
     const last=ramps[ramps.length-1],goalCenter=Math.max(52,Math.min(W-52,last.lowX+last.dir*76));
-    const goal={x:goalCenter-52,y:last.lowY+136,width:104};
-    return {number:level,ramps,segments,hazards,walls,gaps,mechanisms,start:{x:ramps[0].highX+ramps[0].dir*24,y:ramps[0].highY-95},goal,worldHeight:goal.y+105,pieces:spec.pieces.map(item=>item.kind)};
+    const goalWidth=profile(level)>=4?100:112;const goal={x:Math.max(10,Math.min(W-goalWidth-10,goalCenter-goalWidth/2)),y:last.lowY+136,width:goalWidth};
+    return {number:level,ramps,segments,hazards,walls,gaps,mechanisms,start:{x:ramps[0].highX+ramps[0].dir*24,y:ramps[0].highY-95},goal,worldHeight:goal.y+105,pieces:spec.pieces.map(item=>item.kind),motif:spec.motif||'authored-'+level,tier:profile(level),version:4};
   }
-  function get(value){const level=Math.max(1,Math.floor(Number(value)||1));return build(level,level<=authored.length?authored[level-1]:generated(level))}
-  return {get,authoredCount:authored.length};
+  const cache=new Map();
+  function raw(level,attempt=0,forced=null){
+    if(level<=12&&!forced){const pieces=authored[level-1].map(p=>({...p,...(attempt?{variation:(attempt%5-2)*4}: {})}));return build(level,{mirror:level%2===0,pieces,motif:'authored-'+level});}
+    if(specials[level]&&!forced)return build(level,makeSpec(level,specials[level],'special-'+level,attempt));
+    return build(level,generated(level,attempt,forced));
+  }
+  function get(value){
+    const level=Math.max(1,Math.min(1000000,Math.floor(Number(value)||1)));
+    if(cache.has(level))return clone(cache.get(level));
+    let c,validation,attempt=0;
+    for(;attempt<12;attempt++){
+      c=raw(level,attempt);validation=DownBallSolver.validate(c,level);
+      if(validation.ok)break;
+    }
+    if(!validation?.ok) {
+      // Tested alternative, preserving parity and number of required jumps.
+      const kinds=level%2?['wall','slide','short','slide']:['curve','stair','slide','short','slide'];
+      for(let j=0;j<12;j++){c=build(level,makeSpec(level,kinds,'fallback-'+level%2,j));validation=DownBallSolver.validate(c,level);if(validation.ok)break;}
+      if(!validation?.ok)throw Error('No validated route for level '+level);
+    }
+    c.validation={...validation,attempts:attempt+1,fallback:attempt===12};
+    if(cache.size>=80)cache.delete(cache.keys().next().value);cache.set(level,c);return clone(c);
+  }
+  function clone(c){
+    const segments=c.segments.map(s=>({...s}));return {...c,start:{...c.start},goal:{...c.goal},ramps:c.ramps.map(x=>({...x})),segments,hazards:c.hazards.map(x=>({...x})),walls:c.walls.map(x=>({...x})),gaps:c.gaps.map(x=>({...x})),mechanisms:c.mechanisms.map(m=>({...m,...(m.segment?{segment:segments[c.segments.indexOf(m.segment)]}:{})})),pieces:c.pieces.slice(),validation:c.validation?{...c.validation,inputs:c.validation.inputs.slice()}:undefined};
+  }
+  function signature(c){return c.pieces.join('/')+'|'+c.ramps.map(r=>Math.round(Math.abs(r.lowX-r.highX)/65)+':'+Math.round((r.lowY-r.highY)/30)).join(',')+'|'+c.hazards.map(h=>h.ramp+':'+h.type).join(',');}
+  return {get,raw,clone,profile,motifs,signature,authoredCount:12,authoredNumbers:[...Array.from({length:12},(_,i)=>i+1),...Object.keys(specials).map(Number)]};
 })();
 if(typeof module!=='undefined')module.exports=DownBallLevels;
