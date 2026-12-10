@@ -117,8 +117,8 @@
           <div class="thumbnail"><img src="assets/ludo-thumbnail.svg" alt="" loading="lazy"></div>
           <h3>Ludo</h3>
         </a>
-        <a class="game-card featured-game" data-category="sim" href="games/warehouse-company/index.html" aria-label="Zagraj w Warehouse Company">
-          <div class="thumbnail"><div class="warehouse-mini"></div></div>
+        <a class="game-card featured-game artwork-card" data-category="sim" href="games/warehouse-company/index.html" aria-label="Zagraj w Warehouse Company">
+          <div class="thumbnail"><img src="assets/warehouse-company-thumbnail.svg" alt="" loading="lazy"></div>
           <h3>Warehouse Company</h3>
         </a>
         <a class="game-card medium-game artwork-card" data-category="logic" href="games/2048-nexus/index.html" aria-label="Zagraj w 2048 Nexus">
@@ -141,8 +141,8 @@
           <div class="thumbnail" style="background:linear-gradient(160deg,#1c5560,#1d4a52 60%,#15333e)"><div class="down-mini" aria-hidden="true"><i></i><i></i><i></i><b></b><em>▲</em></div></div>
           <h3>Kulka w Dół</h3>
         </a>
-        <a class="game-card" data-category="arcade" href="games/orbit-hop/index.html" aria-label="Zagraj w Orbit Hop">
-          <div class="thumbnail" style="background:radial-gradient(circle at 50% 45%,#34415d,#161b26 70%)"><div class="orbit-mini" aria-hidden="true"><span></span></div></div>
+        <a class="game-card artwork-card" data-category="arcade" href="games/orbit-hop/index.html" aria-label="Zagraj w Orbit Hop">
+          <div class="thumbnail"><img src="assets/orbit-hop-thumbnail.svg" alt="" loading="lazy"></div>
           <h3>Orbit Hop</h3>
         </a>
         <a class="game-card artwork-card" data-category="arcade" href="games/prism-breaker/index.html" aria-label="Zagraj w Prism Breaker">
@@ -170,7 +170,27 @@
     <div class="shell footer-bottom">© 2026 Gierki. Wszystkie gry są tworzone niezależnie.</div>
   </footer>
   <script>
-    const games = document.querySelectorAll('#game-rail .game-card[data-category]');
+    const rail = document.getElementById('game-rail');
+    const games = [...rail.querySelectorAll('.game-card[data-category]')];
+    function shuffledGames(items) {
+    const result = [...items];
+    for (let i = result.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+  }
+    function shuffleCatalog() {
+      const current = [...rail.querySelectorAll('.game-card[data-category]')];
+      const next = shuffledGames(current);
+      // Avoid showing exactly the same order on a repeat visit.
+      if (next.length > 1 && next.every((card, i) => card === current[i])) next.push(next.shift());
+      rail.append(...next);
+    }
+    shuffleCatalog();
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) { shuffleCatalog(); updateGames(); }
+    });
     const search = document.getElementById('game-search');
     const emptyState = document.getElementById('empty-state');
     function updateGames() {

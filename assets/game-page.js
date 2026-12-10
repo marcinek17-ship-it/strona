@@ -35,22 +35,36 @@ document.querySelectorAll('[data-fullscreen]').forEach(button=>{
 });
 
 const gameCatalog = [
-  {id:'fruit',slug:'fruit-fusion',name:'Fruit Fusion',kind:'Logiczna',art:'art-fruit',mark:''},
-  {id:'core',slug:'core-breaker',name:'Core Breaker',kind:'Zręcznościowa',art:'art-core',mark:''},
-  {id:'blocks',slug:'kolorowe-bloki',name:'Kolorowe Bloki',kind:'Logiczna',art:'art-blocks',mark:'▦'},
-  {id:'warehouse',slug:'warehouse-company',name:'Warehouse Company',kind:'Symulacja',art:'art-warehouse',mark:'WC'},
-  {id:'tower',slug:'tower-stack',name:'Tower Stack',kind:'Zręcznościowa',art:'art-tower',mark:'TS'},
-  {id:'2048',slug:'2048-nexus',name:'2048 Nexus',kind:'Logiczna',art:'art-2048',mark:'2048'},
-  {id:'mines',slug:'minesweeper-pro',name:'Minesweeper',kind:'Logiczna',art:'art-mines',mark:'MS'},
-  {id:'ludo',slug:'ludo',name:'Ludo',kind:'Planszowa',art:'art-ludo',mark:'LU'},
-  {id:'tic',slug:'kolko-i-krzyzyk',name:'Kółko i krzyżyk',kind:'Logiczna',art:'art-tic',mark:'×○'},
-  {id:'bird',slug:'ptasi-lot',name:'Ptasi Lot',kind:'Zręcznościowa',art:'art-bird',mark:'●➤'},
-  {id:'down-ball',slug:'kulka-w-dol',name:'Kulka w Dół',kind:'Zręcznościowa',art:'art-down',mark:'●↘'},
-  {id:'orbit',slug:'orbit-hop',name:'Orbit Hop',kind:'Zręcznościowa',art:'art-orbit',mark:'◉'},
-  {id:'prism',slug:'prism-breaker',name:'Prism Breaker',kind:'Zręcznościowa',art:'art-prism',mark:''},
-  {id:'water-sort',slug:'water-sort-puzzle',name:'Water Sort Puzzle',kind:'Logiczna',art:'art-water-sort',mark:''},
-  {id:'golf',slug:'one-shot-golf',name:'One Shot Golf',kind:'Zręcznościowa',art:'art-golf',mark:''}
+  {id:'fruit',slug:'fruit-fusion',name:'Fruit Fusion',kind:'Logiczna',thumbnail:'fruit-fusion-thumbnail.svg'},
+  {id:'core',slug:'core-breaker',name:'Core Breaker',kind:'Zręcznościowa',thumbnail:'core-breaker-thumbnail.svg'},
+  {id:'blocks',slug:'kolorowe-bloki',name:'Kolorowe Bloki',kind:'Logiczna',thumbnail:'kolorowe-bloki-thumbnail.svg'},
+  {id:'warehouse',slug:'warehouse-company',name:'Warehouse Company',kind:'Symulacja',thumbnail:'warehouse-company-thumbnail.svg'},
+  {id:'tower',slug:'tower-stack',name:'Tower Stack',kind:'Zręcznościowa',thumbnail:'tower-stack-thumbnail.svg'},
+  {id:'2048',slug:'2048-nexus',name:'2048 Nexus',kind:'Logiczna',thumbnail:'2048-nexus-thumbnail.svg'},
+  {id:'mines',slug:'minesweeper-pro',name:'Minesweeper',kind:'Logiczna',thumbnail:'minesweeper-thumbnail.svg'},
+  {id:'ludo',slug:'ludo',name:'Ludo',kind:'Planszowa',thumbnail:'ludo-thumbnail.svg'},
+  {id:'tic',slug:'kolko-i-krzyzyk',name:'Kółko i krzyżyk',kind:'Logiczna',thumbnail:'kolko-i-krzyzyk-thumbnail.svg'},
+  {id:'bird',slug:'ptasi-lot',name:'Ptasi Lot',kind:'Zręcznościowa',thumbnail:'ptasi-lot-thumbnail.svg'},
+  {id:'down-ball',slug:'kulka-w-dol',name:'Kulka w Dół',kind:'Zręcznościowa',thumbnail:'kulka-w-dol-preview-thumbnail.svg'},
+  {id:'orbit',slug:'orbit-hop',name:'Orbit Hop',kind:'Zręcznościowa',thumbnail:'orbit-hop-thumbnail.svg'},
+  {id:'prism',slug:'prism-breaker',name:'Prism Breaker',kind:'Zręcznościowa',thumbnail:'prism-breaker-thumbnail.svg'},
+  {id:'water-sort',slug:'water-sort-puzzle',name:'Water Sort Puzzle',kind:'Logiczna',thumbnail:'water-sort-puzzle-thumbnail.svg'},
+  {id:'golf',slug:'one-shot-golf',name:'One Shot Golf',kind:'Zręcznościowa',thumbnail:'one-shot-golf-thumbnail.svg'}
 ];
+
+function shuffledGames(items) {
+    const result = [...items];
+    for (let i = result.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+  }
+  
+// Recommendation policy: currently random. Later, similar genres can be ranked here.
+function selectRecommendations(catalog, activeId) {
+  return shuffledGames(catalog.filter(game => game.id !== activeId));
+}
 
 const pageLayout = document.querySelector('.page-layout');
 const gameColumn = pageLayout?.querySelector('.game-column');
@@ -177,7 +191,6 @@ if (gameDetails && currentGame) {
 }
 
 if (pageLayout && gameColumn && rightRecommendations && currentGame) {
-  const otherGames = gameCatalog.filter(game => game.id !== currentGameId);
   const leftRecommendations = document.createElement('aside');
   leftRecommendations.className = 'recommendations recommendations-left';
   leftRecommendations.setAttribute('aria-label', 'Inne gry po lewej');
@@ -189,8 +202,13 @@ if (pageLayout && gameColumn && rightRecommendations && currentGame) {
     link.className = 'recommendation';
     link.href = `../${game.slug}/index.html`;
     const art = document.createElement('span');
-    art.className = `recommendation-art ${game.art}`;
-    art.textContent = game.mark;
+    art.className = 'recommendation-art';
+    const image = document.createElement('img');
+    image.src = `../../assets/${game.thumbnail}`;
+    image.alt = '';
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    art.appendChild(image);
     const name = document.createElement('span');
     name.className = 'recommendation-name';
     name.textContent = game.name;
@@ -212,9 +230,19 @@ if (pageLayout && gameColumn && rightRecommendations && currentGame) {
     side.append(heading, list);
   }
 
-  fillRecommendations(leftRecommendations, 'Inne gry', otherGames.slice(0, 3));
-  fillRecommendations(rightRecommendations, 'Graj dalej', otherGames.slice(3));
+  let previousIds = [];
+  function renderRecommendations() {
+    const otherGames = selectRecommendations(gameCatalog, currentGameId);
+    if (otherGames.length > 1 && otherGames.every((game, i) => game.id === previousIds[i])) otherGames.push(otherGames.shift());
+    previousIds = otherGames.map(game => game.id);
+    fillRecommendations(leftRecommendations, 'Inne gry', otherGames.slice(0, 3));
+    fillRecommendations(rightRecommendations, 'Graj dalej', otherGames.slice(3));
+  }
   pageLayout.insertBefore(leftRecommendations, gameColumn);
+  renderRecommendations();
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) renderRecommendations();
+  });
 }
 
 const footerInner = document.querySelector('.site-footer .shell');
