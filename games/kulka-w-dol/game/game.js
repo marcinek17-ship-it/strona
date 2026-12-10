@@ -18,7 +18,7 @@ const DownBall=(()=>{
  function go(s){screen=s;acc=0;last=performance.now();renderScreen();}
  function selectLevel(n){level=n;data.level=n;save();prepare(n);}
  function prepare(n){try{sim=DownBallPhysics.create(mode==='endless'?DownBallLevels.endless(endlessSeed,endlessScore):DownBallLevels.get(n));cameraY=0;particles=[];stepIndex=0;roundEnded=false;error='';return true;}catch(e){error=t('invalid');return false;}}
- function mechanics(c){const keys=[];if(c.hazards.length)keys.push('jump');if(c.hazards.some(h=>['spike','strip'].includes(h.type)))keys.push('spike');if(c.gaps.length)keys.push('gap');if(c.walls.length)keys.push('wall');for(const k of ['door','crumble','booster','vanish','lift'])if(c.mechanisms.some(m=>m.kind===k))keys.push(k);if(c.hazards.some(h=>h.type==='ceiling'))keys.push('ceiling');for(const k of ['ice','slow','moving','saw'])if(c.pieces.includes(k))keys.push(k);return keys;}
+ function mechanics(c){const keys=[];if(c.hazards.length||c.mechanisms.some(m=>m.kind==='ring'))keys.push('jump');if(c.hazards.some(h=>['spike','strip'].includes(h.type)))keys.push('spike');if(c.gaps.length)keys.push('gap');if(c.walls.length)keys.push('wall');for(const k of ['door','crumble','booster','vanish','lift','ring','portal'])if(c.mechanisms.some(m=>m.kind===k))keys.push(k);if(c.hazards.some(h=>h.type==='ceiling'))keys.push('ceiling');for(const k of ['ice','slow','moving','saw','pendulum'])if(c.pieces.includes(k))keys.push(k);return keys;}
  function begin(n=level,automated=false){
    mode='campaign';if(!debug&&n>data.max)return;
    level=n;auto=debug&&automated;preview=false;deathDelay=0;
@@ -94,7 +94,7 @@ const DownBall=(()=>{
    }
  }
  function debugLoad(){level=debugLevel;prepare(level);renderScreen();}
- function hud(){if(!sim)return;$('level-number').textContent=mode==='endless'?endlessScore:level;$('progress-fill').style.width=Math.max(0,Math.min(100,(sim.ball.y-sim.course.start.y)/(sim.course.goal.y-sim.course.start.y)*100))+'%';}
+ function hud(){if(!sim)return;const rings=sim.course.mechanisms.filter(m=>m.kind==='ring');ringHud.hidden=!rings.length;ringHud.textContent='○ '+rings.filter(m=>m.used).length+'/'+rings.length;ringHud.setAttribute('aria-label',t('rings')+' '+rings.filter(m=>m.used).length+'/'+rings.length);$('level-number').textContent=mode==='endless'?endlessScore:level;$('progress-fill').style.width=Math.max(0,Math.min(100,(sim.ball.y-sim.course.start.y)/(sim.course.goal.y-sim.course.start.y)*100))+'%';}
  function beep(e){
    if(!data.sound)return;const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
    try{audioContext??=new Audio();if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});
@@ -112,6 +112,8 @@ const DownBall=(()=>{
      else if(e.type==='jump'||e.type==='land')burst(b.x,b.y+R,'#e1eadc',e.type==='jump'?6:4);
      else if(e.type==='wall'||e.type==='booster')burst(b.x,b.y,'#95edc9',9);
      else if(e.type==='door'||e.type==='crumble')burst(e.x,e.y,'#efca8b',10);
+     else if(e.type==='ring')burst(e.x,e.y,'#ffd77e',18);
+     else if(e.type==='portal'){cameraY=Math.max(0,Math.min(Math.max(0,sim.course.worldHeight-H),b.y-225));burst(e.x,e.y,'#b3a5ff',20);}
      else if(e.type==='finish'){burst(b.x,b.y,'#9bffc4',22);beep({from:620,to:940,duration:.2,volume:.08});}
      else if(e.type==='dead'){burst(b.x,b.y,'#ffb769',24);beep({from:320,to:130,duration:.26,volume:.09});endRound();deathDelay=.48;go('dying');}
      else if(e.type==='won'){if(mode==='endless'){advanceEndless();return;}if(!debug){DownBallStorage.complete(data,level);data.level= Math.min(data.max,level+1);save();}endRound();go('won');}
@@ -132,6 +134,7 @@ const DownBall=(()=>{
    if(sim)DownBallRenderer.render(ctx,sim,cameraY,particles,{finish:t('finish'),preview,hitboxes:debug&&hitboxes,trajectory:debug&&trajectory});
    requestAnimationFrame(frame);
  }
+ const ringHud=make('div','','ring-hud',$('hud'));
  const debugBar=make('div',null,'debug-bar',$('game')),debugBack=button('debug',()=>{mode='campaign';preview=false;debugLevel=level;go('debug');},debugBar),debugNormal=button('normal',()=>begin(level),debugBar);
  $('pause').addEventListener('click',pause);canvas.addEventListener('pointerdown',e=>{if(screen==='playing'){e.preventDefault();jump();}});
  window.addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='Escape'){if(screen==='playing')pause();else if(screen==='paused')go('playing');return;}if(screen==='playing'&&['Space','ArrowUp'].includes(e.code)&&!['INPUT','SELECT','BUTTON'].includes(e.target?.tagName)){e.preventDefault();jump();}});

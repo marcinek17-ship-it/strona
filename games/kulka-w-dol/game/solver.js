@@ -1,7 +1,8 @@
 const DownBallSolver=(()=>{
  function play(course,distance=50,offset=0,trap=false){const sim=DownBallPhysics.create(course);const inputs=[];let last=-999;for(let i=0;i<9600&&(sim.state==='playing'||sim.state==='landing');i++){
   const b=sim.ball;if(distance!==null&&sim.state==='playing'&&b.support){const dir=course.ramps[b.support.ramp].dir;
-    const ahead=course.hazards.filter(h=>h.ramp===b.support.ramp&&h.type!=='ceiling').map(h=>(h.x-b.x)*dir-(b.support.speed? (b.support.speed-145)*.20:0)).filter(d=>d>0);
+    const targets=[...course.hazards.filter(h=>h.ramp===b.support.ramp&&h.type!=='ceiling'),...course.mechanisms.filter(m=>m.kind==='ring'&&!m.used&&m.ramp===b.support.ramp)];
+    const ahead=targets.map(h=>(h.x-b.x)*dir-(b.support.speed? (b.support.speed-145)*.20:0)).filter(d=>d>0);
     if(trap&&course.ramps[b.support.ramp].kind==='feint'&&course.hazards.some(h=>h.ramp===b.support.ramp&&h.type==='ceiling'&&(h.x-b.x)*dir>25&&(h.x-b.x)*dir<43)&&i-last>30){if(sim.jump()){last=i;inputs.push(i);}}
     else if(ahead.length&&Math.min(...ahead)<=distance+offset&&Math.min(...ahead)>=20&&i-last>30){if(sim.jump()){last=i;inputs.push(i);}}
   }sim.step();sim.events.length=0;

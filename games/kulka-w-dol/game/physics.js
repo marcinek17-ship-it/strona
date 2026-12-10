@@ -4,8 +4,8 @@ const DownBallPhysics=(()=>{
  function create(course){
  let state='playing',elapsed=0,lastSupport=-10,landingElapsed=0,reason='',jumpCount=0,rotation=0,events=[],visited=new Set(),contacts=new Set();
  const ball={x:course.start.x,y:course.start.y,vx:0,vy:0,support:null};
- const triangles=new Map(course.hazards.filter(h=>!['moving','saw'].includes(h.type)).map(h=>[h,spikeTriangles(h)]));
- function hazardPosition(h,time=elapsed){return {x:h.x,y:h.y+Math.sin(time*3+(h.phase||0))*(h.amplitude||0)};}
+ const triangles=new Map(course.hazards.filter(h=>!['moving','saw','pendulum'].includes(h.type)).map(h=>[h,spikeTriangles(h)]));
+ function hazardPosition(h,time=elapsed){if(h.type==='pendulum'){const a=Math.sin(time*2.7+(h.phase||0))*.20,len=h.y-h.anchorY;return {x:h.x+Math.sin(a)*len,y:h.anchorY+Math.cos(a)*len};}return {x:h.x,y:h.y+Math.sin(time*3+(h.phase||0))*(h.amplitude||0)};}
  function speed(segment){return segment?.speed||ROLL_SPEED;}
  function beep(from,to,duration,volume){events.push({type:'sound',from,to,duration,volume});}
  function lose(why){state='dead';reason=why;events.push({type:'dead'});}
@@ -13,7 +13,7 @@ const DownBallPhysics=(()=>{
  function jump(){if(state!=='playing')return false;if(!ball.support&&elapsed-lastSupport>.08){return false;}ball.vy=JUMP;ball.support=null;lastSupport=-10;jumpCount++;beep(540,800,.1,.05);events.push({type:'jump'});return true;}
   function surface(segment,x){return segment.y1+(segment.y2-segment.y1)*(x-segment.x1)/(segment.x2-segment.x1)}
   function spikeTriangles(hazard){
-    if(['moving','saw'].includes(hazard.type))return [];
+    if(['moving','saw','pendulum'].includes(hazard.type))return [];
     const segment=course.segments.find(item=>item.ramp===hazard.ramp&&hazard.x>=item.x1-.1&&hazard.x<=item.x2+.1);
     const angle=hazard.type==='ceiling'||!segment?0:Math.atan2(segment.y2-segment.y1,segment.x2-segment.x1);
     const cosine=Math.cos(angle),sine=Math.sin(angle),step=hazard.width/hazard.teeth;
@@ -39,6 +39,16 @@ const DownBallPhysics=(()=>{
   function segmentActive(segment){return !course.mechanisms.some(item=>item.segment===segment&&!item.active)}
   function updateMechanisms(){
     for(const item of course.mechanisms){
+      if(item.kind==='ring'){
+        if(!item.used&&Math.hypot(ball.x-item.x,ball.y-item.y)<R+item.radius){item.used=true;contacts.add('ring');events.push({type:'ring',x:item.x,y:item.y});beep(680,980,.12,.06);}
+        continue;
+      }
+      if(item.kind==='portal'){
+        if(!item.used&&ball.support?.ramp===item.ramp&&Math.abs(ball.x-item.x)<R+5){
+          const exit=course.segments.find(s=>s.ramp===item.exitRamp&&item.exitX>=s.x1&&item.exitX<=s.x2);
+          if(exit){item.used=true;contacts.add('portal');ball.x=item.exitX;ball.y=surface(exit,item.exitX)-R;ball.support=exit;ball.vx=course.ramps[exit.ramp].dir*speed(exit);ball.vy=0;lastSupport=elapsed;visited.add(exit.ramp);events.push({type:'portal',x:ball.x,y:ball.y});beep(310,820,.2,.06);}
+        }continue;
+      }
       if(item.kind==='vanish'||item.kind==='lift'){
         const was=item.active;
         if(item.kind==='vanish'){item.active=(elapsed%1.8)<1.02;if(was&&!item.active){item.openedAt=elapsed;if(ball.support?.ramp===item.ramp||Math.abs(ball.x-item.x)<70&&Math.abs(ball.y-item.y)<60)contacts.add('vanish');if(ball.support===item.segment){ball.support=null;ball.vy=35;lastSupport=-10;}}}
@@ -64,7 +74,7 @@ const DownBallPhysics=(()=>{
       }
     }
   }
-  function hits(hazard){if(hazard.type==='moving'||hazard.type==='saw'){const h=hazardPosition(hazard);if(hazard.type==='saw')return Math.hypot(ball.x-h.x,ball.y-h.y)<R+hazard.radius;const dx=Math.max(0,Math.abs(ball.x-h.x)-hazard.width/2),dy=Math.max(0,Math.abs(ball.y-h.y)-hazard.height/2);return dx*dx+dy*dy<R*R;}return Math.abs(ball.x-hazard.x)<hazard.width/2+R+24&&Math.abs(ball.y-hazard.y)<hazard.height+R+24&&triangles.get(hazard).some(circleTriangle)}
+  function hits(hazard){if(['moving','saw','pendulum'].includes(hazard.type)){const h=hazardPosition(hazard);if(hazard.type!=='moving')return Math.hypot(ball.x-h.x,ball.y-h.y)<R+hazard.radius;const dx=Math.max(0,Math.abs(ball.x-h.x)-hazard.width/2),dy=Math.max(0,Math.abs(ball.y-h.y)-hazard.height/2);return dx*dx+dy*dy<R*R;}return Math.abs(ball.x-hazard.x)<hazard.width/2+R+24&&Math.abs(ball.y-hazard.y)<hazard.height+R+24&&triangles.get(hazard).some(circleTriangle)}
   function update(dt){
     elapsed+=dt;
     if(state==='landing'){
@@ -118,10 +128,11 @@ const DownBallPhysics=(()=>{
         }
       }
     }
-    const collision=course.hazards.find(hits);if(collision){lose(collision.type==='moving'?'movingHit':collision.type==='saw'?'sawHit':'spikes');return}
+    const collision=course.hazards.find(hits);if(collision){lose(collision.type==='moving'?'movingHit':collision.type==='saw'?'sawHit':collision.type==='pendulum'?'pendulumHit':'spikes');return}
     if(ball.y+R>=course.goal.y){
       const t=Math.max(0,Math.min(1,(course.goal.y-previousBottom)/(ball.y+R-previousBottom||1))),gx=previousX+(ball.x-previousX)*t;
-      if(gx>=course.goal.x&&gx<=course.goal.x+course.goal.width){state='landing';landingElapsed=0;ball.vx=0;events.push({type:'finish'})}
+      if(gx>=course.goal.x&&gx<=course.goal.x+course.goal.width){
+        if(course.mechanisms.some(m=>m.kind==='ring'&&!m.used)){lose('missingRing');return;}state='landing';landingElapsed=0;ball.vx=0;events.push({type:'finish'})}
       else lose('miss');
       return;
     }
