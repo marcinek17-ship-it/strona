@@ -1,0 +1,22 @@
+{
+  "name": "projectm-prism-breaker-android",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Standalone Android test wrapper for Prism Breaker; web source is games/prism-breaker/game.",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "web:prepare": "node scripts/prepare-web.cjs",
+    "android:add": "npm run web:prepare && cap add android",
+    "android:sync": "npm run web:prepare && cap sync android",
+    "android:open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/android": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0"
+  }
+}
