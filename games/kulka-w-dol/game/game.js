@@ -5,7 +5,8 @@ const DownBall=(()=>{
  const canvas=$('scene'),ctx=canvas.getContext('2d'),panel=$('panel'),overlay=$('overlay');
  const debug=new URLSearchParams(location.search).get('debug')==='1';
  const data=DownBallStorage.load(),save=()=>DownBallStorage.write(data,debug);
- let level=data.level,sim=null,screen=data.lang?'menu':'language',cameraY=0,last=performance.now(),acc=0,particles=[],pending=[],auto=false,stepIndex=0,deathDelay=0,adBusy=false,error='',debugLevel=level,preview=false,hitboxes=false,trajectory=false,roundEnded=false,audioContext=null,mode='campaign',endlessSeed=1,endlessScore=0,newRecord=false,menuMode='campaign';
+ let level=data.level,sim=null,screen=data.lang?'menu':'language',cameraY=0,last=performance.now(),acc=0,particles=[],pending=[],auto=false,stepIndex=0,deathDelay=0,adBusy=false,error='',debugLevel=level,preview=false,hitboxes=false,trajectory=false,roundEnded=false,audioContext=null,mode='campaign',endlessSeed=1,endlessScore=0,newRecord=false;
+ let levelPage=Math.floor((level-1)/20);
  const t=k=>DownBallI18n.t(data.lang||'pl',k);
  function make(tag,text,cls,parent=panel){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;parent.append(e);return e;}
  function button(key,fn,parent=panel,cls='',disabled=false){const e=make('button',t(key),cls,parent);e.type='button';e.disabled=disabled;e.addEventListener('click',()=>{if(!adBusy)fn();});return e;}
@@ -34,28 +35,40 @@ const DownBall=(()=>{
  function renderScreen(){
    const lang=data.lang||'pl';document.documentElement.lang=lang;document.title=t('name');canvas.setAttribute('aria-label',t('canvas'));$('game').setAttribute('aria-label',t('name'));
    $('level-label').textContent=t(mode==='endless'?'score':'level');$('pause').textContent=t('pause');$('pause').setAttribute('aria-label',t('pause'));$('progress').setAttribute('aria-label',t('progress'));
-   overlay.hidden=screen==='playing'||screen==='dying'||screen==='preview';$('hud').hidden=screen!=='playing';panel.replaceChildren();panel.className=screen==='menu'?'panel menu-panel':'panel';
+   overlay.hidden=screen==='playing'||screen==='dying'||screen==='preview';$('hud').hidden=screen!=='playing';panel.replaceChildren();panel.className=screen==='menu'?'panel home-menu':screen==='campaign'?'panel campaign-panel':'panel';overlay.className=screen==='menu'?'overlay home-overlay':screen==='campaign'?'overlay campaign-overlay':'overlay';
    debugBar.hidden=screen!=='preview'&&!(debug&&screen==='playing');if(debug){debugBack.textContent=t('debug');debugNormal.textContent=t('normal');}
    if(screen==='playing'||screen==='dying'||screen==='preview'){hud();return;}
    if(screen==='language'){title('chooseLanguage');langChoice();return;}
    if(screen==='menu'){
-     const brand=make('div',null,'menu-brand');make('div','●','brand-ball',brand);const copy=make('div',null,'brand-copy',brand);make('small',t('tag'),'',copy);make('h1',t('name'),'',copy);
-     const tabs=make('div',null,'mode-tabs');
-     for(const k of ['campaign','endless']){const b=button(k,()=>{menuMode=k;renderScreen();},tabs,menuMode===k?'mode-tab active':'mode-tab');b.setAttribute('aria-pressed',String(menuMode===k));}
-     make('p',t(menuMode+'Desc'),'mode-desc');
-     if(menuMode==='campaign'){
-       const stats=make('div',null,'menu-stats'),a=make('div',null,'stat',stats),b=make('div',null,'stat',stats);make('small',t('level'),'',a);make('strong',level,'',a);make('small',t('unlocked'),'',b);make('strong',data.max,'',b);
-       const label=make('div',t('choose'),'pick-caption');const picker=make('div',null,'stepper');
-       const minus=button('previous',()=>{selectLevel(Math.max(1,level-1));renderScreen();},picker,'step',level<=1);minus.textContent='−';minus.setAttribute('aria-label',t('previous'));
-       const input=make('input',null,'level-input',picker);input.type='number';input.inputMode='numeric';input.min=1;input.max=data.max;input.value=level;input.setAttribute('aria-label',t('choose'));input.addEventListener('change',()=>{selectLevel(Math.max(1,Math.min(data.max,Math.floor(Number(input.value)||1))));renderScreen();});
-       const plus=button('next',()=>{selectLevel(Math.min(data.max,level+1));renderScreen();},picker,'step',level>=data.max);plus.textContent='+';plus.setAttribute('aria-label',t('next'));
-       button('play',()=>begin(Math.max(1,Math.min(data.max,Math.floor(Number(input.value)||level)))),panel,'primary');
-     }else{
-       const stats=make('div',null,'menu-record');make('small',t('record'),'',stats);make('strong',data.record,'',stats);button('startEndless',()=>startEndless(),panel,'primary');
-     }
-     const a=row();button('help',()=>go('help'),a);button('settings',()=>go('settings'),a);
+     const brand=make('div',null,'home-brand');
+     const art=make('div',null,'home-art',brand);art.setAttribute('aria-hidden','true');
+     make('div',null,'art-ramp ramp-top',art);make('div',null,'art-ramp ramp-bottom',art);make('div',null,'art-trail',art);make('div',null,'art-ball',art);
+     make('h1',t('name'),'home-title',brand);
+     const actions=make('div',null,'home-buttons');
+     const campaign=button('campaign',()=>{mode='campaign';level=data.level;levelPage=Math.floor((level-1)/20);go('campaign');},actions,'home-play');
+     const endless=button('endless',()=>startEndless(),actions,'home-endless');
+     campaign.setAttribute('aria-label',t('campaign'));endless.setAttribute('aria-label',t('endless'));
+     make('span',t('level')+' '+data.level,'home-meta',campaign);
+     make('span',t('record')+': '+data.record,'home-meta',endless);
+     const footer=make('div',null,'home-footer');button('help',()=>go('help'),footer);button('settings',()=>go('settings'),footer);
      if(debug){const a=row();button('debug',()=>{mode='campaign';debugLevel=level;go('debug');},a);button('auto',()=>startEndless(true),a);}
-     make('p',t('hint'),'hint');if(error)make('p',error);
+     if(error)make('p',error);
+   }else if(screen==='campaign'){
+     const head=make('div',null,'campaign-head');const back=button('back',()=>go('menu'),head,'back-arrow');back.textContent='‹';back.setAttribute('aria-label',t('back'));make('h1',t('campaign'),'',head);
+     const current=make('div',null,'campaign-current');make('small',t('level'),'',current);make('strong',level,'',current);
+     button('play',()=>begin(level),panel,'primary');
+     make('h2',t('choose'),'level-heading');
+     const grid=make('div',null,'level-grid');const first=levelPage*20+1;
+     for(let n=first;n<first+20&&n<=DownBallStorage.limit;n++){
+       const b=button(String(n),()=>{selectLevel(n);renderScreen();},grid,'level-tile'+(n===level?' selected':n<data.max?' completed':''),n>data.max);
+       b.setAttribute('aria-label',t('level')+' '+n);b.setAttribute('aria-pressed',String(n===level));
+       if(n>data.max)b.setAttribute('aria-label',t('level')+' '+n+' – '+t('locked'));
+     }
+     const nav=make('div',null,'level-pages');const prev=button('previous',()=>{levelPage--;renderScreen();},nav,'page-arrow',levelPage===0);prev.textContent='‹';prev.setAttribute('aria-label',t('previous'));
+     make('span',first+'–'+Math.min(first+19,DownBallStorage.limit),'',nav);
+     const next=button('next',()=>{levelPage++;renderScreen();},nav,'page-arrow',(levelPage+1)*20>=data.max);next.textContent='›';next.setAttribute('aria-label',t('next'));
+     numberField(level,1,data.max,n=>{selectLevel(n);levelPage=Math.floor((n-1)/20);renderScreen();},panel,'level');
+     if(error)make('p',error);
    }else if(screen==='settings'){
      title('settings');make('p',t('language'));langChoice();sound(row());button('back',()=>go('menu'),row());
    }else if(screen==='help'){
