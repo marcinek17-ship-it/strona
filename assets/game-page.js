@@ -49,7 +49,8 @@ const gameCatalog = [
   {id:'orbit',slug:'orbit-hop',name:'Orbit Hop',kind:'Zręcznościowa',thumbnail:'orbit-hop-thumbnail.svg'},
   {id:'prism',slug:'prism-breaker',name:'Prism Breaker',kind:'Zręcznościowa',thumbnail:'prism-breaker-thumbnail.svg'},
   {id:'water-sort',slug:'water-sort-puzzle',name:'Water Sort Puzzle',kind:'Logiczna',thumbnail:'water-sort-puzzle-thumbnail.svg'},
-  {id:'golf',slug:'one-shot-golf',name:'One Shot Golf',kind:'Zręcznościowa',thumbnail:'one-shot-golf-thumbnail.svg'}
+  {id:'golf',slug:'one-shot-golf',name:'One Shot Golf',kind:'Zręcznościowa',thumbnail:'one-shot-golf-thumbnail.svg'},
+  {id:'snake',slug:'neon-viper',name:'Neon Viper',kind:'Zręcznościowa',thumbnail:'neon-viper-thumbnail.svg'}
 ];
 
 function shuffledGames(items) {

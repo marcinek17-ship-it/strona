@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NEON VIPER</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- Żywe pełnoekranowe tło z autonomicznym wężem zsynchronizowanym z ustawieniami menu -->
+    <canvas id="bg-canvas"></canvas>
+
+    <div class="game-wrapper">
+        <!-- Górny pasek wyników -->
+        <header class="hud">
+            <div class="hud-stat">
+                <span class="hud-label">Wynik</span>
+                <span class="hud-val-score" id="score">0</span>
+            </div>
+
+            <div class="hud-center">
+                <div class="mode-badge" id="hud-mode">Klasyczny • 20×20</div>
+                <div class="hud-actions">
+                    <button type="button" class="icon-btn" id="pause-btn" title="Pauza (Spacja / P)">Pauza</button>
+                    <button type="button" class="icon-btn" id="hud-menu-btn" title="Wróć do menu">Menu</button>
+                </div>
+            </div>
+
+            <div class="hud-stat" style="text-align: right;">
+                <span class="hud-label">Rekord</span>
+                <span class="hud-val-record" id="high-score">0</span>
+            </div>
+        </header>
+
+        <!-- Pasek energii dla trybu Przetrwanie -->
+        <div class="energy-bar-wrap" id="energy-bar-wrap">
+            <div class="energy-bar-fill" id="energy-bar-fill"></div>
+        </div>
+
+        <!-- Kontener głównej areny gry -->
+        <div class="canvas-container" id="canvas-container">
+            <canvas id="game-canvas"></canvas>
+
+            <!-- Półprzezroczyste Menu Główne -->
+            <div id="menu-overlay" class="overlay">
+                <h1 class="game-title">NEON VIPER</h1>
+
+                <!-- 1. Tryb rozgrywki -->
+                <div class="config-section">
+                    <div class="section-label">1. Tryb rozgrywki</div>
+                    <div class="mode-grid" id="mode-grid">
+                        <button type="button" class="mode-card active" data-mode="classic">
+                            <div class="mode-card-title">Klasyczny</div>
+                            <div class="mode-card-desc">Ściany zamykają arenę</div>
+                        </button>
+                        <button type="button" class="mode-card" data-mode="wrap">
+                            <div class="mode-card-title">Bez ścian</div>
+                            <div class="mode-card-desc">Przechodzenie przez krawędzie</div>
+                        </button>
+                        <button type="button" class="mode-card" data-mode="obstacles">
+                            <div class="mode-card-title">Pylony</div>
+                            <div class="mode-card-desc">Laserowe przeszkody na planszy</div>
+                        </button>
+                        <button type="button" class="mode-card" data-mode="survival">
+                            <div class="mode-card-title">Przetrwanie</div>
+                            <div class="mode-card-desc">Zbieraj kryształy, by utrzymać energię</div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. Rozmiar planszy -->
+                <div class="config-section">
+                    <div class="section-label">2. Rozmiar planszy</div>
+                    <div class="pill-row cols-3" id="size-grid">
+                        <button type="button" class="pill-btn" data-size="small">Mała<span>15×15</span></button>
+                        <button type="button" class="pill-btn active" data-size="medium">Średnia<span>20×20</span></button>
+                        <button type="button" class="pill-btn" data-size="large">Duża<span>25×25</span></button>
+                    </div>
+                </div>
+
+                <!-- 3. Prędkość -->
+                <div class="config-section">
+                    <div class="section-label">3. Prędkość</div>
+                    <div class="pill-row cols-4" id="speed-grid">
+                        <button type="button" class="pill-btn" data-speed="slow">Wolna<span>Spokojna</span></button>
+                        <button type="button" class="pill-btn active" data-speed="normal">Normalna<span>Balans</span></button>
+                        <button type="button" class="pill-btn" data-speed="fast">Szybka<span>Wyzwanie</span></button>
+                        <button type="button" class="pill-btn" data-speed="extreme">Ekstrem.<span>Turbo</span></button>
+                    </div>
+                </div>
+
+                <!-- 4. Kolorystyka areny i węża -->
+                <div class="config-section">
+                    <div class="section-label">4. Motyw kolorystyczny</div>
+                    <div class="pill-row cols-4" id="theme-grid">
+                        <button type="button" class="pill-btn theme-btn active" data-theme="emerald">
+                            <span class="theme-dot" style="background:#10b981;"></span>Szmaragd
+                        </button>
+                        <button type="button" class="pill-btn theme-btn" data-theme="ocean">
+                            <span class="theme-dot" style="background:#0ea5e9;"></span>Ocean
+                        </button>
+                        <button type="button" class="pill-btn theme-btn" data-theme="amethyst">
+                            <span class="theme-dot" style="background:#a855f7;"></span>Ametyst
+                        </button>
+                        <button type="button" class="pill-btn theme-btn" data-theme="amber">
+                            <span class="theme-dot" style="background:#f59e0b;"></span>Bursztyn
+                        </button>
+                    </div>
+                </div>
+
+                <div class="menu-record-bar">Rekord konfiguracji: <span id="menu-highscore">0</span> pkt</div>
+                <button id="start-btn" class="btn">Start</button>
+            </div>
+
+            <!-- Ekran Pauzy -->
+            <div id="pause-overlay" class="overlay hidden">
+                <h1 class="game-title">PAUZA</h1>
+                <p class="game-subtitle">Gra wstrzymana. Wciśnij Spację lub kliknij poniżej, aby kontynuować.</p>
+                <div class="btn-group">
+                    <button id="resume-btn" class="btn">Wznów grę</button>
+                    <button id="pause-menu-btn" class="btn btn-secondary">Menu główne</button>
+                </div>
+            </div>
+
+            <!-- Ekran Końca Gry -->
+            <div id="gameover-overlay" class="overlay hidden">
+                <h1 class="game-title">KONIEC GRY</h1>
+                <div id="new-record-badge" class="new-record-tag hidden">NOWY REKORD!</div>
+                <p class="game-subtitle" id="gameover-summary">Klasyczny • 20×20 • Normalna</p>
+                <div class="gameover-stats">
+                    <div><span>Zdobyte punkty:</span> <strong style="color: var(--accent-light);" id="final-score">0</strong></div>
+                    <div><span>Rekord trybu:</span> <strong style="color: var(--crystal-light);" id="final-highscore">0</strong></div>
+                </div>
+                <div class="btn-group">
+                    <button id="restart-btn" class="btn">Zagraj ponownie</button>
+                    <button id="menu-btn" class="btn btn-secondary">Menu główne</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Przyciski sterowania na urządzenia dotykowe -->
+        <div class="mobile-controls" aria-label="Sterowanie kierunkiem">
+            <button type="button" class="ctrl-btn" data-dir="UP" aria-label="Góra">▲</button>
+            <div class="ctrl-row">
+                <button type="button" class="ctrl-btn" data-dir="LEFT" aria-label="Lewo">◀</button>
+                <button type="button" class="ctrl-btn" data-dir="DOWN" aria-label="Dół">▼</button>
+                <button type="button" class="ctrl-btn" data-dir="RIGHT" aria-label="Prawo">▶</button>
+            </div>
+        </div>
+    </div>
+
+    <script defer src="js/config.js"></script>
+    <script defer src="js/renderer.js"></script>
+    <script defer src="js/background.js"></script>
+    <script defer src="js/game.js"></script>
+    <script defer src="js/main.js"></script>
+</body>
+</html>
